@@ -68,7 +68,7 @@ struct LocalUserSecurityView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "lock.fill") {
+        Form(L10n.security, systemImage: "lock.fill") {
             securitySection
 
             if signInPolicy == .requirePin {
@@ -99,16 +99,7 @@ struct LocalUserSecurityView: View {
                     Text(L10n.setPinHintDescription)
                 }
             }
-        }
-        .animation(.linear, value: signInPolicy)
-        .navigationTitle(L10n.security)
-        .onFirstAppear {
-            guard let user = viewModel.userSession?.user else { return }
-
-            signInPolicy = user.accessPolicy
-            pinHint = user.pinHint
-        }
-        .topBarTrailing {
+        } toolbar: {
             if let user = viewModel.userSession?.user {
                 let isChangingPIN = signInPolicy == .requirePin && signInPolicy == user.accessPolicy
 
@@ -133,6 +124,13 @@ struct LocalUserSecurityView: View {
                     #endif
                 }
             }
+        }
+        .animation(.linear, value: signInPolicy)
+        .onFirstAppear {
+            guard let user = viewModel.userSession?.user else { return }
+
+            signInPolicy = user.accessPolicy
+            pinHint = user.pinHint
         }
         .errorMessage($error)
     }

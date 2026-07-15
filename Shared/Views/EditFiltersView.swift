@@ -88,8 +88,8 @@ struct EditFiltersView: View {
 
             Section(L10n.filters) {
                 ForEach(ItemFilterType.allCases) { type in
-                    ForEach(type.group) { group in
-                        let selection = filters[keyPath: group.keyPath]
+                    ForEach(type.groups) { group in
+                        let selection = group.values(filters)
 
                         if selection.isNotEmpty {
                             LabeledContent {

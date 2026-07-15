@@ -42,17 +42,14 @@ struct SettingsView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(image: .jellyfinBlobBlue) {
+        Form(L10n.settings, image: .jellyfinBlobBlue) {
             serverSection
             customizeSection
             diagnosticsSection
         }
-        #if os(iOS)
-        .navigationTitle(L10n.settings)
-            .navigationBarCloseButton {
-                router.dismiss()
-            }
-        #endif
+        .navigationBarCloseButton {
+            router.dismiss()
+        }
     }
 
     // MARK: - Server Section
@@ -155,7 +152,11 @@ struct SettingsView: View {
             }
 
             ChevronButton(L10n.logs) {
+                #if os(tvOS)
+                router.route(to: .log, style: .sheet)
+                #else
                 router.route(to: .log)
+                #endif
             }
 
             #if DEBUG

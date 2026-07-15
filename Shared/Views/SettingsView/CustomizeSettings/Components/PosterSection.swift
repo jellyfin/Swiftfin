@@ -38,17 +38,16 @@ extension CustomizeSettingsView {
             }
         }
 
-        @AdaptiveLayout
-        private var viewLayout
-
         @Default(.Customization.Poster.configuration)
         private var posterConfiguration
+
+        @AdaptiveLayout
+        private var viewLayout
 
         @State
         private var previewItemState: PreviewItemState = .inProgress
 
         private let sampleItem: BaseItemDto = .init(
-            name: L10n.preview,
             runTimeTicks: Duration.seconds(1800).ticks,
             type: .movie,
             userData: .init(
@@ -60,8 +59,9 @@ extension CustomizeSettingsView {
             )
         )
 
-        private var previewItem: BaseItemDto {
+        private func previewItem(for type: PosterDisplayType) -> BaseItemDto {
             var item = sampleItem
+            item.name = viewLayout.isLarge ? type.displayTitle : L10n.preview
             item.productionYear = 2024
             item.officialRating = "PG-13"
             item.communityRating = 8.2
@@ -88,6 +88,8 @@ extension CustomizeSettingsView {
 
         @ContentBuilder
         private func posterPreview(type: PosterDisplayType) -> some View {
+            let previewItem = previewItem(for: type)
+
             VStack(alignment: .leading) {
                 PosterImage(
                     item: previewItem,
@@ -101,11 +103,12 @@ extension CustomizeSettingsView {
                     )
                 }
                 .posterCornerRadius(type)
+                .frame(height: viewLayout.value(standard: 150, large: 200))
 
                 previewItem.posterLabel
                     .environment(\.posterDisplayType, type)
             }
-            .frame(width: viewLayout.value(standard: 150, large: 225) * (type == .landscape ? 1.77 : 1))
+            .fixedSize(horizontal: true, vertical: false)
             .posterAccessibility(for: previewItem)
             .animation(.linear(duration: 0.1), value: posterConfiguration)
             .animation(.linear(duration: 0.1), value: previewItemState)
@@ -113,7 +116,7 @@ extension CustomizeSettingsView {
 
         @ContentBuilder
         var body: some View {
-            Form {
+            Form(L10n.posters, imageStyle: .preview) {
                 Section(L10n.preview) {
                     if !viewLayout.isLarge {
                         ScrollView(.horizontal) {
@@ -166,18 +169,13 @@ extension CustomizeSettingsView {
                     Text(L10n.episode)
                 }
             } image: {
-                CenteredLazyVGrid(
-                    data: [.portrait, .square, .landscape],
-                    id: \.self,
-                    columns: 2,
-                    spacing: viewLayout.itemSpacing
-                ) { type in
-                    posterPreview(type: type)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                HStack(alignment: .bottom, spacing: 24) {
+                    ForEach([PosterDisplayType.portrait, .square, .landscape]) { type in
+                        posterPreview(type: type)
+                    }
                 }
             }
             .environment(\.posterConfiguration, posterConfiguration)
-            .navigationTitle(L10n.posters)
         }
     }
 }

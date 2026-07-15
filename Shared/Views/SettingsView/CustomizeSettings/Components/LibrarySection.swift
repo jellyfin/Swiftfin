@@ -43,7 +43,7 @@ extension CustomizeSettingsView {
 
         @ContentBuilder
         var body: some View {
-            Form(systemImage: "gear") {
+            Form(L10n.libraries, systemImage: "gear") {
                 Section {
                     Toggle(L10n.favorites, isOn: $showFavorites)
 
@@ -82,7 +82,6 @@ extension CustomizeSettingsView {
                     PlatformPicker(L10n.letterPicker, selection: $letterPickerOrientation)
                 }
             }
-            .navigationTitle(L10n.libraries)
         }
     }
 }

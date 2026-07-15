@@ -27,7 +27,7 @@ struct EditLocalServerView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "server.rack") {
+        Form(L10n.server, systemImage: "server.rack") {
             Section(L10n.server) {
                 LabeledContent(
                     L10n.name,
@@ -78,7 +78,6 @@ struct EditLocalServerView: View {
                 }
             }
         }
-        .navigationTitle(L10n.server)
         .alert(L10n.deleteServer, isPresented: $isPresentingConfirmDeletion) {
             Button(L10n.delete, role: .destructive) {
                 viewModel.delete()

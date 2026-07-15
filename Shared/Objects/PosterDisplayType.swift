@@ -56,6 +56,10 @@ enum PosterDisplayType: String, CaseIterable, Displayable, Storable, SystemImage
     case square
 
     var displayText: Text {
+        displayTitle
+    }
+
+    var displayTitle: String {
         switch self {
         case .landscape:
             L10n.landscape

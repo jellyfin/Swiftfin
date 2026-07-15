@@ -20,11 +20,6 @@ struct SearchView: View {
     @FocusState
     private var isSearchFocused: Bool
 
-    #if os(tvOS)
-    @FocusState
-    private var focusedFilter: FilterTrack.FocusTarget?
-    #endif
-
     @State
     private var viewModel = SearchViewModel()
 
@@ -53,67 +48,43 @@ struct SearchView: View {
     }
 
     @ContentBuilder
-    private var contentView: some View {
+    private var results: some View {
+        switch viewModel.state {
+        case .error:
+            viewModel.error.map(ErrorView.init)
+
+        case .initial:
+            if !viewModel.canSearch {
+                suggestionsView
+            } else if viewModel.isEmpty {
+                Text(L10n.noResults)
+            } else {
+                ContentGroupVStack(groups: viewModel.itemContentGroupViewModel.groups)
+            }
+
+        case .searching:
+            ProgressView()
+        }
+    }
+
+    @ContentBuilder
+    var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 #if os(tvOS)
                 if enabledDrawerFilters.isNotEmpty {
-                    let availableTypes = viewModel.filterViewModel.availableFilterTypes(from: enabledDrawerFilters)
-
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 20) {
-                            FilterTrack(focus: $focusedFilter, types: availableTypes, viewModel: viewModel.filterViewModel)
-                        }
-                    }
-                    .scrollClipDisabled()
-                    .scrollIndicators(.hidden)
-                    .frame(height: FilterTrack.metrics(for: viewLayout).minimumHeight)
-                    .coordinatedFocusScope(
-                        $focusedFilter,
-                        values: availableTypes.map(FilterTrack.FocusTarget.filter)
-                            .appending(.options, if: viewModel.filterViewModel.hasFilterOptions)
-                    )
-                    .edgePadding(.horizontal)
-                    .padding(.vertical, viewLayout.itemSpacing)
+                    SearchFilters(types: enabledDrawerFilters, viewModel: viewModel.filterViewModel)
                 }
                 #endif
 
-                Group {
-                    if viewModel.canSearch {
-                        if viewModel.isEmpty {
-                            Text(L10n.noResults)
-                        } else {
-                            ContentGroupVStack(
-                                groups: viewModel.itemContentGroupViewModel.groups
-                            )
-                        }
-                    } else {
-                        suggestionsView
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .focusSection()
+                results
+                    .frame(maxWidth: .infinity)
+                    .focusSection()
             }
         }
         .ignoresSafeArea(edges: viewLayout.scrollContentEdges(extendsTop: false))
         .defaultScrollAnchor(viewLayout.isLarge || viewModel.canSearch ? .top : .center, for: .alignment)
         .scrollIndicators(.hidden)
-    }
-
-    @ContentBuilder
-    var body: some View {
-        ZStack {
-            switch viewModel.state {
-            case .error:
-                viewModel.error.map(ErrorView.init)
-
-            case .initial:
-                contentView
-
-            case .searching:
-                ProgressView()
-            }
-        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.linear(duration: 0.2), value: viewModel.state)
         .ignoresSafeArea(.keyboard)
@@ -144,3 +115,38 @@ struct SearchView: View {
         #endif
     }
 }
+
+#if os(tvOS)
+private struct SearchFilters: View {
+
+    @AdaptiveLayout
+    private var viewLayout
+
+    @FocusState
+    private var focus: FilterTrack.FocusTarget?
+
+    let types: [ItemFilterType]
+    let viewModel: FilterViewModel
+
+    @ContentBuilder
+    var body: some View {
+        let availableTypes = viewModel.availableFilterTypes(from: types)
+
+        ScrollView(.horizontal) {
+            HStack(spacing: 20) {
+                FilterTrack(focus: $focus, types: availableTypes, viewModel: viewModel)
+            }
+        }
+        .scrollClipDisabled()
+        .scrollIndicators(.hidden)
+        .frame(height: FilterTrack.metrics(for: viewLayout).minimumHeight)
+        .coordinatedFocusScope(
+            $focus,
+            values: availableTypes.map(FilterTrack.FocusTarget.filter)
+                .appending(.options, if: viewModel.hasFilterOptions)
+        )
+        .edgePadding(.horizontal)
+        .padding(.vertical, viewLayout.itemSpacing)
+    }
+}
+#endif
