@@ -9,7 +9,6 @@
 import Foundation
 import JellyfinAPI
 
-@MainActor
 @Observable
 @StatefulObservable
 final class PluginDetailsViewModel: ViewModel, @MainActor Identifiable {

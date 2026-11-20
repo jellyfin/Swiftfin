@@ -11,7 +11,6 @@ import JellyfinAPI
 import OrderedCollections
 import SwiftUI
 
-@MainActor
 @Observable
 @StatefulObservable
 final class DevicesViewModel: ViewModel {

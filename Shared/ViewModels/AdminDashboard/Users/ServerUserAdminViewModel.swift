@@ -10,7 +10,6 @@ import Foundation
 import JellyfinAPI
 import OrderedCollections
 
-@MainActor
 @Observable
 @StatefulObservable
 final class ServerUserAdminViewModel: ViewModel, Identifiable {

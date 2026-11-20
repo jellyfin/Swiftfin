@@ -9,7 +9,6 @@
 import Foundation
 import JellyfinAPI
 
-@MainActor
 @Observable
 @StatefulObservable
 final class ServerTaskViewModel: ViewModel, @MainActor Identifiable {

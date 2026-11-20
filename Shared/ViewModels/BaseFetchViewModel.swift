@@ -8,7 +8,6 @@
 
 import Foundation
 
-@MainActor
 @Observable
 @StatefulObservable
 class BaseFetchViewModel<Value: Codable>: ViewModel {

@@ -10,7 +10,6 @@ import Foundation
 import JellyfinAPI
 import SwiftUI
 
-@MainActor
 @Observable
 @StatefulObservable
 final class ServerUsersViewModel: ViewModel, Identifiable {

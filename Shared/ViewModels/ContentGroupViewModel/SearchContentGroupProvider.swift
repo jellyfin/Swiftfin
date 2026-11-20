@@ -10,7 +10,6 @@ import Foundation
 import JellyfinAPI
 import SwiftUI
 
-@MainActor
 struct SearchContentGroupProvider: ContentGroupProvider {
 
     struct Environment: WithDefaultValue {

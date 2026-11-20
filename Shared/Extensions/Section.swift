@@ -25,8 +25,8 @@ extension Section where Parent == Text, Footer == Text, Content: View {
 
 // MARK: - Section Overloads
 
-@ContentBuilder
 @MainActor
+@ContentBuilder
 func Section(
     _ title: String,
     footer: any Displayable? = nil,
@@ -41,8 +41,8 @@ func Section(
     )
 }
 
-@ContentBuilder
 @MainActor
+@ContentBuilder
 func Section(
     _ title: String,
     @ContentBuilder content: @escaping () -> some View,

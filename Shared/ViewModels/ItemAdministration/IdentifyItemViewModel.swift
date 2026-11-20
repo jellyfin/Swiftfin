@@ -12,7 +12,6 @@ import Get
 import JellyfinAPI
 import OrderedCollections
 
-@MainActor
 @Observable
 @StatefulObservable
 final class IdentifyItemViewModel: ViewModel {

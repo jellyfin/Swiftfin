@@ -10,7 +10,6 @@ import Foundation
 import JellyfinAPI
 import UIKit
 
-@MainActor
 @Observable
 @StatefulObservable
 final class ItemImageViewModel: ViewModel {

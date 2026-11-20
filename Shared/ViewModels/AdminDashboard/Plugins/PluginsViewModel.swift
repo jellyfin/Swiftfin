@@ -10,7 +10,6 @@ import Combine
 import JellyfinAPI
 import OrderedCollections
 
-@MainActor
 @Observable
 @StatefulObservable
 final class PluginsViewModel: ViewModel {
