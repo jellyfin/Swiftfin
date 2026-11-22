@@ -16,7 +16,6 @@ import Logging
 @Observable
 class ViewModel {
 
-    /// The current signed-in user session, if the app is authenticated.
     @ObservationIgnored
     @Injected(\.currentUserSession)
     var userSession: UserSession?
@@ -24,15 +23,6 @@ class ViewModel {
     var cancellables = Set<AnyCancellable>()
 
     let logger = Logger.swiftfin()
-
-    init() {
-        Notifications[.didChangeServerConnection]
-            .publisher
-            .sink { [weak self] _ in
-                self?.$userSession.resolve(reset: .scope)
-            }
-            .store(in: &cancellables)
-    }
 
     func requireUserSession() throws -> UserSession {
         guard let userSession else {

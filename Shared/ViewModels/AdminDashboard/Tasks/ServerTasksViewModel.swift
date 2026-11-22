@@ -7,7 +7,6 @@
 //
 
 import Combine
-import FactoryKit
 import JellyfinAPI
 import OrderedCollections
 import SwiftUI
@@ -52,15 +51,10 @@ final class ServerTasksViewModel: ViewModel {
     var tasks: OrderedDictionary<String, [ServerTaskViewModel]> = [:]
 
     func observeTasks() {
-        Container.shared
-            .userSessionManager()
-            .$currentSession
-            .compactMap { $0?.serverSocketManager.scheduledTasks(interval: .seconds(2)) }
-            .switchToLatest()
+        userSession?.serverSocketManager
+            .scheduledTasks(interval: .seconds(2))
             .sink { [weak self] tasks in
-                Task {
-                    self?.updateTasks(tasks)
-                }
+                self?.updateTasks(tasks)
             }
             .store(in: &cancellables)
     }
