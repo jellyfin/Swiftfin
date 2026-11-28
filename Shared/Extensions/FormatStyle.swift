@@ -38,6 +38,14 @@ extension FormatStyle where Self == Duration.UnitsFormatStyle {
         )
     }
 
+    static var spokenHourMinute: Duration.UnitsFormatStyle {
+        Duration.UnitsFormatStyle(
+            allowedUnits: [.hours, .minutes],
+            width: .wide,
+            fractionalPart: .hide(rounded: .towardZero)
+        )
+    }
+
     static var playbackOffset: Duration.UnitsFormatStyle {
         Duration.UnitsFormatStyle(
             allowedUnits: [.seconds],
