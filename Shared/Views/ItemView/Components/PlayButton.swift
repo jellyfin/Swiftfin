@@ -73,7 +73,7 @@ struct PlayButton: View {
         .buttonBorderShape(.capsule)
         .buttonStyle(BasicHoverButtonStyle())
         .accessibilityLabel(L10n.play)
-        .accessibilityValue(provider.playbackIntent?.item.playButtonLabel ?? L10n.play)
+        .accessibilityValue(provider.playbackIntent?.item.playButtonAccessibilityValue ?? L10n.play)
         .contextMenu {
             if provider.playbackIntent?.item.userData?.matches([.isResumable]) == true {
                 Button(L10n.playFromBeginning, systemImage: "gobackward") {
