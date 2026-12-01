@@ -242,30 +242,37 @@ extension VideoPlayer {
 
         private struct PlaybackControlsContainerView: View {
 
+            #if os(iOS)
+            @Default(.VideoPlayer.Gesture.verticalPanLeftAction)
+            private var verticalPanLeftAction
+            @Default(.VideoPlayer.Gesture.verticalPanRightAction)
+            private var verticalPanRightAction
+            #endif
+
             @Environment(ViewState.self)
             private var viewState
 
             let playbackControls: AnyView
 
+            #if os(iOS)
             private var panGestureDirection: Direction {
                 if viewState.canPanZoom {
                     .all
-                } else {
-                    if viewState.isPresentingSupplement {
-                        .vertical
+                } else if viewState.isPresentingSupplement {
+                    .vertical
+                } else if viewState.isPresentingControls {
+                    if viewState.supplements.isEmpty {
+                        []
                     } else {
-                        if viewState.isPresentingControls {
-                            if viewState.supplements.isEmpty {
-                                []
-                            } else {
-                                Direction.up
-                            }
-                        } else {
-                            .allButDown
-                        }
+                        Direction.up
                     }
+                } else if verticalPanLeftAction != .none || verticalPanRightAction != .none {
+                    .all
+                } else {
+                    .allButDown
                 }
             }
+            #endif
 
             @ContentBuilder
             var body: some View {
