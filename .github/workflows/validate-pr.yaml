@@ -73,3 +73,13 @@ jobs:
 
       - name: Find Unused Strings
         run: swift Tools/Translations/FindUnusedStrings.swift
+
+  macos-prototype:
+    name: "Build and verify macOS prototype"
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build, sign, and verify packaged resources
+        run: ./Tools/macOSPrototype/run.sh --build-only
+      - name: Run macOS prototype tests
+        run: xcrun --sdk macosx swift test --build-system native --package-path Tools/macOSPrototype
