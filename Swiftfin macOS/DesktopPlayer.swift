@@ -302,7 +302,7 @@ struct DesktopPlayer: View {
             } else {
                 localTrackMenu
                 if let server = currentRequest.serverTracks {
-                    serverSubtitleMenu(server, canDisable: false)
+                    serverSubtitleMenu(server, directPlay: true)
                 }
             }
         } label: {
@@ -373,17 +373,17 @@ struct DesktopPlayer: View {
                 }
             }
         }
-        serverSubtitleMenu(playback, canDisable: true)
+        serverSubtitleMenu(playback, directPlay: false)
         if playback.audio.isEmpty, playback.subtitles.isEmpty {
             Text(MacText.tr("Aucune piste supplémentaire"))
         }
     }
 
     @ContentBuilder
-    private func serverSubtitleMenu(_ playback: ServerTracks, canDisable: Bool) -> some View {
+    private func serverSubtitleMenu(_ playback: ServerTracks, directPlay: Bool) -> some View {
         if !playback.subtitles.isEmpty {
             Section(MacText.tr("Sous-titres Jellyfin")) {
-                if canDisable {
+                if !directPlay {
                     Button {
                         changeTracks(ServerTrackSelection(audio: playback.selection.audio, subtitle: -1))
                     } label: {
@@ -392,7 +392,8 @@ struct DesktopPlayer: View {
                 }
                 ForEach(playback.subtitles) { track in
                     Button {
-                        changeTracks(ServerTrackSelection(audio: playback.selection.audio, subtitle: track.id))
+                        let audio = directPlay ? engine.audioStreamIndex(in: playback.audio) : playback.selection.audio
+                        changeTracks(ServerTrackSelection(audio: audio, subtitle: track.id))
                     } label: {
                         trackLabel(track.title, selected: playback.selection.subtitle == track.id)
                     }

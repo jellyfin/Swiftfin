@@ -17,6 +17,11 @@ import Testing
 struct PlaybackReportingTests {
 
     @Test
+    func `the macOS test host runs without the catalog window`() {
+        #expect(ProcessInfo.processInfo.environment["SWIFTFIN_TEST_HOST"] == "1")
+    }
+
+    @Test
     func `reports start pause and stop in order`() async {
         let session = makeFixture("playing")
         let reporting = PlaybackReporting()
@@ -106,21 +111,31 @@ struct PlaybackReportingTests {
         let directTracks = try #require(direct.serverTracks)
         let directSession = try #require(direct.reportingSession)
         #expect(directSession.method == .directPlay)
+        #expect(directTracks.audio.map(\.id) == [4, 5])
         #expect(directTracks.subtitles.map(\.id) == [3])
 
-        let hls = try await directTracks.resolve(.init(subtitle: 3), 49)
+        let hls = try await directTracks.resolve(.init(audio: 5, subtitle: 3), 49)
         let hlsTracks = try #require(hls.serverTracks)
         let hlsSession = try #require(hls.reportingSession)
         #expect(hlsSession.method == .transcode)
         #expect(hlsSession.playSessionID != directSession.playSessionID)
         #expect(hls.startAt == 49)
+        #expect(hlsTracks.selection.audio == 5)
         #expect(hlsTracks.selection.subtitle == 3)
+        #expect(hlsTracks.subtitles.first { $0.id == 3 }?.deliveryMethod == .hls)
 
         let retry = try await hlsTracks.resolve(hlsTracks.selection, 55)
         let retrySession = try #require(retry.reportingSession)
         #expect(retrySession.playSessionID != hlsSession.playSessionID)
         #expect(retrySession.tracks.subtitle == 3)
         #expect(retry.startAt == 55)
+    }
+
+    @Test
+    func `server search includes home videos`() async throws {
+        let connection = JellyfinConnection(client: makeClient("search"), username: "test", userID: "test")
+        let page = try await connection.page(for: CatalogQuery(search: "Home video"), offset: 0)
+        #expect(page.items.map(\.id) == ["home-video"])
     }
 
     @Test
@@ -234,12 +249,25 @@ private final class PlaybackFixture: URLProtocol, @unchecked Sendable {
                     "TranscodingUrl": "/Videos/item-test/master.m3u8",
                     "MediaStreams": [
                         {"Type": "Subtitle", "Index": 2, "IsExternal": false},
-                        {"Type": "Subtitle", "Index": 3, "IsExternal": true}
+                        {"Type": "Subtitle", "Index": 3, "IsExternal": true, "DeliveryMethod": "Hls"},
+                        {"Type": "Audio", "Index": 4, "Language": "eng"},
+                        {"Type": "Audio", "Index": 5, "Language": "fra"}
                     ]
                 }]
             }
             """.utf8)
             respond(to: url, statusCode: 200, data: data)
+            return
+        }
+        if host == "search.invalid", url.path == "/Items" {
+            let types = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.filter {
+                $0.name.caseInsensitiveCompare("includeItemTypes") == .orderedSame
+            }
+            let includesVideo = types?.contains { $0.value?.split(separator: ",").contains("Video") == true } == true
+            let items = includesVideo
+                ? #"[{"Id":"home-video","Name":"Home video","Type":"Video","MediaType":"Video"}]"#
+                : "[]"
+            respond(to: url, statusCode: 200, data: Data(#"{"Items":\#(items)}"#.utf8))
             return
         }
         if host == "slow-stop.invalid", url.path == "/Sessions/Playing/Stopped" {

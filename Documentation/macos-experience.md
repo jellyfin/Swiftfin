@@ -36,6 +36,8 @@ Avec macOS 26 ou ultérieur, ouvrir `Swiftfin.xcodeproj`, sélectionner le sché
 
 Le script compile et signe localement `Swiftfin.app`. L’option `--build-only` vérifie le paquet sans l’ouvrir et `--test` exécute les tests du schéma Xcode. L’app Mac stocke son jeton dans le trousseau associé à sa propre identité. En passant de l’ancien prototype à cette cible, il faut se reconnecter une fois.
 
+L’action Test du schéma utilise un hôte isolé du catalogue et du trousseau de la session Jellyfin. La même isolation s’applique à `./Tools/macOS/run.sh --test`.
+
 1. Lire l’extrait d’**Orbital**, déplacer la souris, puis double-cliquer dans l’image. Utiliser **Échap** pour revenir. La sidebar reste dans la fenêtre du catalogue, avec sa sélection.
 2. Essayer **Espace**, **←** et **→** dans le lecteur. Ouvrir **Séries → Latitude Nord** pour explorer les épisodes, puis rechercher un titre dans la barre d’outils.
 3. Utiliser **⌘O** pour lire un fichier local ou le menu de compte pour connecter un serveur Jellyfin.

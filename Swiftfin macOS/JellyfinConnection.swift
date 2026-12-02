@@ -93,7 +93,7 @@ struct JellyfinConnection {
 
         if !query.search.isEmpty {
             parameters.searchTerm = query.search
-            parameters.includeItemTypes = [.movie, .series, .episode]
+            parameters.includeItemTypes = [.movie, .series, .episode, .video]
         } else {
             switch query.destination {
             case .home: break
@@ -300,18 +300,8 @@ struct JellyfinConnection {
             ),
         ]
         if selection.subtitle != nil {
-            profile.subtitleProfiles = [
-                "pgssub",
-                "dvbsub",
-                "dvdsub",
-                "vobsub",
-                "srt",
-                "subrip",
-                "ass",
-                "ssa",
-                "webvtt",
-                "mov_text",
-            ].map { SubtitleProfile(format: $0, method: .encode) }
+            profile.subtitleProfiles = [SubtitleProfile(format: "vtt", method: .hls)] +
+                ["dvbsub", "dvdsub", "pgssub", "vobsub", "xsub"].map { SubtitleProfile(format: $0, method: .encode) }
         }
         var info = PlaybackInfoDto()
         info.userID = userID
@@ -361,7 +351,7 @@ struct JellyfinConnection {
                 startAt: position,
                 chapters: chapters,
                 serverTracks: ServerTracks(
-                    audio: [],
+                    audio: tracks(.audio, from: source),
                     subtitles: tracks(.subtitle, from: source, externalOnly: true),
                     selection: .init(),
                     resolve: resolve
@@ -423,7 +413,12 @@ struct JellyfinConnection {
         (source.mediaStreams ?? []).compactMap { stream in
             guard stream.type == type, !externalOnly || stream.isExternal == true, let index = stream.index else { return nil }
 
-            return ServerTrack(id: index, title: stream.displayTitle ?? stream.language ?? MacText.format("Piste %lld", index))
+            return ServerTrack(
+                id: index,
+                title: stream.displayTitle ?? stream.language ?? MacText.format("Piste %lld", index),
+                language: stream.language,
+                deliveryMethod: stream.deliveryMethod
+            )
         }
     }
 

@@ -20,11 +20,25 @@ struct SwiftfinApp: App {
     @State
     private var playerWindow = PlayerWindow()
 
+    private var isTesting: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["SWIFTFIN_TEST_HOST"] == "1"
+        #else
+        false
+        #endif
+    }
+
     var body: some Scene {
         Window("Swiftfin", id: "catalog") {
-            CatalogBrowser(catalog: catalog, play: openPlayer, openFile: openFile, disconnect: disconnect)
-                .frame(minWidth: 620, minHeight: 470)
-                .task { appDelegate.finishPlayback = playerWindow.finish }
+            if !isTesting {
+                CatalogBrowser(catalog: catalog, play: openPlayer, openFile: openFile, disconnect: disconnect)
+                    .frame(minWidth: 620, minHeight: 470)
+                    .task {
+                        appDelegate.finishPlayback = { [playerWindow, catalog] in
+                            await playerWindow.finish(signOut: catalog.signOutTask)
+                        }
+                    }
+            }
         }
         .defaultSize(width: 1140, height: 800)
         .commands {
@@ -130,16 +144,19 @@ private final class PlayerWindow: NSWindowController, NSWindowDelegate {
         window = nil
     }
 
-    @discardableResult
     func closePlayback() -> Task<Void, Never>? {
         window?.close()
         engine.closeCurrent()
         return engine.pendingReports
     }
 
-    func finish() async {
-        closePlayback()
-        await engine.finishReporting()
+    func finish(signOut: Task<Void, Never>?) async {
+        let reports = closePlayback()
+        let completion = Task {
+            await reports?.value
+            await signOut?.value
+        }
+        await PlaybackReporting.wait(for: completion, timeout: .seconds(3))
     }
 }
 

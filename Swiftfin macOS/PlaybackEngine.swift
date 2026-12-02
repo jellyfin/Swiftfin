@@ -22,6 +22,7 @@ final class PlaybackEngine {
     private(set) var hasEnded = false
     private var request: PlaybackRequest?
     private var initialPosition = 0.0
+    private var observedPosition = 0.0
     private var seekGeneration = 0
     private var seeking = false
     @ObservationIgnored
@@ -41,6 +42,7 @@ final class PlaybackEngine {
         self.request = request
         reports.open(request.reportingSession, saved: saved)
         position = max(request.startAt, 0)
+        observedPosition = 0
         duration = 0
         failed = false
         hasEnded = false
@@ -75,17 +77,14 @@ final class PlaybackEngine {
     func closeCurrent() {
         guard request != nil else { return }
 
-        let currentPosition = position
+        let currentTime = player.currentTime().seconds
+        let currentPosition = !seeking && initialPosition <= 0 && currentTime.isFinite ? currentTime : observedPosition
         request = nil
         seekGeneration += 1
         seeking = false
         player.pause()
         player.replaceCurrentItem(with: nil)
         reports.finish(position: currentPosition, failed: failed)
-    }
-
-    func finishReporting() async {
-        await reports.drain()
     }
 
     var pendingReports: Task<Void, Never>? {
@@ -110,8 +109,11 @@ final class PlaybackEngine {
         }
 
         let position = player.currentTime().seconds
-        if initialPosition <= 0, !seeking, position.isFinite, abs(self.position - position) > 0.05 {
-            self.position = position
+        if initialPosition <= 0, !seeking, position.isFinite {
+            observedPosition = position
+            if abs(self.position - position) > 0.05 {
+                self.position = position
+            }
         }
 
         let failed = item.status == .failed || player.status == .failed
@@ -129,7 +131,7 @@ final class PlaybackEngine {
         }
         if !failed {
             reports.observe(
-                position: self.position,
+                position: observedPosition,
                 isPlaying: player.timeControlStatus == .playing && initialPosition <= 0 && !seeking,
                 paused: !wantsToPlay
             )
@@ -163,6 +165,10 @@ final class PlaybackEngine {
         guard duration > 0, seconds.isFinite else { return }
 
         let target = min(max(seconds, 0), duration)
+        let currentTime = player.currentTime().seconds
+        if !seeking, currentTime.isFinite {
+            observedPosition = currentTime
+        }
         initialPosition = 0
         hasEnded = false
         position = target
@@ -170,10 +176,14 @@ final class PlaybackEngine {
         let generation = seekGeneration
         seeking = true
         let tolerance = CMTime(seconds: 0.1, preferredTimescale: 600)
-        player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: tolerance, toleranceAfter: tolerance) { _ in
+        player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: tolerance, toleranceAfter: tolerance) { finished in
             Task { @MainActor in
                 guard self.seekGeneration == generation else { return }
 
+                let position = self.player.currentTime().seconds
+                if finished, position.isFinite {
+                    self.observedPosition = position
+                }
                 self.seeking = false
             }
         }
@@ -192,14 +202,41 @@ final class PlaybackEngine {
 
         let audioGroup = try? await item.asset.loadMediaSelectionGroup(for: .audible)
         let subtitleGroup = try? await item.asset.loadMediaSelectionGroup(for: .legible)
-        guard !Task.isCancelled, request?.id == id else { return }
+        guard !Task.isCancelled, let request, request.id == id else { return }
 
         self.audioGroup = audioGroup
         self.subtitleGroup = subtitleGroup
         audioOptions = audioGroup?.options ?? []
         subtitleOptions = subtitleGroup?.options ?? []
         selectedAudio = audioGroup.flatMap { item.currentMediaSelection.selectedMediaOption(in: $0) }
+        if let subtitleGroup, request.reportingSession?.method == .transcode,
+           let server = request.serverTracks, let subtitle = server.selection.subtitle {
+            let track = server.subtitles.first { $0.id == subtitle }
+            if subtitle == -1 || track?.deliveryMethod == .encode {
+                item.select(nil, in: subtitleGroup)
+            } else if let track, track.deliveryMethod == .hls || track.deliveryMethod == .embed {
+                let option = subtitleGroup.options.first { $0.displayName == track.title } ?? subtitleGroup.defaultOption
+                if let option {
+                    item.select(option, in: subtitleGroup)
+                }
+            }
+        }
         selectedSubtitle = subtitleGroup.flatMap { item.currentMediaSelection.selectedMediaOption(in: $0) }
+    }
+
+    func audioStreamIndex(in tracks: [ServerTrack]) -> Int? {
+        guard let selectedAudio else { return nil }
+        if audioOptions.count == tracks.count, let index = audioOptions.firstIndex(of: selectedAudio) {
+            return tracks[index].id
+        }
+
+        let matches = tracks.filter { track in
+            guard let language = track.language else { return false }
+
+            return AVMediaSelectionGroup.mediaSelectionOptions(from: [selectedAudio], filteredAndSortedAccordingToPreferredLanguages: [language])
+                .contains(selectedAudio)
+        }
+        return matches.count == 1 ? matches.first?.id : nil
     }
 
     func selectAudio(_ option: AVMediaSelectionOption) {

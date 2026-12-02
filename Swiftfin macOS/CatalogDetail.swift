@@ -19,6 +19,10 @@ struct CatalogDetail: View {
     @State
     private var seasons: [CatalogSeason]?
     @State
+    private var seasonsFailed = false
+    @State
+    private var seasonRetry = UUID()
+    @State
     private var selectedSeason: String?
     @State
     private var selectedVersionID: String?
@@ -136,14 +140,22 @@ struct CatalogDetail: View {
                 }
             }
         }
-        .task(id: item.id) {
+        .task(id: SeasonLoadKey(itemID: item.id, retry: seasonRetry)) {
             guard item.kind == .series else { return }
 
-            let available = await (try? catalog.seasons(for: item)) ?? []
-            guard !Task.isCancelled else { return }
-
-            selectedSeason = available.first?.id
-            seasons = available
+            seasons = nil
+            seasonsFailed = false
+            episodes = .loading
+            do {
+                let available = try await catalog.seasons(for: item)
+                try Task.checkCancellation()
+                selectedSeason = available.first?.id
+                seasons = available
+            } catch {
+                if !Task.isCancelled {
+                    seasonsFailed = true
+                }
+            }
         }
         .task(id: episodeLoadKey) {
             guard let key = episodeLoadKey else { return }
@@ -173,17 +185,20 @@ struct CatalogDetail: View {
                 }
             }
 
-            switch episodes {
-            case .loading:
+            switch (seasonsFailed, episodes) {
+            case (true, _):
+                Button(MacText.tr("Recharger les épisodes"), systemImage: "arrow.clockwise") { seasonRetry = UUID() }
+
+            case (false, .loading):
                 ProgressView(MacText.tr("Chargement des épisodes…"))
 
-            case .failed:
+            case (false, .failed):
                 Button(MacText.tr("Recharger les épisodes"), systemImage: "arrow.clockwise") { episodeRetry = UUID() }
 
-            case let .loaded(items) where items.isEmpty:
+            case let (false, .loaded(items)) where items.isEmpty:
                 ContentUnavailableView(MacText.tr("Aucun épisode"), systemImage: "tv")
 
-            case let .loaded(items):
+            case let (false, .loaded(items)):
                 LazyVStack(spacing: 8) {
                     ForEach(items) { episode in episodeRow(episode) }
                 }
@@ -324,6 +339,12 @@ struct CatalogDetail: View {
 
         let retry: UUID
         let playback: UUID
+    }
+
+    private struct SeasonLoadKey: Equatable {
+
+        let itemID: String
+        let retry: UUID
     }
 
     private struct EpisodeLoadKey: Equatable {

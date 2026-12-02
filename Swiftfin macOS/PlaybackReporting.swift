@@ -132,12 +132,16 @@ final class PlaybackReporting {
     }
 
     func drain(timeout: Duration = .seconds(3)) async {
-        guard let queue else { return }
+        await Self.wait(for: queue, timeout: timeout)
+    }
+
+    static func wait(for task: Task<Void, Never>?, timeout: Duration) async {
+        guard let task else { return }
 
         // Let the caller continue if the server is slow while preserving report order.
         let (completion, continuation) = AsyncStream<Void>.makeStream()
         Task {
-            await queue.value
+            await task.value
             continuation.finish()
         }
         let timer = Task {

@@ -217,6 +217,8 @@ struct ServerTrack: Identifiable {
 
     let id: Int
     let title: String
+    let language: String?
+    let deliveryMethod: SubtitleDeliveryMethod?
 }
 
 struct ServerTrackSelection: Equatable {
@@ -264,6 +266,8 @@ final class Catalog {
     private var updatingFavorites: Set<String> = []
     private var connection: JellyfinConnection?
     private let sessionStore: CatalogSessionStore
+    @ObservationIgnored
+    private(set) var signOutTask: Task<Void, Never>?
     @ObservationIgnored
     private let artworkCache: NSCache<NSString, NSImage> = {
         let cache = NSCache<NSString, NSImage>()
@@ -320,9 +324,11 @@ final class Catalog {
         let previous = connection
         restoration = .ready
         apply(nil, libraries: [])
-        Task {
-            await playbackReports?.value
+        let earlierSignOut = signOutTask
+        signOutTask = Task {
+            await PlaybackReporting.wait(for: playbackReports, timeout: .seconds(1))
             try? await previous?.client.signOut()
+            await earlierSignOut?.value
         }
     }
 
@@ -363,7 +369,9 @@ final class Catalog {
 
     func page(for query: CatalogQuery, offset: Int = 0) async throws -> CatalogPage {
         if let connection {
-            return try await connection.page(for: query, offset: offset)
+            return try await refreshingFavorites(items: \.items) {
+                try await connection.page(for: query, offset: offset)
+            }
         }
 
         let allItems = DemoCatalog.items
@@ -394,21 +402,21 @@ final class Catalog {
 
     func resumeItems() async throws -> [CatalogItem] {
         if let connection {
-            return try await connection.resumeItems()
+            return try await refreshingFavorites(items: { $0 }) { try await connection.resumeItems() }
         }
         return Array(DemoCatalog.episodes.prefix(1)) + DemoCatalog.items.filter { $0.progress != nil }
     }
 
     func nextUp() async throws -> [CatalogItem] {
         if let connection {
-            return try await connection.nextUp()
+            return try await refreshingFavorites(items: { $0 }) { try await connection.nextUp() }
         }
         return Array(DemoCatalog.episodes.suffix(1))
     }
 
     func details(for item: CatalogItem) async throws -> CatalogDetails {
         if let connection {
-            return try await connection.details(for: item)
+            return try await refreshingFavorites(items: { [$0.item] }) { try await connection.details(for: item) }
         }
         return CatalogDetails(item: item)
     }
@@ -422,13 +430,28 @@ final class Catalog {
 
     func episodes(for series: CatalogItem, seasonID: String?) async throws -> [CatalogItem] {
         if let connection {
-            return try await connection.episodes(for: series, seasonID: seasonID)
+            return try await refreshingFavorites(items: { $0 }) { try await connection.episodes(for: series, seasonID: seasonID) }
         }
         return DemoCatalog.episodes
     }
 
     func isFavorite(_ item: CatalogItem) -> Bool {
         favorites[item.id] ?? item.isFavorite
+    }
+
+    private func refreshingFavorites<Response>(
+        items: (Response) -> [CatalogItem],
+        load: () async throws -> Response
+    ) async rethrows -> Response {
+        let revision = revision
+        let favoritesRevision = favoritesRevision
+        let response = try await load()
+        if !Task.isCancelled, self.revision == revision, self.favoritesRevision == favoritesRevision {
+            for item in items(response) where favorites[item.id] != nil && favorites[item.id] != item.isFavorite {
+                favorites[item.id] = item.isFavorite
+            }
+        }
+        return response
     }
 
     func isUpdatingFavorite(_ item: CatalogItem) -> Bool {

@@ -153,33 +153,29 @@ struct CatalogRemoteImage<Content: View>: View {
         let request = Request(sources: sources, session: catalog.revision)
         content(loaded?.request == request ? loaded?.image : nil)
             .task(id: request) {
-                guard let preferred = request.sources.first else { return }
-
-                var fallback = request.sources.dropFirst().first
+                var pending = request.sources
                 for interval in [0, 1, 3, 8] {
-                    do {
-                        try await Task.sleep(for: .seconds(interval))
-                        let image = try await catalog.image(for: preferred)
-                        try Task.checkCancellation()
-                        loaded = (request, Image(nsImage: image))
-                        return
-                    } catch {
-                        guard !Task.isCancelled else { return }
+                    guard !pending.isEmpty else { return }
 
-                        if let alternate = fallback {
-                            do {
-                                let image = try await catalog.image(for: alternate)
-                                try Task.checkCancellation()
-                                loaded = (request, Image(nsImage: image))
-                                fallback = nil
-                            } catch {
-                                if !Catalog.retryArtwork(after: error) {
-                                    fallback = nil
-                                }
+                    try? await Task.sleep(for: .seconds(interval))
+                    guard !Task.isCancelled else { return }
+
+                    var retry: [CatalogArtworkReference] = []
+                    for source in pending {
+                        do {
+                            let image = try await catalog.image(for: source)
+                            try Task.checkCancellation()
+                            loaded = (request, Image(nsImage: image))
+                            break
+                        } catch {
+                            guard !Task.isCancelled else { return }
+
+                            if Catalog.retryArtwork(after: error) {
+                                retry.append(source)
                             }
                         }
-                        guard Catalog.retryArtwork(after: error) else { return }
                     }
+                    pending = retry
                 }
             }
     }
