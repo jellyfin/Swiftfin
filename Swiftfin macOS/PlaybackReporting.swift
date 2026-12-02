@@ -85,7 +85,9 @@ final class PlaybackReporting {
     private var saved: () -> Void = {}
     private var lastReport: ContinuousClock.Instant?
     private var lastPaused = false
-    private var queue: Task<Void, Never>?
+    private(set) var queue: Task<Void, Never>?
+    private var progressTask: Task<Void, Never>?
+    private var pendingProgress: PlaybackStateInfo?
 
     func open(_ session: JellyfinPlaybackSession?, saved: @escaping () -> Void) {
         self.session = session
@@ -102,7 +104,7 @@ final class PlaybackReporting {
         if let lastReport {
             guard lastPaused != paused || (isPlaying && now - lastReport >= .seconds(10)) else { return }
 
-            enqueue { _ = try? await session.client.send(Paths.reportPlaybackProgress(info)) }
+            enqueueProgress(info, session: session)
         } else {
             guard isPlaying else { return }
 
@@ -116,6 +118,9 @@ final class PlaybackReporting {
         guard let session else { return }
 
         self.session = nil
+        progressTask?.cancel()
+        progressTask = nil
+        pendingProgress = nil
         let reportedStart = lastReport != nil
         let saved = saved
         self.saved = {}
@@ -126,15 +131,47 @@ final class PlaybackReporting {
         }
     }
 
-    func drain() async {
-        await queue?.value
+    func drain(timeout: Duration = .seconds(3)) async {
+        guard let queue else { return }
+
+        // Let the caller continue if the server is slow while preserving report order.
+        let (completion, continuation) = AsyncStream<Void>.makeStream()
+        Task {
+            await queue.value
+            continuation.finish()
+        }
+        let timer = Task {
+            try? await Task.sleep(for: timeout)
+            continuation.finish()
+        }
+        var iterator = completion.makeAsyncIterator()
+        _ = await iterator.next()
+        timer.cancel()
     }
 
-    private func enqueue(_ operation: @escaping @MainActor () async -> Void) {
+    private func enqueueProgress(_ info: PlaybackStateInfo, session: JellyfinPlaybackSession) {
+        pendingProgress = info
+        guard progressTask == nil else { return }
+
+        progressTask = enqueue {
+            while !Task.isCancelled, let info = self.pendingProgress {
+                self.pendingProgress = nil
+                _ = try? await session.client.send(Paths.reportPlaybackProgress(info))
+            }
+            if !Task.isCancelled {
+                self.progressTask = nil
+            }
+        }
+    }
+
+    @discardableResult
+    private func enqueue(_ operation: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
         let previous = queue
-        queue = Task {
+        let task = Task {
             await previous?.value
             await operation()
         }
+        queue = task
+        return task
     }
 }

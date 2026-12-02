@@ -25,6 +25,7 @@ struct PlaybackReportingTests {
         reporting.observe(position: 60, isPlaying: false, paused: false)
         reporting.observe(position: 61, isPlaying: true, paused: false)
         reporting.observe(position: 65, isPlaying: false, paused: true)
+        await reporting.drain()
         reporting.finish(position: 65, failed: false)
         await reporting.drain()
 
@@ -35,6 +36,91 @@ struct PlaybackReportingTests {
             "POST /Sessions/Playing/Progress",
             "POST /Sessions/Playing/Stopped",
         ])
+    }
+
+    @Test
+    func `coalesces queued progress and drops it when playback stops`() async {
+        let session = makeFixture("coalescing")
+        let reporting = PlaybackReporting()
+        reporting.open(session) {}
+        reporting.observe(position: 61, isPlaying: true, paused: false)
+        reporting.observe(position: 62, isPlaying: false, paused: true)
+        reporting.observe(position: 63, isPlaying: true, paused: false)
+        reporting.observe(position: 64, isPlaying: false, paused: true)
+        await reporting.drain()
+
+        reporting.observe(position: 65, isPlaying: true, paused: false)
+        reporting.finish(position: 66, failed: false)
+        await reporting.drain()
+
+        #expect(PlaybackFixture.paths(for: "coalescing") == [
+            "POST /Sessions/Playing",
+            "POST /Sessions/Playing/Progress",
+            "POST /Sessions/Playing/Stopped",
+        ])
+    }
+
+    @Test
+    func `drain returns while a slow stop is still pending`() async {
+        let session = makeFixture("slow-stop")
+        let reporting = PlaybackReporting()
+        var saved = false
+        reporting.open(session) { saved = true }
+        reporting.observe(position: 33, isPlaying: true, paused: false)
+        reporting.finish(position: 34, failed: false)
+
+        await reporting.drain(timeout: .milliseconds(50))
+        #expect(!saved)
+        await reporting.drain()
+        #expect(saved)
+    }
+
+    @Test
+    func `stopping cancels a progress request already in flight`() async throws {
+        let host = "stalled-progress"
+        let reporting = PlaybackReporting()
+        var saved = false
+        reporting.open(makeFixture(host)) { saved = true }
+        reporting.observe(position: 33, isPlaying: true, paused: false)
+        reporting.observe(position: 34, isPlaying: false, paused: true)
+
+        let progress = "POST /Sessions/Playing/Progress"
+        let deadline = ContinuousClock.now + .seconds(2)
+        while !PlaybackFixture.paths(for: host).contains(progress), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(PlaybackFixture.paths(for: host).contains(progress))
+
+        reporting.finish(position: 34, failed: false)
+        await reporting.drain(timeout: .seconds(1))
+
+        #expect(saved)
+        #expect(PlaybackFixture.paths(for: host).last == "POST /Sessions/Playing/Stopped")
+    }
+
+    @Test
+    func `selecting an external subtitle and retrying negotiate new playback sessions`() async throws {
+        let connection = JellyfinConnection(client: makeClient("tracks"), username: "test", userID: "test")
+        let item = CatalogItem(id: "item-test", name: "Test", kind: .movie)
+        let direct = try await connection.playback(for: item, resume: false)
+        let directTracks = try #require(direct.serverTracks)
+        let directSession = try #require(direct.reportingSession)
+        #expect(directSession.method == .directPlay)
+        #expect(directTracks.subtitles.map(\.id) == [3])
+
+        let hls = try await directTracks.resolve(.init(subtitle: 3), 49)
+        let hlsTracks = try #require(hls.serverTracks)
+        let hlsSession = try #require(hls.reportingSession)
+        #expect(hlsSession.method == .transcode)
+        #expect(hlsSession.playSessionID != directSession.playSessionID)
+        #expect(hls.startAt == 49)
+        #expect(hlsTracks.selection.subtitle == 3)
+
+        let retry = try await hlsTracks.resolve(hlsTracks.selection, 55)
+        let retrySession = try #require(retry.reportingSession)
+        #expect(retrySession.playSessionID != hlsSession.playSessionID)
+        #expect(retrySession.tracks.subtitle == 3)
+        #expect(retry.startAt == 55)
     }
 
     @Test
@@ -84,9 +170,20 @@ struct PlaybackReportingTests {
     }
 
     private func makeFixture(_ hostname: String) -> JellyfinPlaybackSession {
+        JellyfinPlaybackSession(
+            client: makeClient(hostname),
+            itemID: "item-test",
+            sourceID: "source-test",
+            playSessionID: "play-test",
+            method: .transcode,
+            tracks: .init()
+        )
+    }
+
+    private func makeClient(_ hostname: String) -> JellyfinClient {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [PlaybackFixture.self]
-        let client = JellyfinClient(
+        return JellyfinClient(
             configuration: .init(
                 url: URL(string: "https://\(hostname).invalid")!,
                 accessToken: "fixture",
@@ -96,14 +193,6 @@ struct PlaybackReportingTests {
                 version: "1"
             ),
             sessionConfiguration: configuration
-        )
-        return JellyfinPlaybackSession(
-            client: client,
-            itemID: "item-test",
-            sourceID: "source-test",
-            playSessionID: "play-test",
-            method: .transcode,
-            tracks: .init()
         )
     }
 }
@@ -131,10 +220,47 @@ private final class PlaybackFixture: URLProtocol, @unchecked Sendable {
         }
 
         let target = url.query.map { "\(url.path)?\($0)" } ?? url.path
-        Self.log.withLock { $0[host, default: []].append("\(method) \(target)") }
+        let requests = Self.log.withLock { log in
+            log[host, default: []].append("\(method) \(target)")
+            return log[host, default: []].count
+        }
+        if host == "tracks.invalid", url.path.hasSuffix("/PlaybackInfo") {
+            let data = Data("""
+            {
+                "PlaySessionId": "play-\(requests)",
+                "MediaSources": [{
+                    "Id": "source-test",
+                    "SupportsDirectPlay": true,
+                    "TranscodingUrl": "/Videos/item-test/master.m3u8",
+                    "MediaStreams": [
+                        {"Type": "Subtitle", "Index": 2, "IsExternal": false},
+                        {"Type": "Subtitle", "Index": 3, "IsExternal": true}
+                    ]
+                }]
+            }
+            """.utf8)
+            respond(to: url, statusCode: 200, data: data)
+            return
+        }
+        if host == "slow-stop.invalid", url.path == "/Sessions/Playing/Stopped" {
+            DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(200)) {
+                self.respond(to: url, statusCode: 204)
+            }
+            return
+        }
+        if host == "stalled-progress.invalid", url.path == "/Sessions/Playing/Progress" {
+            return
+        }
         let statusCode = host == "failed-stop.invalid" && url.path == "/Sessions/Playing/Stopped" ? 404 : 204
+        respond(to: url, statusCode: statusCode)
+    }
+
+    private func respond(to url: URL, statusCode: Int, data: Data? = nil) {
         let response = HTTPURLResponse(url: url, statusCode: statusCode, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        if let data {
+            client?.urlProtocol(self, didLoad: data)
+        }
         client?.urlProtocolDidFinishLoading(self)
     }
 

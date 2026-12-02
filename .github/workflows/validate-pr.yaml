@@ -80,4 +80,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Test the macOS scheme and verify the app bundle
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
         run: ./Tools/macOS/run.sh --test

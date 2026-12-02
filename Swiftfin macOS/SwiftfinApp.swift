@@ -49,8 +49,7 @@ struct SwiftfinApp: App {
     }
 
     private func disconnect() async throws {
-        await playerWindow.finish()
-        try catalog.disconnect()
+        try catalog.disconnect(after: playerWindow.closePlayback())
     }
 
     private func openFile() {
@@ -131,9 +130,15 @@ private final class PlayerWindow: NSWindowController, NSWindowDelegate {
         window = nil
     }
 
-    func finish() async {
+    @discardableResult
+    func closePlayback() -> Task<Void, Never>? {
         window?.close()
         engine.closeCurrent()
+        return engine.pendingReports
+    }
+
+    func finish() async {
+        closePlayback()
         await engine.finishReporting()
     }
 }

@@ -16,6 +16,12 @@ struct JellyfinConnection {
     private let userID: String
     private static let pageSize = 48
 
+    init(client: JellyfinClient, username: String, userID: String) {
+        self.client = client
+        self.username = username
+        self.userID = userID
+    }
+
     static func connect(address: String, username: String, password: String) async throws -> Self {
         guard let components = URLComponents(string: address.trimmingCharacters(in: .whitespacesAndNewlines)),
               ["https", "http"].contains(components.scheme?.lowercased() ?? ""),
@@ -323,12 +329,28 @@ struct JellyfinConnection {
         guard let playSessionID = result.playSessionID, !playSessionID.isEmpty else { throw CatalogError.noPlayableStream }
 
         let sources = (result.mediaSources ?? []).filter { sourceID == nil || $0.id == sourceID }
-        if let source = sources.first(where: { $0.isSupportsDirectPlay == true && info.enableDirectPlay != false }) {
+        let directSource = sources.first { $0.isSupportsDirectPlay == true && info.enableDirectPlay != false }
+        guard let source = directSource ?? sources.first(where: { $0.transcodingURL != nil }) else {
+            throw CatalogError.noPlayableStream
+        }
+
+        let mediaSourceID = source.id ?? item.id
+        let resolve: @MainActor (ServerTrackSelection, Double) async throws -> PlaybackRequest = { next, time in
+            try await resolvePlayback(
+                for: item,
+                position: time,
+                chapters: chapters,
+                sourceID: source.id,
+                selection: next
+            )
+        }
+
+        if directSource != nil {
             let parameters = Paths.GetVideoStreamParameters(
                 isStatic: true,
                 tag: source.eTag,
                 playSessionID: playSessionID,
-                mediaSourceID: source.id ?? item.id
+                mediaSourceID: mediaSourceID
             )
             guard let url = client.url(with: Paths.getVideoStream(itemID: item.id, parameters: parameters), queryAPIKey: true)
             else { throw CatalogError.noPlayableStream }
@@ -338,10 +360,16 @@ struct JellyfinConnection {
                 url: url,
                 startAt: position,
                 chapters: chapters,
+                serverTracks: ServerTracks(
+                    audio: [],
+                    subtitles: tracks(.subtitle, from: source, externalOnly: true),
+                    selection: .init(),
+                    resolve: resolve
+                ),
                 reportingSession: JellyfinPlaybackSession(
                     client: client,
                     itemID: item.id,
-                    sourceID: source.id ?? item.id,
+                    sourceID: mediaSourceID,
                     playSessionID: playSessionID,
                     method: .directPlay,
                     tracks: .init()
@@ -349,8 +377,7 @@ struct JellyfinConnection {
             )
         }
 
-        guard let source = sources.first(where: { $0.transcodingURL != nil }),
-              let path = source.transcodingURL,
+        guard let path = source.transcodingURL,
               let stream = client.url(path: path),
               var components = URLComponents(url: stream, resolvingAgainstBaseURL: false)
         else { throw CatalogError.noPlayableStream }
@@ -375,20 +402,12 @@ struct JellyfinConnection {
                 audio: tracks(.audio, from: source),
                 subtitles: tracks(.subtitle, from: source),
                 selection: effective,
-                changeTracks: { next, time in
-                    try await resolvePlayback(
-                        for: item,
-                        position: time,
-                        chapters: chapters,
-                        sourceID: source.id,
-                        selection: next
-                    )
-                }
+                resolve: resolve
             ),
             reportingSession: JellyfinPlaybackSession(
                 client: client,
                 itemID: item.id,
-                sourceID: source.id ?? item.id,
+                sourceID: mediaSourceID,
                 playSessionID: playSessionID,
                 method: .transcode,
                 tracks: effective
@@ -400,9 +419,9 @@ struct JellyfinConnection {
         query.first { $0.name.caseInsensitiveCompare(key) == .orderedSame }?.value.flatMap(Int.init)
     }
 
-    private func tracks(_ type: MediaStreamType, from source: MediaSourceInfo) -> [ServerTrack] {
-        (source.mediaStreams ?? []).filter { $0.type == type }.compactMap { stream in
-            guard let index = stream.index else { return nil }
+    private func tracks(_ type: MediaStreamType, from source: MediaSourceInfo, externalOnly: Bool = false) -> [ServerTrack] {
+        (source.mediaStreams ?? []).compactMap { stream in
+            guard stream.type == type, !externalOnly || stream.isExternal == true, let index = stream.index else { return nil }
 
             return ServerTrack(id: index, title: stream.displayTitle ?? stream.language ?? MacText.format("Piste %lld", index))
         }

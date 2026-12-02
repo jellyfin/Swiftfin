@@ -13,7 +13,7 @@ import Observation
 @Observable
 final class PlaybackEngine {
 
-    let player = AVPlayer()
+    private(set) var player = AVPlayer()
     private(set) var position = 0.0
     private(set) var duration = 0.0
     private(set) var wantsToPlay = false
@@ -56,6 +56,9 @@ final class PlaybackEngine {
         selectedAudio = nil
         selectedSubtitle = nil
 
+        if player.status == .failed {
+            player = AVPlayer()
+        }
         player.pause()
         player.replaceCurrentItem(with: AVPlayerItem(url: request.url))
         if autoplay, initialPosition <= 0 {
@@ -83,6 +86,10 @@ final class PlaybackEngine {
 
     func finishReporting() async {
         await reports.drain()
+    }
+
+    var pendingReports: Task<Void, Never>? {
+        reports.queue
     }
 
     func refresh() {

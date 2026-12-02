@@ -230,7 +230,7 @@ struct ServerTracks {
     let audio: [ServerTrack]
     let subtitles: [ServerTrack]
     let selection: ServerTrackSelection
-    let changeTracks: @MainActor (ServerTrackSelection, Double) async throws -> PlaybackRequest
+    let resolve: @MainActor (ServerTrackSelection, Double) async throws -> PlaybackRequest
 }
 
 struct PlaybackRequest: Identifiable {
@@ -315,12 +315,15 @@ final class Catalog {
         }
     }
 
-    func disconnect() throws {
+    func disconnect(after playbackReports: Task<Void, Never>?) throws {
         try sessionStore.remove()
         let previous = connection
         restoration = .ready
         apply(nil, libraries: [])
-        Task { try? await previous?.client.signOut() }
+        Task {
+            await playbackReports?.value
+            try? await previous?.client.signOut()
+        }
     }
 
     private func apply(_ session: JellyfinConnection?, libraries: [CatalogLibrary]) {

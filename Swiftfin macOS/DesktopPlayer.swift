@@ -51,11 +51,11 @@ struct DesktopPlayer: View {
     @State
     private var switchAutoplays = true
     @State
-    private var changingTracks = false
+    private var preparingStream = false
     @State
-    private var trackError = false
+    private var streamError = false
     @State
-    private var trackTask: Task<Void, Never>?
+    private var streamTask: Task<Void, Never>?
 
     private var currentRequest: PlaybackRequest {
         switchedRequest ?? request
@@ -86,11 +86,9 @@ struct DesktopPlayer: View {
                 } description: {
                     Text(MacText.tr("Vérifiez le flux Jellyfin ou essayez un autre fichier."))
                 } actions: {
-                    Button(MacText.tr("Réessayer")) {
-                        engine.open(currentRequest, saved: saved)
-                        Task { await engine.loadTracks(for: currentRequest.id) }
-                    }
+                    Button(MacText.tr("Réessayer"), action: retryPlayback)
                     .buttonStyle(.glass)
+                    .disabled(preparingStream)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.bottom, 96)
@@ -130,13 +128,16 @@ struct DesktopPlayer: View {
         .onChange(of: voiceOver) { showControls() }
         .onChange(of: speed) { engine.setSpeed(speed) }
         .onChange(of: request.id) {
-            trackTask?.cancel()
-            changingTracks = false
-            trackError = false
+            streamTask?.cancel()
+            preparingStream = false
+            streamError = false
             switchedRequest = nil
         }
-        .onDisappear { trackTask?.cancel() }
-        .alert(MacText.tr("Impossible de changer de piste"), isPresented: $trackError) {
+        .onDisappear { streamTask?.cancel() }
+        .alert(
+            engine.failed ? MacText.tr("Impossible de lire la vidéo") : MacText.tr("Impossible de changer de piste"),
+            isPresented: $streamError
+        ) {
             Button(MacText.tr("OK"), role: .cancel) {}
         } message: {
             Text(MacText.tr("Jellyfin n’a pas préparé le nouveau flux."))
@@ -296,13 +297,16 @@ struct DesktopPlayer: View {
     @ContentBuilder
     private var tracksMenu: some View {
         Menu {
-            if let server = currentRequest.serverTracks {
+            if let server = currentRequest.serverTracks, currentRequest.reportingSession?.method == .transcode {
                 serverTrackMenu(server)
             } else {
                 localTrackMenu
+                if let server = currentRequest.serverTracks {
+                    serverSubtitleMenu(server, canDisable: false)
+                }
             }
         } label: {
-            if changingTracks {
+            if preparingStream {
                 ProgressView().controlSize(.small).frame(width: 29, height: 28)
             } else {
                 Image(systemName: "captions.bubble")
@@ -310,7 +314,7 @@ struct DesktopPlayer: View {
                     .frame(width: 29, height: 28)
             }
         }
-        .disabled(changingTracks)
+        .disabled(preparingStream)
         .menuIndicator(.hidden)
         .menuStyle(.borderlessButton)
         .accessibilityLabel(MacText.tr("Audio et sous-titres"))
@@ -351,7 +355,7 @@ struct DesktopPlayer: View {
             }
         }
 
-        if engine.audioOptions.isEmpty, engine.subtitleOptions.isEmpty {
+        if engine.audioOptions.isEmpty, engine.subtitleOptions.isEmpty, currentRequest.serverTracks?.subtitles.isEmpty != false {
             Text(MacText.tr("Aucune piste supplémentaire"))
         }
     }
@@ -369,12 +373,22 @@ struct DesktopPlayer: View {
                 }
             }
         }
+        serverSubtitleMenu(playback, canDisable: true)
+        if playback.audio.isEmpty, playback.subtitles.isEmpty {
+            Text(MacText.tr("Aucune piste supplémentaire"))
+        }
+    }
+
+    @ContentBuilder
+    private func serverSubtitleMenu(_ playback: ServerTracks, canDisable: Bool) -> some View {
         if !playback.subtitles.isEmpty {
             Section(MacText.tr("Sous-titres Jellyfin")) {
-                Button {
-                    changeTracks(ServerTrackSelection(audio: playback.selection.audio, subtitle: -1))
-                } label: {
-                    trackLabel(MacText.tr("Désactivés"), selected: playback.selection.subtitle == -1)
+                if canDisable {
+                    Button {
+                        changeTracks(ServerTrackSelection(audio: playback.selection.audio, subtitle: -1))
+                    } label: {
+                        trackLabel(MacText.tr("Désactivés"), selected: playback.selection.subtitle == -1)
+                    }
                 }
                 ForEach(playback.subtitles) { track in
                     Button {
@@ -384,9 +398,6 @@ struct DesktopPlayer: View {
                     }
                 }
             }
-        }
-        if playback.audio.isEmpty, playback.subtitles.isEmpty {
-            Text(MacText.tr("Aucune piste supplémentaire"))
         }
     }
 
@@ -439,26 +450,46 @@ struct DesktopPlayer: View {
     private func changeTracks(_ selection: ServerTrackSelection) {
         guard let server = currentRequest.serverTracks, server.selection != selection else { return }
 
-        let parentID = request.id
+        prepareStream(server, selection: selection, retrying: false)
+    }
+
+    private func retryPlayback() {
+        if let server = currentRequest.serverTracks {
+            prepareStream(server, selection: server.selection, retrying: true)
+        } else {
+            let current = currentRequest
+            switchAutoplays = true
+            switchedRequest = PlaybackRequest(title: current.title, url: current.url, startAt: engine.position, chapters: current.chapters)
+        }
+    }
+
+    private func prepareStream(_ server: ServerTracks, selection: ServerTrackSelection, retrying: Bool) {
+        guard !preparingStream else { return }
+
         let position = engine.position
-        changingTracks = true
+        preparingStream = true
         showControls()
-        trackTask = Task {
+        streamTask = Task {
+            defer {
+                if !Task.isCancelled {
+                    preparingStream = false
+                }
+            }
             do {
-                let result = try await server.changeTracks(selection, position)
-                guard !Task.isCancelled, request.id == parentID else {
+                var result = try await server.resolve(selection, position)
+                guard !Task.isCancelled else {
                     await result.discard()
                     return
                 }
 
-                switchAutoplays = engine.wantsToPlay
+                result.startAt = engine.position
+                switchAutoplays = retrying || engine.wantsToPlay
                 switchedRequest = result
             } catch {
                 guard !Task.isCancelled else { return }
 
-                trackError = true
+                streamError = true
             }
-            changingTracks = false
         }
     }
 
@@ -470,7 +501,7 @@ struct DesktopPlayer: View {
     }
 
     private var autoHide: Bool {
-        automaticControls && !voiceOver && visible && engine.wantsToPlay && !engine.buffering && !changingTracks &&
+        automaticControls && !voiceOver && visible && engine.wantsToPlay && !engine.buffering && !preparingStream &&
             !controlsHovered && (controlFocus == nil || controlFocus == .video) && scrubPosition == nil
     }
 
@@ -499,9 +530,12 @@ struct DesktopPlayer: View {
     }
 
     private func runPlayback(_ request: PlaybackRequest, autoplay: Bool) async {
+        guard !Task.isCancelled else { return }
+
         engine.open(request, autoplay: autoplay, saved: saved)
         engine.player.volume = volume
         engine.player.isMuted = muted
+        engine.setSpeed(speed)
         scrubPosition = nil
         showControls()
         let tracksTask = Task { await engine.loadTracks(for: request.id) }
