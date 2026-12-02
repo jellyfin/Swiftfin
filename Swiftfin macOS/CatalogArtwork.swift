@@ -130,7 +130,7 @@ struct CatalogArtwork: View {
     @MainActor
     private static let demoImages: [String: NSImage] = {
         Dictionary(uniqueKeysWithValues: ["orbital", "latitude", "dunes"].compactMap { name in
-            guard let url = PrototypeResources.bundle.url(forResource: name, withExtension: "jpg", subdirectory: "Artwork"),
+            guard let url = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Artwork"),
                   let image = NSImage(contentsOf: url) else { return nil }
 
             return (name, image)

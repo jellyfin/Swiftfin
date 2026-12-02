@@ -55,26 +55,9 @@ struct JellyfinConnection {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 15
         return JellyfinClient(
-            configuration: .init(
-                url: address,
-                accessToken: token,
-                client: "Swiftfin Mac Prototype",
-                deviceName: "Mac",
-                deviceID: deviceID,
-                version: "0.1"
-            ),
+            configuration: .swiftfinConfiguration(url: address, accessToken: token),
             sessionConfiguration: configuration
         )
-    }
-
-    private static var deviceID: String {
-        let key = "JellyfinDeviceID"
-        if let existing = UserDefaults.standard.string(forKey: key) {
-            return existing
-        }
-        let id = UUID().uuidString
-        UserDefaults.standard.set(id, forKey: key)
-        return id
     }
 
     func libraries() async throws -> [CatalogLibrary] {
@@ -278,7 +261,7 @@ struct JellyfinConnection {
         let full = try? await client.send(Paths.getItem(itemID: item.id, userID: userID)).value
         return try await resolvePlayback(
             for: item,
-            position: resume ? (full?.userData?.playbackPositionTicks.map { Double($0) / 10_000_000 } ?? item.position) : 0,
+            position: resume ? (full?.userData?.playbackPositionTicks.map { Duration.ticks($0).seconds } ?? item.position) : 0,
             chapters: full.map(chapters) ?? [],
             sourceID: item.playbackSourceID
         )
@@ -432,7 +415,7 @@ struct JellyfinConnection {
             return PlaybackChapter(
                 id: index,
                 title: chapter.name ?? MacText.format("Chapitre %lld", index + 1),
-                position: Double(ticks) / 10_000_000
+                position: Duration.ticks(ticks).seconds
             )
         }
     }
@@ -488,8 +471,8 @@ struct JellyfinConnection {
             year: item.productionYear,
             suffix: suffix,
             season: item.parentIndexNumber,
-            runtime: item.runTimeTicks.map { Double($0) / 10_000_000 },
-            position: Double(item.userData?.playbackPositionTicks ?? 0) / 10_000_000,
+            runtime: item.runTimeTicks.map { Duration.ticks($0).seconds },
+            position: Duration.ticks(item.userData?.playbackPositionTicks ?? 0).seconds,
             isFavorite: item.userData?.isFavorite ?? false,
             isPlayed: item.userData?.isPlayed ?? false,
             landscapeArtwork: landscape,

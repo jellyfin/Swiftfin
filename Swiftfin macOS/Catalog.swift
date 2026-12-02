@@ -452,7 +452,7 @@ final class Catalog {
             return try await connection.playback(for: item, resume: resume)
         }
         guard let name = item.demoArtwork,
-              let url = PrototypeResources.bundle.url(forResource: name, withExtension: "mp4", subdirectory: "Artwork")
+              let url = Bundle.main.url(forResource: name, withExtension: "mp4", subdirectory: "Artwork")
         else { throw CatalogError.missingClip }
 
         let startAt = resume ? (item.progress ?? 0) * DemoCatalog.clipDuration : 0
@@ -543,15 +543,4 @@ enum DemoCatalog {
             demoArtwork: "latitude"
         ),
     ]
-}
-
-enum PrototypeResources {
-
-    static let bundle: Bundle = {
-        if let url = Bundle.main.url(forResource: "SwiftfinMacPrototype_SwiftfinMacPrototype", withExtension: "bundle"),
-           let bundle = Bundle(url: url) {
-            return bundle
-        }
-        return .module
-    }()
 }

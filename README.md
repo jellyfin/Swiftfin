@@ -49,6 +49,8 @@ Swiftfin provides detailed documentation to help you understand key aspects of t
 
 Thank you for your interest in Swiftfin! Please check out the [Contribution Guidelines](https://github.com/jellyfin/Swiftfin/blob/main/Documentation/contributing.md) to get started.
 
+For the native Mac app, select the **Swiftfin macOS** scheme in Xcode. [macOS build and test instructions](Documentation/macos-experience.md)
+
 ## 📚 Translations
 
 **Don't see Swiftfin in your language?**

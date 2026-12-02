@@ -11,7 +11,7 @@ import Foundation
 enum MacText {
 
     static func tr(_ key: String) -> String {
-        PrototypeResources.bundle.localizedString(forKey: key, value: key, table: nil)
+        Bundle.main.localizedString(forKey: key, value: key, table: nil)
     }
 
     static func format(_ key: String, _ arguments: CVarArg...) -> String {

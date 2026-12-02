@@ -21,7 +21,7 @@ struct CatalogSessionStore {
 
     let service: String
 
-    init(service: String = Bundle.main.bundleIdentifier ?? "org.jellyfin.swiftfin.mac-prototype") {
+    init(service: String = Bundle.main.bundleIdentifier ?? "org.jellyfin.swiftfin.macos") {
         self.service = service
     }
 

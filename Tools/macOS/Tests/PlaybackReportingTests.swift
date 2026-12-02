@@ -9,7 +9,7 @@
 import Foundation
 import Get
 import JellyfinAPI
-@testable import SwiftfinMacPrototype
+@testable import Swiftfin
 import Synchronization
 import Testing
 

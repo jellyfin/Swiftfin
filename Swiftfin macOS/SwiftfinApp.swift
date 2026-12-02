@@ -11,7 +11,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 @main
-struct SwiftfinMacPrototype: App {
+struct SwiftfinApp: App {
 
     @NSApplicationDelegateAdaptor(DesktopAppDelegate.self)
     private var appDelegate

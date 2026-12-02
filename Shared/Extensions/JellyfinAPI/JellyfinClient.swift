@@ -9,7 +9,9 @@
 import Foundation
 import Get
 import JellyfinAPI
+#if !os(macOS)
 import UIKit
+#endif
 
 extension JellyfinClient.Configuration {
 
@@ -17,14 +19,21 @@ extension JellyfinClient.Configuration {
         url: URL,
         accessToken: String? = nil
     ) -> Self {
+        #if os(macOS)
+        let client = "Swiftfin macOS"
+        let name = Host.current().localizedName ?? "Mac"
+        let deviceID = macDeviceID
+        #else
         let client = "Swiftfin \(UIDevice.platform)"
-        let deviceName = UIDevice.current
-            .name
+        let name = UIDevice.current.name
+        let deviceID = "\(UIDevice.platform)_\(UIDevice.vendorUUIDString)"
+        #endif
+
+        let deviceName = name
             .folding(options: .diacriticInsensitive, locale: .current)
             .unicodeScalars
             .filter { CharacterSet.urlQueryAllowed.contains($0) }
             .description
-        let deviceID = "\(UIDevice.platform)_\(UIDevice.vendorUUIDString)"
         let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0.0.1"
 
         return .init(
@@ -36,4 +45,16 @@ extension JellyfinClient.Configuration {
             version: version
         )
     }
+
+    #if os(macOS)
+    private static var macDeviceID: String {
+        let key = "JellyfinDeviceID"
+        if let existing = UserDefaults.standard.string(forKey: key) {
+            return existing
+        }
+        let id = UUID().uuidString
+        UserDefaults.standard.set(id, forKey: key)
+        return id
+    }
+    #endif
 }
