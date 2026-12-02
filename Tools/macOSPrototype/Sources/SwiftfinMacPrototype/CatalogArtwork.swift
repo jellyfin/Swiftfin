@@ -155,7 +155,7 @@ struct CatalogRemoteImage<Content: View>: View {
             .task(id: request) {
                 guard let preferred = request.sources.first else { return }
 
-                let fallback = request.sources.dropFirst().first
+                var fallback = request.sources.dropFirst().first
                 for interval in [0, 1, 3, 8] {
                     do {
                         try await Task.sleep(for: .seconds(interval))
@@ -166,15 +166,19 @@ struct CatalogRemoteImage<Content: View>: View {
                     } catch {
                         guard !Task.isCancelled else { return }
 
-                        if let fallback,
-                           loaded?.request != request,
-                           let image = try? await catalog.image(for: fallback),
-                           !Task.isCancelled {
-                            loaded = (request, Image(nsImage: image))
+                        if let alternate = fallback {
+                            do {
+                                let image = try await catalog.image(for: alternate)
+                                try Task.checkCancellation()
+                                loaded = (request, Image(nsImage: image))
+                                fallback = nil
+                            } catch {
+                                if !Catalog.retryArtwork(after: error) {
+                                    fallback = nil
+                                }
+                            }
                         }
-                        if !Catalog.retryArtwork(after: error) {
-                            return
-                        }
+                        guard Catalog.retryArtwork(after: error) else { return }
                     }
                 }
             }

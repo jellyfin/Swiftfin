@@ -23,11 +23,7 @@ struct CatalogDetail: View {
     @State
     private var selectedVersionID: String?
     @State
-    private var episodes: [CatalogItem] = []
-    @State
-    private var loadingEpisodes = true
-    @State
-    private var episodesError = false
+    private var episodes = Episodes.loading
     @State
     private var detailsError = false
     @State
@@ -177,15 +173,19 @@ struct CatalogDetail: View {
                 }
             }
 
-            if loadingEpisodes {
+            switch episodes {
+            case .loading:
                 ProgressView(MacText.tr("Chargement des épisodes…"))
-            } else if episodesError {
+
+            case .failed:
                 Button(MacText.tr("Recharger les épisodes"), systemImage: "arrow.clockwise") { episodeRetry = UUID() }
-            } else if episodes.isEmpty {
+
+            case let .loaded(items) where items.isEmpty:
                 ContentUnavailableView(MacText.tr("Aucun épisode"), systemImage: "tv")
-            } else {
+
+            case let .loaded(items):
                 LazyVStack(spacing: 8) {
-                    ForEach(episodes) { episode in episodeRow(episode) }
+                    ForEach(items) { episode in episodeRow(episode) }
                 }
             }
         }
@@ -298,20 +298,26 @@ struct CatalogDetail: View {
     }
 
     private func loadEpisodes(_ key: EpisodeLoadKey) async {
-        loadingEpisodes = true
-        episodesError = false
+        guard !Task.isCancelled, key == episodeLoadKey else { return }
+
+        episodes = .loading
         do {
             let result = try await catalog.episodes(for: item, seasonID: key.seasonID)
-            try Task.checkCancellation()
-            guard key == episodeLoadKey else { return }
+            guard !Task.isCancelled, key == episodeLoadKey else { return }
 
-            episodes = result
+            episodes = .loaded(result)
         } catch {
             guard !Task.isCancelled, key == episodeLoadKey else { return }
 
-            episodesError = true
+            episodes = .failed
         }
-        loadingEpisodes = false
+    }
+
+    private enum Episodes {
+
+        case loading
+        case loaded([CatalogItem])
+        case failed
     }
 
     private struct DetailLoadKey: Equatable {

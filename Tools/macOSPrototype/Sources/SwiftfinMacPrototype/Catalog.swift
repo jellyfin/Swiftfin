@@ -225,13 +225,12 @@ struct ServerTrackSelection: Equatable {
     var subtitle: Int?
 }
 
-struct ServerPlayback {
+struct ServerTracks {
 
-    let description: String
     let audio: [ServerTrack]
     let subtitles: [ServerTrack]
     let selection: ServerTrackSelection
-    let changeTracks: (@MainActor (ServerTrackSelection, Double) async throws -> PlaybackRequest)?
+    let changeTracks: @MainActor (ServerTrackSelection, Double) async throws -> PlaybackRequest
 }
 
 struct PlaybackRequest: Identifiable {
@@ -241,7 +240,7 @@ struct PlaybackRequest: Identifiable {
     let url: URL
     var startAt: Double = 0
     var chapters: [PlaybackChapter] = []
-    var serverPlayback: ServerPlayback?
+    var serverTracks: ServerTracks?
     var reportingSession: JellyfinPlaybackSession?
 }
 
@@ -249,13 +248,18 @@ struct PlaybackRequest: Identifiable {
 @Observable
 final class Catalog {
 
-    var accountName: String?
+    enum Restoration {
+
+        case loading
+        case ready
+        case failed
+    }
+
     var libraries: [CatalogLibrary] = []
     var revision = UUID()
     var favoritesRevision = UUID()
     var playbackRevision = UUID()
-    var restoringSession = true
-    var restoreError = false
+    private(set) var restoration = Restoration.loading
     private var favorites: [String: Bool] = [:]
     private var updatingFavorites: Set<String> = []
     private var connection: JellyfinConnection?
@@ -272,6 +276,10 @@ final class Catalog {
         connection == nil
     }
 
+    var accountName: String? {
+        connection?.username
+    }
+
     init(sessionStore: CatalogSessionStore = .init()) {
         self.sessionStore = sessionStore
     }
@@ -279,20 +287,17 @@ final class Catalog {
     func restore() async {
         guard connection == nil else { return }
 
-        restoringSession = true
-        defer { restoringSession = false }
-        restoreError = false
+        restoration = .loading
         do {
-            guard let saved = try sessionStore.load() else { return }
-
-            let session = JellyfinConnection.restore(saved)
-            let libraries = try await session.libraries()
-            try Task.checkCancellation()
-            apply(session, libraries: libraries)
-        } catch {
-            if !Task.isCancelled {
-                restoreError = true
+            if let saved = try sessionStore.load() {
+                let session = JellyfinConnection.restore(saved)
+                let libraries = try await session.libraries()
+                try Task.checkCancellation()
+                apply(session, libraries: libraries)
             }
+            restoration = .ready
+        } catch {
+            restoration = Task.isCancelled ? .ready : .failed
         }
     }
 
@@ -302,7 +307,7 @@ final class Catalog {
             let libraries = try await session.libraries()
             try Task.checkCancellation()
             try sessionStore.save(session.savedSession())
-            restoreError = false
+            restoration = .ready
             apply(session, libraries: libraries)
         } catch {
             Task { try? await session.client.signOut() }
@@ -313,7 +318,7 @@ final class Catalog {
     func disconnect() throws {
         try sessionStore.remove()
         let previous = connection
-        restoreError = false
+        restoration = .ready
         apply(nil, libraries: [])
         Task { try? await previous?.client.signOut() }
     }
@@ -323,7 +328,6 @@ final class Catalog {
         artworkCache.removeAllObjects()
         favorites = [:]
         self.libraries = libraries
-        accountName = session?.username
         revision = UUID()
     }
 

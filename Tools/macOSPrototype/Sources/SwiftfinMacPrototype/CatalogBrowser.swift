@@ -194,7 +194,7 @@ struct CatalogBrowser: View {
                 Button(MacText.tr("Connecter un serveur Jellyfin…"), systemImage: "server.rack") {
                     connectionPresented = true
                 }
-                .disabled(catalog.restoringSession)
+                .disabled(catalog.restoration == .loading)
             }
 
             Divider()
@@ -213,10 +213,10 @@ struct CatalogBrowser: View {
 
     @ContentBuilder
     private var destinationContent: some View {
-        if catalog.restoringSession {
+        if catalog.restoration == .loading {
             ProgressView(MacText.tr("Rétablissement de la session…"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if catalog.restoreError {
+        } else if catalog.restoration == .failed {
             ContentUnavailableView {
                 Label(MacText.tr("Session indisponible"), systemImage: "person.crop.circle.badge.exclamationmark")
             } description: {

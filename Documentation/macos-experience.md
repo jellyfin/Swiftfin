@@ -22,7 +22,11 @@ La navigation partagée repose sur [MainTabView](../Shared/Coordinators/Tabs/Mai
 | Réglages, personnalisation et diagnostic | Une vraie fenêtre Réglages accessible avec ⌘,. Regrouper Lecture, Apparence, Comptes et Avancé. Afficher les journaux dans une fenêtre utilitaire quand nécessaire. | Réglages de visibilité des commandes et de durée des sauts. |
 | Administration Jellyfin | Fenêtre ou destination séparée réservée aux comptes autorisés, avec une liste et un panneau de détail. Accès depuis le menu de compte. | À intégrer. |
 
-Les composants de navigation utilisent le rendu natif de SwiftUI. Le matériau Liquid Glass personnalisé se limite au transport vidéo. Les illustrations, textes, grilles et formulaires restent dans la couche de contenu avec des fonds ordinaires. [Conventions Apple et liens](macos-design-references.md)
+## Choix d’interface
+
+- `NavigationSplitView` sépare les destinations de premier niveau du détail. La recherche et les actions de catalogue sont dans la barre d’outils native. [Barres latérales](https://developer.apple.com/design/human-interface-guidelines/sidebars) · [Barres d’outils](https://developer.apple.com/design/human-interface-guidelines/toolbars)
+- Le transport vidéo emploie Liquid Glass au-dessus de l’image. Les fiches, listes et formulaires utilisent les fonds système. [Guide d’adoption de Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)
+- Le lecteur bascule sa propre fenêtre avec `NSWindow.toggleFullScreen`. Les commandes réapparaissent au mouvement du pointeur et restent accessibles au clavier. [Plein écran](https://developer.apple.com/design/human-interface-guidelines/going-full-screen) · [Lecture vidéo](https://developer.apple.com/design/human-interface-guidelines/playing-video)
 
 ## Essayer la proposition
 
@@ -46,4 +50,4 @@ Vérifié sur macOS 27.2 avec Xcode 27.2 et sur un serveur Jellyfin 12.4.0 acces
 
 Créer une cible macOS dédiée, puis extraire les parties de modèle et d’orchestration utilisables sans UIKit. Les candidats sont la session Jellyfin, les requêtes de catalogue, la résolution des sources, les profils de lecture et les événements de progression. Garder un point d’entrée SwiftUI spécifique à chaque plateforme.
 
-Le chemin le plus court vers une version installable consiste à reprendre les écrans du prototype et à les raccorder aux sessions, préférences et mécanismes de lecture de Swiftfin. La parité du moteur MPV, des sous-titres, des chapitres, de la file, des commandes multimédias système et de l’image dans l’image constitue un chantier à part, suivi des parcours TV et administration.
+Pour une version installable, raccorder les écrans aux sessions, préférences et mécanismes de lecture de Swiftfin. La parité MPV, la file, l’image dans l’image et les commandes multimédias système restent à traiter. [Commandes multimédias système](https://developer.apple.com/documentation/mediaplayer/handling-external-player-events-notifications)

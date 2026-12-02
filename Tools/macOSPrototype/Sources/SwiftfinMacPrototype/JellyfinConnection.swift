@@ -107,16 +107,17 @@ struct JellyfinConnection {
             parameters.includeItemTypes = [.movie, .series, .episode]
         } else {
             switch query.destination {
-            case .home, .library, .favorites: break
-            case .movies: parameters.includeItemTypes = [.movie]
-            case .series: parameters.includeItemTypes = [.series]
-            }
+            case .home: break
 
-            if case let .library(library) = query.destination {
+            case .movies: parameters.includeItemTypes = [.movie]
+
+            case .series: parameters.includeItemTypes = [.series]
+
+            case let .library(library):
                 parameters.parentID = library.id
                 parameters.includeItemTypes = [.movie, .series, .video]
-            }
-            if query.destination == .favorites {
+
+            case .favorites:
                 parameters.filters = [.isFavorite]
                 parameters.includeItemTypes = [.movie, .series, .episode, .video]
             }
@@ -354,13 +355,6 @@ struct JellyfinConnection {
                 url: url,
                 startAt: position,
                 chapters: chapters,
-                serverPlayback: ServerPlayback(
-                    description: MacText.tr("Lecture directe"),
-                    audio: [],
-                    subtitles: [],
-                    selection: .init(),
-                    changeTracks: nil
-                ),
                 reportingSession: JellyfinPlaybackSession(
                     client: client,
                     itemID: item.id,
@@ -394,8 +388,7 @@ struct JellyfinConnection {
             url: url,
             startAt: position,
             chapters: chapters,
-            serverPlayback: ServerPlayback(
-                description: MacText.tr("Flux HLS Jellyfin"),
+            serverTracks: ServerTracks(
                 audio: tracks(.audio, from: source),
                 subtitles: tracks(.subtitle, from: source),
                 selection: effective,

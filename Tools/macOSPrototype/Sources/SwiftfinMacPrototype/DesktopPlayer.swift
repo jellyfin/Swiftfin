@@ -35,7 +35,7 @@ struct DesktopPlayer: View {
     @FocusState
     private var controlFocus: ControlFocus?
     @State
-    private var lastInteraction = UUID()
+    private var lastInteraction = ContinuousClock.now
     @State
     private var scrubPosition: Double?
     @State
@@ -161,13 +161,17 @@ struct DesktopPlayer: View {
         .task(id: currentRequest.id) {
             await runPlayback(currentRequest, autoplay: switchedRequest == nil || switchAutoplays)
         }
-        .task(id: autoHide ? lastInteraction : nil) {
+        .task(id: autoHide) {
             guard autoHide else { return }
 
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
+            repeat {
+                try? await Task.sleep(until: lastInteraction + .seconds(3), clock: .continuous)
+                guard !Task.isCancelled else { return }
+            } while ContinuousClock.now < lastInteraction + .seconds(3)
 
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { visible = false }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                visible = false
+            }
         }
         .environment(\.colorScheme, .dark)
     }
@@ -292,7 +296,7 @@ struct DesktopPlayer: View {
     @ContentBuilder
     private var tracksMenu: some View {
         Menu {
-            if let server = currentRequest.serverPlayback, server.changeTracks != nil {
+            if let server = currentRequest.serverTracks {
                 serverTrackMenu(server)
             } else {
                 localTrackMenu
@@ -323,11 +327,7 @@ struct DesktopPlayer: View {
                     Button {
                         engine.selectAudio(option)
                     } label: {
-                        if engine.selectedAudio == option {
-                            Label(option.displayName, systemImage: "checkmark")
-                        } else {
-                            Text(option.displayName)
-                        }
+                        trackLabel(option.displayName, selected: engine.selectedAudio == option)
                     }
                 }
             }
@@ -338,22 +338,14 @@ struct DesktopPlayer: View {
                 Button {
                     engine.selectSubtitle(nil)
                 } label: {
-                    if engine.selectedSubtitle == nil {
-                        Label(MacText.tr("Désactivés"), systemImage: "checkmark")
-                    } else {
-                        Text(MacText.tr("Désactivés"))
-                    }
+                    trackLabel(MacText.tr("Désactivés"), selected: engine.selectedSubtitle == nil)
                 }
 
                 ForEach(Array(engine.subtitleOptions.enumerated()), id: \.offset) { _, option in
                     Button {
                         engine.selectSubtitle(option)
                     } label: {
-                        if engine.selectedSubtitle == option {
-                            Label(option.displayName, systemImage: "checkmark")
-                        } else {
-                            Text(option.displayName)
-                        }
+                        trackLabel(option.displayName, selected: engine.selectedSubtitle == option)
                     }
                 }
             }
@@ -365,7 +357,7 @@ struct DesktopPlayer: View {
     }
 
     @ContentBuilder
-    private func serverTrackMenu(_ playback: ServerPlayback) -> some View {
+    private func serverTrackMenu(_ playback: ServerTracks) -> some View {
         if !playback.audio.isEmpty {
             Section(MacText.tr("Pistes audio Jellyfin")) {
                 ForEach(playback.audio) { track in
@@ -410,8 +402,8 @@ struct DesktopPlayer: View {
     @ContentBuilder
     private var playbackMenu: some View {
         Menu {
-            if let server = currentRequest.serverPlayback {
-                Text(server.description)
+            if let session = currentRequest.reportingSession {
+                Text(session.method == .directPlay ? MacText.tr("Lecture directe") : MacText.tr("Flux HLS Jellyfin"))
             }
             Picker(MacText.tr("Vitesse"), selection: $speed) {
                 ForEach([Float(0.5), 0.75, 1, 1.25, 1.5, 2], id: \.self) { value in
@@ -445,9 +437,7 @@ struct DesktopPlayer: View {
     }
 
     private func changeTracks(_ selection: ServerTrackSelection) {
-        guard let server = currentRequest.serverPlayback,
-              server.selection != selection,
-              let change = server.changeTracks else { return }
+        guard let server = currentRequest.serverTracks, server.selection != selection else { return }
 
         let parentID = request.id
         let position = engine.position
@@ -455,7 +445,7 @@ struct DesktopPlayer: View {
         showControls()
         trackTask = Task {
             do {
-                let result = try await change(selection, position)
+                let result = try await server.changeTracks(selection, position)
                 guard !Task.isCancelled, request.id == parentID else {
                     await result.discard()
                     return
@@ -539,7 +529,7 @@ struct DesktopPlayer: View {
     }
 
     private func showControls() {
-        lastInteraction = UUID()
+        lastInteraction = .now
         if !visible {
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.16)) { visible = true }
         }
