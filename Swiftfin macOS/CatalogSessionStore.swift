@@ -17,10 +17,16 @@ struct SavedCatalogSession: Codable {
     let token: String
 }
 
+@MainActor
 struct CatalogSessionStore {
 
-    let service: String
+    enum StoreError: Error {
 
+        case authorizationRequired
+        case status(OSStatus)
+    }
+
+    private let service: String
     init(service: String = Bundle.main.bundleIdentifier ?? "org.jellyfin.swiftfin.macos") {
         self.service = service
     }
@@ -33,7 +39,24 @@ struct CatalogSessionStore {
         ]
     }
 
-    func load() throws -> SavedCatalogSession? {
+    func load(allowInteraction: Bool = false) throws -> SavedCatalogSession? {
+        if allowInteraction {
+            return try read()
+        }
+
+        // File-based Keychain items use the process interaction setting.
+        var wasAllowed = DarwinBoolean(false)
+        try check(SecKeychainGetUserInteractionAllowed(&wasAllowed))
+        if !wasAllowed.boolValue {
+            return try read()
+        }
+
+        try check(SecKeychainSetUserInteractionAllowed(false))
+        defer { _ = SecKeychainSetUserInteractionAllowed(true) }
+        return try read()
+    }
+
+    private func read() throws -> SavedCatalogSession? {
         var attributes = query
         attributes[kSecReturnData as String] = true
         var value: CFTypeRef?
@@ -41,7 +64,8 @@ struct CatalogSessionStore {
         if status == errSecItemNotFound {
             return nil
         }
-        guard status == errSecSuccess, let data = value as? Data else { throw StoreError(status: status) }
+        try check(status)
+        guard let data = value as? Data else { throw StoreError.status(errSecDecode) }
 
         return try JSONDecoder().decode(SavedCatalogSession.self, from: data)
     }
@@ -66,11 +90,11 @@ struct CatalogSessionStore {
     }
 
     private func check(_ status: OSStatus) throws {
-        guard status == errSecSuccess else { throw StoreError(status: status) }
-    }
-
-    private struct StoreError: Error {
-
-        let status: OSStatus
+        switch status {
+        case errSecSuccess: break
+        case errSecInteractionNotAllowed, errSecInteractionRequired, errSecAuthFailed, errSecUserCanceled:
+            throw StoreError.authorizationRequired
+        default: throw StoreError.status(status)
+        }
     }
 }

@@ -254,6 +254,7 @@ final class Catalog {
 
         case loading
         case ready
+        case needsKeychainAuthorization
         case failed
     }
 
@@ -298,21 +299,27 @@ final class Catalog {
         self.sessionStore = sessionStore
     }
 
-    func restore() async {
+    func restore(allowKeychainPrompt: Bool = false) async {
         guard connection == nil else { return }
 
         restoration = .loading
         do {
-            if let saved = try sessionStore.load() {
+            if let saved = try sessionStore.load(allowInteraction: allowKeychainPrompt) {
                 let session = JellyfinConnection.restore(saved)
                 let libraries = try await session.libraries()
                 try Task.checkCancellation()
                 apply(session, libraries: libraries)
             }
             restoration = .ready
+        } catch CatalogSessionStore.StoreError.authorizationRequired {
+            restoration = .needsKeychainAuthorization
         } catch {
             restoration = Task.isCancelled ? .ready : .failed
         }
+    }
+
+    func useDemo() {
+        restoration = .ready
     }
 
     func connect(address: String, username: String, password: String) async throws {

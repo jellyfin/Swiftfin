@@ -243,6 +243,17 @@
         }
       }
     },
+    "Autoriser l’accès au trousseau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authorize Keychain Access"
+          }
+        }
+      }
+    },
     "Avancer de %lld secondes": {
       "extractionState": "manual",
       "localizations": {
@@ -723,6 +734,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The Jellyfin server or Keychain is unavailable."
+          }
+        }
+      }
+    },
+    "Le Trousseau demande une autorisation pour restaurer cette session Jellyfin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain requires authorization to restore this Jellyfin session."
           }
         }
       }

@@ -213,15 +213,20 @@ struct CatalogBrowser: View {
         if catalog.restoration == .loading {
             ProgressView(MacText.tr("Rétablissement de la session…"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if catalog.restoration == .failed {
+        } else if catalog.restoration == .failed || catalog.restoration == .needsKeychainAuthorization {
+            let needsAuthorization = catalog.restoration == .needsKeychainAuthorization
             ContentUnavailableView {
                 Label(MacText.tr("Session indisponible"), systemImage: "person.crop.circle.badge.exclamationmark")
             } description: {
-                Text(MacText.tr("Le serveur Jellyfin ou le Trousseau est indisponible."))
+                Text(needsAuthorization
+                    ? MacText.tr("Le Trousseau demande une autorisation pour restaurer cette session Jellyfin.")
+                    : MacText.tr("Le serveur Jellyfin ou le Trousseau est indisponible."))
             } actions: {
-                Button(MacText.tr("Réessayer")) { Task { await catalog.restore() } }
+                Button(needsAuthorization ? MacText.tr("Autoriser l’accès au trousseau") : MacText.tr("Réessayer")) {
+                    Task { await catalog.restore(allowKeychainPrompt: needsAuthorization) }
+                }
                 Button(MacText.tr("Se reconnecter")) { connectionPresented = true }
-                Button(MacText.tr("Utiliser la démo"), action: requestDisconnect)
+                Button(MacText.tr("Utiliser la démo"), action: catalog.useDemo)
             }
         } else if loading {
             ProgressView(query.search.isEmpty ? MacText.tr("Chargement…") : MacText.tr("Recherche…"))

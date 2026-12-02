@@ -38,6 +38,8 @@ Le script compile et signe localement `Swiftfin.app`. L’option `--build-only` 
 
 L’action Test du schéma utilise un hôte isolé du catalogue et du trousseau de la session Jellyfin. La même isolation s’applique à `./Tools/macOS/run.sh --test`.
 
+Au démarrage, Swiftfin tente de restaurer la session sans ouvrir de dialogue système. Si le trousseau demande une autorisation, la fenêtre du catalogue propose de l’accorder ou de passer à la démo. La session enregistrée reste disponible pour la prochaine tentative.
+
 1. Lire l’extrait d’**Orbital**, déplacer la souris, puis double-cliquer dans l’image. Utiliser **Échap** pour revenir. La sidebar reste dans la fenêtre du catalogue, avec sa sélection.
 2. Essayer **Espace**, **←** et **→** dans le lecteur. Ouvrir **Séries → Latitude Nord** pour explorer les épisodes, puis rechercher un titre dans la barre d’outils.
 3. Utiliser **⌘O** pour lire un fichier local ou le menu de compte pour connecter un serveur Jellyfin.
