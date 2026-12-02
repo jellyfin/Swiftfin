@@ -104,6 +104,21 @@ struct PlaybackReportingTests {
     }
 
     @Test
+    func `a stalled start report cannot prevent the stop report`() async {
+        let host = "stalled-start"
+        let reporting = PlaybackReporting()
+        var saved = false
+        reporting.open(makeFixture(host)) { saved = true }
+        reporting.observe(position: 33, isPlaying: true, paused: false)
+        reporting.finish(position: 34, failed: false)
+
+        await reporting.drain(timeout: .seconds(4))
+
+        #expect(saved)
+        #expect(PlaybackFixture.paths(for: host) == ["POST /Sessions/Playing", "POST /Sessions/Playing/Stopped"])
+    }
+
+    @Test
     func `selecting an external subtitle and retrying negotiate new playback sessions`() async throws {
         let connection = JellyfinConnection(client: makeClient("tracks"), username: "test", userID: "test")
         let item = CatalogItem(id: "item-test", name: "Test", kind: .movie)
@@ -251,7 +266,8 @@ private final class PlaybackFixture: URLProtocol, @unchecked Sendable {
                         {"Type": "Subtitle", "Index": 2, "IsExternal": false},
                         {"Type": "Subtitle", "Index": 3, "IsExternal": true, "DeliveryMethod": "Hls"},
                         {"Type": "Audio", "Index": 4, "Language": "eng"},
-                        {"Type": "Audio", "Index": 5, "Language": "fra"}
+                        {"Type": "Audio", "Index": 5, "Language": "fra"},
+                        {"Type": "Audio", "Index": 6, "Language": "fra", "IsExternal": true}
                     ]
                 }]
             }
@@ -277,6 +293,9 @@ private final class PlaybackFixture: URLProtocol, @unchecked Sendable {
             return
         }
         if host == "stalled-progress.invalid", url.path == "/Sessions/Playing/Progress" {
+            return
+        }
+        if host == "stalled-start.invalid", url.path == "/Sessions/Playing" {
             return
         }
         let statusCode = host == "failed-stop.invalid" && url.path == "/Sessions/Playing/Stopped" ? 404 : 204

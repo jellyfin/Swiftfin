@@ -44,6 +44,20 @@ struct JellyfinPlaybackSession {
         return info
     }
 
+    func sendReport(_ request: Request<Void>, timeout: Duration = .seconds(2)) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask { [client] in
+                _ = try await client.send(request)
+            }
+            group.addTask {
+                try await Task.sleep(for: timeout)
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            try await group.next()
+        }
+    }
+
     func finish(at position: Double, reportedStart: Bool, failed: Bool) async -> Bool {
         if reportedStart {
             var info = PlaybackStopInfo()
@@ -53,7 +67,7 @@ struct JellyfinPlaybackSession {
             info.positionTicks = ticks(position)
             info.isFailed = failed
             do {
-                try await client.send(Paths.reportPlaybackStopped(info))
+                try await sendReport(Paths.reportPlaybackStopped(info))
                 return !failed
             } catch {
                 // Older servers and failed stop reports can still release the encoder separately.
@@ -66,7 +80,7 @@ struct JellyfinPlaybackSession {
                 method: .delete,
                 query: [("deviceId", client.configuration.deviceID), ("playSessionId", playSessionID)]
             )
-            _ = try? await client.send(request)
+            try? await sendReport(request, timeout: .seconds(1))
         }
         return false
     }
@@ -108,7 +122,7 @@ final class PlaybackReporting {
         } else {
             guard isPlaying else { return }
 
-            enqueue { _ = try? await session.client.send(Paths.reportPlaybackStart(info)) }
+            enqueue { try? await session.sendReport(Paths.reportPlaybackStart(info)) }
         }
         lastPaused = paused
         lastReport = now

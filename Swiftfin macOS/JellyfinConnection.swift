@@ -351,8 +351,8 @@ struct JellyfinConnection {
                 startAt: position,
                 chapters: chapters,
                 serverTracks: ServerTracks(
-                    audio: tracks(.audio, from: source),
-                    subtitles: tracks(.subtitle, from: source, externalOnly: true),
+                    audio: tracks(.audio, from: source, external: false),
+                    subtitles: tracks(.subtitle, from: source, external: true),
                     selection: .init(),
                     resolve: resolve
                 ),
@@ -409,9 +409,10 @@ struct JellyfinConnection {
         query.first { $0.name.caseInsensitiveCompare(key) == .orderedSame }?.value.flatMap(Int.init)
     }
 
-    private func tracks(_ type: MediaStreamType, from source: MediaSourceInfo, externalOnly: Bool = false) -> [ServerTrack] {
+    private func tracks(_ type: MediaStreamType, from source: MediaSourceInfo, external: Bool? = nil) -> [ServerTrack] {
         (source.mediaStreams ?? []).compactMap { stream in
-            guard stream.type == type, !externalOnly || stream.isExternal == true, let index = stream.index else { return nil }
+            guard stream.type == type, let index = stream.index else { return nil }
+            if let external, (stream.isExternal == true) != external { return nil }
 
             return ServerTrack(
                 id: index,

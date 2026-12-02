@@ -214,11 +214,9 @@ final class PlaybackEngine {
             let track = server.subtitles.first { $0.id == subtitle }
             if subtitle == -1 || track?.deliveryMethod == .encode {
                 item.select(nil, in: subtitleGroup)
-            } else if let track, track.deliveryMethod == .hls || track.deliveryMethod == .embed {
-                let option = subtitleGroup.options.first { $0.displayName == track.title } ?? subtitleGroup.defaultOption
-                if let option {
-                    item.select(option, in: subtitleGroup)
-                }
+            } else if track?.deliveryMethod == .hls {
+                // Jellyfin marks the requested subtitle index as DEFAULT in the HLS master playlist.
+                item.select(subtitleGroup.defaultOption, in: subtitleGroup)
             }
         }
         selectedSubtitle = subtitleGroup.flatMap { item.currentMediaSelection.selectedMediaOption(in: $0) }

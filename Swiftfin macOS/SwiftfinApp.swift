@@ -35,7 +35,7 @@ struct SwiftfinApp: App {
                     .frame(minWidth: 620, minHeight: 470)
                     .task {
                         appDelegate.finishPlayback = { [playerWindow, catalog] in
-                            await playerWindow.finish(signOut: catalog.signOutTask)
+                            await playerWindow.finish(signOuts: catalog.pendingSignOuts)
                         }
                     }
             }
@@ -62,8 +62,8 @@ struct SwiftfinApp: App {
         }
     }
 
-    private func disconnect() async throws {
-        try catalog.disconnect(after: playerWindow.closePlayback())
+    private func disconnect(_ pendingPlayback: Task<Void, Never>?) throws {
+        try catalog.disconnect(after: playerWindow.closePlayback(), pendingPlayback: pendingPlayback)
     }
 
     private func openFile() {
@@ -150,13 +150,16 @@ private final class PlayerWindow: NSWindowController, NSWindowDelegate {
         return engine.pendingReports
     }
 
-    func finish(signOut: Task<Void, Never>?) async {
+    func finish(signOuts: [Task<Void, Never>]) async {
         let reports = closePlayback()
         let completion = Task {
             await reports?.value
-            await signOut?.value
+            for signOut in signOuts {
+                await signOut.value
+            }
         }
-        await PlaybackReporting.wait(for: completion, timeout: .seconds(3))
+        let timeout = signOuts.isEmpty ? .seconds(3) : Catalog.signOutCleanupTimeout + .seconds(2)
+        await PlaybackReporting.wait(for: completion, timeout: timeout)
     }
 }
 

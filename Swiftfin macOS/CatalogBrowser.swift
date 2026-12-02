@@ -13,7 +13,7 @@ struct CatalogBrowser: View {
     let catalog: Catalog
     let play: (PlaybackRequest) -> Void
     let openFile: () -> Void
-    let disconnect: () async throws -> Void
+    let disconnect: (Task<Void, Never>?) throws -> Void
 
     @State
     private var visibility = NavigationSplitViewVisibility.all
@@ -49,8 +49,6 @@ struct CatalogBrowser: View {
     private var favoriteError = false
     @State
     private var disconnectError = false
-    @State
-    private var disconnecting = false
     @State
     private var pendingPlayback: Task<Void, Never>?
     @State
@@ -189,7 +187,6 @@ struct CatalogBrowser: View {
             if let name = catalog.accountName {
                 Text(name)
                 Button(MacText.tr("Se déconnecter"), systemImage: "rectangle.portrait.and.arrow.right", action: requestDisconnect)
-                    .disabled(disconnecting)
             } else {
                 Button(MacText.tr("Connecter un serveur Jellyfin…"), systemImage: "server.rack") {
                     connectionPresented = true
@@ -495,13 +492,9 @@ struct CatalogBrowser: View {
     private func requestDisconnect() {
         let pending = pendingPlayback
         pending?.cancel()
+        pendingPlayback = nil
         resolvingItemID = nil
-        disconnecting = true
-        Task {
-            await pending?.value
-            do { try await disconnect() } catch { disconnectError = true }
-            disconnecting = false
-        }
+        do { try disconnect(pending) } catch { disconnectError = true }
     }
 
     private struct LoadKey: Hashable {
