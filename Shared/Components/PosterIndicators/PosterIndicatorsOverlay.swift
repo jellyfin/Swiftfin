@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import FactoryKit
 import JellyfinAPI
 import SwiftUI
 
@@ -64,8 +65,26 @@ struct PosterIndicatorsOverlay: View {
             (item.userData?.playbackPositionTicks ?? 0) == 0
     }
 
+    private var showsDownloadedIndicator: Bool {
+        #if os(iOS)
+        guard let id = item.id else { return false }
+
+        let manager = Container.shared.downloadManager()
+        return manager.isDownloaded(itemID: id) || manager.hasDownloadedDescendants(containerID: id)
+        #else
+        return false
+        #endif
+    }
+
     @ArrayBuilder<QuadrantItem>
     private var bottomIndicators: [QuadrantItem] {
+        if showsDownloadedIndicator {
+            QuadrantItem(color: theme.accentColor) {
+                Text(Image(systemName: "arrow.down.circle.fill"))
+                    .accessibilityLabel(L10n.downloadCompleted)
+            }
+        }
+
         if item.isRecording {
             QuadrantItem(color: .red) {
                 Text(Image(systemName: "record.circle"))

@@ -148,6 +148,9 @@ extension UserViewLibraryElement: @MainActor LibraryElement {
         .contextMenu {
             if case let .userView(item) = self {
                 ShuffleButton(item: item.snapshot)
+                #if os(iOS)
+                AutoDownloadContainerMenuItems(container: item.snapshot)
+                #endif
             }
         }
     }

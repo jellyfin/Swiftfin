@@ -12,6 +12,9 @@ import UIKit
 @main
 struct SwiftfinApp: App {
 
+    @UIApplicationDelegateAdaptor(SwiftfinAppDelegate.self)
+    private var appDelegate
+
     init() {
         Self.configure()
 

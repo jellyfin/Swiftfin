@@ -391,14 +391,76 @@ extension Defaults.Keys {
         }
     }
 
+    /// Offline downloads settings
+    enum Downloads {
+
+        static var wifiOnly: Key<Bool> {
+            UserKey("downloadsWifiOnly", default: true)
+        }
+
+        static var respectLowDataMode: Key<Bool> {
+            UserKey("downloadsRespectLowDataMode", default: true)
+        }
+
+        static var pauseOnLowPowerMode: Key<Bool> {
+            UserKey("downloadsPauseOnLowPowerMode", default: true)
+        }
+
+        static var defaultQuality: Key<DownloadQuality> {
+            UserKey("downloadsDefaultQuality", default: .original)
+        }
+
+        static var maxConcurrentDownloads: Key<Int> {
+            UserKey("downloadsMaxConcurrent", default: 2)
+        }
+
+        static var includeSubtitles: Key<Bool> {
+            UserKey("downloadsIncludeSubtitles", default: true)
+        }
+
+        static var includeTrickplay: Key<Bool> {
+            UserKey("downloadsIncludeTrickplay", default: false)
+        }
+
+        static var includeChapters: Key<Bool> {
+            UserKey("downloadsIncludeChapters", default: false)
+        }
+
+        static var defaultRetentionPreset: Key<DownloadRetentionPreset> {
+            UserKey("downloadsDefaultRetentionPreset", default: .days90)
+        }
+
+        static var applyAgeExpiryToManualDownloads: Key<Bool> {
+            UserKey("downloadsApplyAgeExpiryToManual", default: false)
+        }
+
+        static var watchedPurgePolicy: Key<WatchedPurgePolicy> {
+            UserKey("downloadsWatchedPurgePolicy", default: .never)
+        }
+
+        static var storageBudgetPreset: Key<DownloadStorageBudgetPreset> {
+            UserKey("downloadsStorageBudgetPreset", default: .unlimited)
+        }
+
+        static var minimumFreeSpaceBytes: Key<Int64> {
+            UserKey("downloadsMinimumFreeSpaceBytes", default: 1_073_741_824)
+        }
+
+        static var preferLocalPlayback: Key<Bool> {
+            UserKey("downloadsPreferLocalPlayback", default: true)
+        }
+
+        static var offlineMode: Key<Bool> {
+            UserKey("downloadsOfflineMode", default: false)
+        }
+
+        static var autoSyncOnWifi: Key<Bool> {
+            UserKey("downloadsAutoSyncOnWifi", default: true)
+        }
+    }
+
     /// Experimental settings
     enum Experimental {
-
-        // TODO: don't use L10n key as key, just used to not
-        // lose translations
-        static var downloads: Key<Bool> {
-            UserKey(L10n.download, default: false)
-        }
 
         static var serverConnectionAutoSwitch: Key<Bool> {
             UserKey("experimentalServerConnectionAutoSwitch", default: false)

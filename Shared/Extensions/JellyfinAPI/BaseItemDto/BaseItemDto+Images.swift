@@ -30,8 +30,20 @@ extension BaseItemDto {
         }
 
         guard let itemID,
-              itemID.isNotEmpty,
-              let tag = tag ?? (itemID == id ? imageTag : nil),
+              itemID.isNotEmpty
+        else { return nil }
+
+        #if os(iOS)
+        if let localURL = Container.shared.downloadManager().localImageURL(for: itemID, type: type) {
+            let blurHashes = itemID == id && type != .logo ? imageBlurHashes?[type] : nil
+            return ImageSource(
+                url: localURL,
+                blurHash: blurHashes?.values.first
+            )
+        }
+        #endif
+
+        guard let tag = tag ?? (itemID == id ? imageTag : nil),
               tag.isNotEmpty,
               let client = Container.shared.currentUserSession()?.client
         else { return nil }

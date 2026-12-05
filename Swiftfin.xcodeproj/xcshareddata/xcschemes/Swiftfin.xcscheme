@@ -32,6 +32,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AB7E57000000000000000004"
+               BuildableName = "SwiftfinTests.xctest"
+               BlueprintName = "SwiftfinTests"
+               ReferencedContainer = "container:Swiftfin.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "6E22078F6D5C4A179202982B"
                BuildableName = "Swiftfin iOS Screenshots.xctest"
                BlueprintName = "Swiftfin iOS Screenshots"

@@ -8,6 +8,7 @@
 
 import Combine
 import Defaults
+import FactoryKit
 import Get
 import JellyfinAPI
 import SwiftUI
@@ -75,7 +76,35 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
 
     func makeGroups(environment: Empty) async throws -> [any ContentGroup] {
         let userSession = try requireUserSession()
-        let entry = try await userSession.getFullItem(item)
+
+        #if os(iOS)
+        let downloadManager = Container.shared.downloadManager()
+        if downloadManager.isEffectivelyOffline, let localRecord = downloadManager.record(for: id) {
+            return makeOfflineGroups(
+                localItem: localRecord.item,
+                downloadManager: downloadManager,
+                userSession: userSession
+            )
+        }
+        #endif
+
+        let entry: ItemEntry
+        do {
+            entry = try await userSession.getFullItem(item)
+        } catch {
+            #if os(iOS)
+            let downloadManager = Container.shared.downloadManager()
+            if let localRecord = downloadManager.record(for: id) {
+                return makeOfflineGroups(
+                    localItem: localRecord.item,
+                    downloadManager: downloadManager,
+                    userSession: userSession
+                )
+            }
+            #endif
+            throw error
+        }
+
         let fullItem = entry.snapshot
 
         let newPlaybackIntent = try await resolvePlaybackIntent(
@@ -98,6 +127,106 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
             itemID: id
         )
     }
+
+    #if os(iOS)
+    private func makeOfflineGroups(
+        localItem: BaseItemDto,
+        downloadManager: DownloadManager,
+        userSession: UserSession
+    ) -> [any ContentGroup] {
+        if let record = try? userSession.items.record(for: localItem) {
+            $item = ItemEntry(item: record)
+        } else {
+            item = localItem
+        }
+
+        localTrailers = []
+        randomBackdropItem = nil
+
+        let playTarget: BaseItemDto? = switch localItem.type {
+        case .series, .season:
+            downloadManager.downloadedItems(forParentID: id)
+                .first { $0.userData?.isPlayed != true }
+                ?? downloadManager.downloadedItems(forParentID: id).first
+
+        default:
+            downloadManager.localMediaURL(for: id) != nil ? localItem : nil
+        }
+
+        playbackIntent = playTarget?.getPlaybackIntent(userSession: userSession)
+
+        return _makeOfflineGroups(item: localItem, downloadManager: downloadManager)
+    }
+
+    @ContentGroupBuilder
+    private func _makeOfflineGroups(
+        item: BaseItemDto,
+        downloadManager: DownloadManager
+    ) -> [any ContentGroup] {
+        if item.type == .series {
+            let seasons = downloadManager.downloadedSeasons(forSeriesID: id)
+            if !seasons.isEmpty {
+                PosterGroup(
+                    id: "offline-seasons",
+                    library: StaticLibrary(
+                        title: L10n.seasons,
+                        id: "offline-seasons",
+                        elements: seasons
+                    ),
+                    posterDisplayType: .portrait,
+                    posterSize: .small
+                )
+            }
+
+            let episodes = downloadManager.downloadedItems(forParentID: id)
+            if !episodes.isEmpty {
+                PosterGroup(
+                    id: "offline-episodes",
+                    library: StaticLibrary(
+                        title: L10n.episodes,
+                        id: "offline-episodes",
+                        elements: episodes
+                    ),
+                    posterDisplayType: .landscape,
+                    posterSize: .small
+                )
+            }
+        } else if item.type == .season || item.type == .boxSet || item.type == .playlist {
+            let children = downloadManager.downloadedItems(forParentID: id)
+            if !children.isEmpty {
+                PosterGroup(
+                    id: "offline-children",
+                    library: StaticLibrary(
+                        title: item.type == .season ? L10n.episodes : L10n.downloads,
+                        id: "offline-children",
+                        elements: children
+                    ),
+                    posterDisplayType: item.type == .season ? .landscape : .portrait,
+                    posterSize: .small
+                )
+            }
+        }
+
+        if let castAndCrew = item.mergedPeople, castAndCrew.isNotEmpty {
+            PosterGroup(
+                id: "cast-and-crew",
+                library: StaticLibrary(
+                    title: L10n.castAndCrew.localizedCapitalized,
+                    id: "cast-and-crew",
+                    elements: castAndCrew
+                ),
+                posterDisplayType: .portrait,
+                posterSize: .small
+            )
+        }
+
+        AboutItemGroup(
+            displayTitle: L10n.about,
+            id: "about",
+            item: item
+        )
+    }
+    #endif
 
     @ContentGroupBuilder
     private func _makeGroups(item: BaseItemDto, itemID: String) async throws -> [any ContentGroup] {
@@ -294,18 +423,42 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
     var actionError: Error?
 
     func toggleIsFavorite() async {
+        let nextValue = item.userData?.isFavorite != true
+        #if os(iOS)
+        let downloadManager = Container.shared.downloadManager()
+        if downloadManager.isEffectivelyOffline {
+            downloadManager.setLocalFavorite(nextValue, for: id)
+            var updated = item
+            OfflineProgressSyncEngine.applyFavorite(nextValue, to: &updated)
+            item = updated
+            return
+        }
+        #endif
+
         do {
             let session = try requireUserSession()
-            try await session.setFavorite($item, to: item.userData?.isFavorite != true)
+            try await session.setFavorite($item, to: nextValue)
         } catch {
             actionError = error
         }
     }
 
     func toggleIsPlayed() async {
+        let nextValue = item.userData?.isPlayed != true
+        #if os(iOS)
+        let downloadManager = Container.shared.downloadManager()
+        if downloadManager.isEffectivelyOffline {
+            downloadManager.setLocalPlayed(nextValue, for: id)
+            var updated = item
+            OfflineProgressSyncEngine.applyPlayed(nextValue, to: &updated)
+            item = updated
+            return
+        }
+        #endif
+
         do {
             let session = try requireUserSession()
-            try await session.setPlayed($item, to: item.userData?.isPlayed != true)
+            try await session.setPlayed($item, to: nextValue)
         } catch {
             actionError = error
         }

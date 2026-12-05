@@ -15,13 +15,31 @@ extension BaseItemDto {
 
     /// Indicates whether the item can be downloaded by the current user
     var canBeDownloaded: Bool {
-        guard let userPolicy = Container.shared.currentUserSession()?.userData.policy else { return false }
+        guard let userPolicy = Container.shared.currentUserSession()?.userData.policy,
+              userPolicy.enableContentDownloading == true else { return false }
 
-        return userPolicy.enableContentDownloading == true && canDownload == true
+        #if os(iOS)
+        if let id, Container.shared.downloadManager().record(for: id) != nil {
+            return true
+        }
+        #endif
+
+        switch type {
+        case .series, .season, .boxSet, .playlist, .folder, .collectionFolder, .userView:
+            return true
+        default:
+            return canDownload == true
+        }
     }
 
     /// Indicates whether the item's metadata can be edited by the current user
     var canEditMetadata: Bool {
+        #if os(iOS)
+        if Container.shared.downloadManager().isEffectivelyOffline {
+            return false
+        }
+        #endif
+
         guard let userPolicy = Container.shared.currentUserSession()?.userData.policy else { return false }
 
         switch type {
@@ -36,6 +54,12 @@ extension BaseItemDto {
 
     /// Indicates whether the item's lyrics can be edited by the current user
     var canEditLyrics: Bool {
+        #if os(iOS)
+        if Container.shared.downloadManager().isEffectivelyOffline {
+            return false
+        }
+        #endif
+
         guard let userPolicy = Container.shared.currentUserSession()?.userData.policy else { return false }
 
         switch type {
@@ -48,6 +72,12 @@ extension BaseItemDto {
 
     /// Indicates whether the item's subtitles can be edited by the current user
     var canEditSubtitles: Bool {
+        #if os(iOS)
+        if Container.shared.downloadManager().isEffectivelyOffline {
+            return false
+        }
+        #endif
+
         guard let userPolicy = Container.shared.currentUserSession()?.userData.policy else { return false }
 
         switch type {

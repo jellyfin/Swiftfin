@@ -8,6 +8,7 @@
 
 import Combine
 import Defaults
+import FactoryKit
 import Foundation
 import Get
 import JellyfinAPI
@@ -64,6 +65,20 @@ final class MediaProgressReporter {
         info.positionTicks = mediaSession?.observedSeconds.ticks
         info.sessionID = item.playSessionID
 
+        #if os(iOS)
+        if let itemID = item.baseItem.id {
+            let downloadManager = Container.shared.downloadManager()
+            downloadManager.recordLocalPlaybackStopped(
+                itemID: itemID,
+                positionTicks: Int64(info.positionTicks ?? 0),
+                runtimeTicks: item.baseItem.runTimeTicks.map(Int64.init)
+            )
+            if downloadManager.isEffectivelyOffline {
+                return
+            }
+        }
+        #endif
+
         enqueue(Paths.reportPlaybackStopped(info))
     }
 
@@ -80,6 +95,20 @@ final class MediaProgressReporter {
         info.positionTicks = mediaSession?.observedSeconds.ticks
         info.sessionID = item.playSessionID
         info.subtitleStreamIndex = item.selectedSubtitleStreamIndex ?? -1
+
+        #if os(iOS)
+        if let itemID = item.baseItem.id, !isStart {
+            let downloadManager = Container.shared.downloadManager()
+            downloadManager.recordLocalPlaybackProgress(
+                itemID: itemID,
+                positionTicks: Int64(info.positionTicks ?? 0),
+                runtimeTicks: item.baseItem.runTimeTicks.map(Int64.init)
+            )
+            if downloadManager.isEffectivelyOffline {
+                return
+            }
+        }
+        #endif
 
         let report = PlaybackStateReport(info: info, secondarySubtitleStreamIndex: item.selectedSecondarySubtitleStreamIndex ?? -1)
         enqueue(report.request(isStart: isStart), isProgress: !isStart)

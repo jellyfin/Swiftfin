@@ -20,6 +20,7 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
     case refresh
     case delete
     #if os(iOS)
+    case download
     case editMetadata
     #endif
 
@@ -44,6 +45,8 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
         case .delete:
             L10n.delete
         #if os(iOS)
+        case .download:
+            L10n.download
         case .editMetadata:
             L10n.edit
         #endif
@@ -75,6 +78,8 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
         case .delete:
             "trash"
         #if os(iOS)
+        case .download:
+            "arrow.down.circle"
         case .editMetadata:
             "pencil"
         #endif
@@ -105,14 +110,22 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
         }
     }
 
-    static let defaultBarActionButtons: [ItemActionButton] = [
-        .played,
-        .favorited,
-        .shuffle,
-        .record,
-        .trailers,
-        .playback
-    ]
+    static let defaultBarActionButtons: [ItemActionButton] = {
+        var buttons: [ItemActionButton] = [
+            .played,
+            .favorited,
+        ]
+        #if os(iOS)
+        buttons.append(.download)
+        #endif
+        buttons.append(contentsOf: [
+            .shuffle,
+            .record,
+            .trailers,
+            .playback,
+        ])
+        return buttons
+    }()
 
     static let defaultMenuActionButtons: [ItemActionButton] = [
         .refresh,

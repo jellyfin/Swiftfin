@@ -196,14 +196,46 @@ internal enum L10n {
   internal static let auto = L10n.tr("Localizable", "auto", fallback: "Auto")
   /// Optimizes playback using default settings for most devices. Some formats may require server transcoding for non-compatible media types.
   internal static let autoDescription = L10n.tr("Localizable", "autoDescription", fallback: "Optimizes playback using default settings for most devices. Some formats may require server transcoding for non-compatible media types.")
+  /// Auto-download
+  internal static let autoDownload = L10n.tr("Localizable", "autoDownload", fallback: "Auto-download")
+  /// Automatically download new items added to subscribed libraries, folders, collections, playlists, and shows.
+  internal static let autoDownloadDescription = L10n.tr("Localizable", "autoDownloadDescription", fallback: "Automatically download new items added to subscribed libraries, folders, collections, playlists, and shows.")
+  /// Auto-download rules
+  internal static let autoDownloadRules = L10n.tr("Localizable", "autoDownloadRules", fallback: "Auto-download rules")
+  /// All items
+  internal static let autoDownloadScopeAll = L10n.tr("Localizable", "autoDownloadScopeAll", fallback: "All items")
+  /// Next %d unwatched
+  internal static func autoDownloadScopeLatestUnwatched(_ p1: Int) -> String {
+    return L10n.tr("Localizable", "autoDownloadScopeLatestUnwatched", p1, fallback: "Next %d unwatched")
+  }
+  /// Unwatched only
+  internal static let autoDownloadScopeUnwatched = L10n.tr("Localizable", "autoDownloadScopeUnwatched", fallback: "Unwatched only")
   /// Automatic Picture in Picture
   internal static let automaticPictureInPicture = L10n.tr("Localizable", "automaticPictureInPicture", fallback: "Automatic Picture in Picture")
   /// Auto play
   internal static let autoPlay = L10n.tr("Localizable", "autoPlay", fallback: "Auto play")
+  /// Auto-purge
+  internal static let autoPurge = L10n.tr("Localizable", "autoPurge", fallback: "Auto-purge")
+  /// %d days
+  internal static func autoPurgeAfterDays(_ p1: Int) -> String {
+    return L10n.tr("Localizable", "autoPurgeAfterDays", p1, fallback: "%d days")
+  }
+  /// Auto-purge after
+  internal static let autoPurgeAge = L10n.tr("Localizable", "autoPurgeAge", fallback: "Auto-purge after")
+  /// Automatically remove older downloads to free up device storage. Pinned items are kept until removed manually.
+  internal static let autoPurgeDescription = L10n.tr("Localizable", "autoPurgeDescription", fallback: "Automatically remove older downloads to free up device storage. Pinned items are kept until removed manually.")
+  /// Also purge manual downloads
+  internal static let autoPurgeManualDownloads = L10n.tr("Localizable", "autoPurgeManualDownloads", fallback: "Also purge manual downloads")
+  /// Run auto-purge now
+  internal static let autoPurgeNow = L10n.tr("Localizable", "autoPurgeNow", fallback: "Run auto-purge now")
   /// Auto switch
   internal static let autoSwitch = L10n.tr("Localizable", "autoSwitch", fallback: "Auto switch")
   /// Connections will automatically switch based on Wi-Fi or cellular connectivity and the ordering of the connections below.
   internal static let autoSwitchDescription = L10n.tr("Localizable", "autoSwitchDescription", fallback: "Connections will automatically switch based on Wi-Fi or cellular connectivity and the ordering of the connections below.")
+  /// Auto-sync
+  internal static let autoSync = L10n.tr("Localizable", "autoSync", fallback: "Auto-sync")
+  /// Auto-sync on Wi-Fi
+  internal static let autoSyncOnWifi = L10n.tr("Localizable", "autoSyncOnWifi", fallback: "Auto-sync on Wi-Fi")
   /// Available
   internal static let available = L10n.tr("Localizable", "available", fallback: "Available")
   /// Average Frame Rate
@@ -304,6 +336,10 @@ internal enum L10n {
   internal static let category = L10n.tr("Localizable", "category", fallback: "Category")
   /// Cellular
   internal static let cellular = L10n.tr("Localizable", "cellular", fallback: "Cellular")
+  /// You are currently on cellular data and Wi-Fi only downloads are enabled. Queue this download for Wi-Fi or download now over cellular?
+  internal static let cellularDownloadPromptMessage = L10n.tr("Localizable", "cellularDownloadPromptMessage", fallback: "You are currently on cellular data and Wi-Fi only downloads are enabled. Queue this download for Wi-Fi or download now over cellular?")
+  /// Download over cellular?
+  internal static let cellularDownloadPromptTitle = L10n.tr("Localizable", "cellularDownloadPromptTitle", fallback: "Download over cellular?")
   /// Change pin
   internal static let changePin = L10n.tr("Localizable", "changePin", fallback: "Change pin")
   /// Channel
@@ -350,6 +386,8 @@ internal enum L10n {
   internal static let collectionFolders = L10n.tr("Localizable", "collectionFolders", fallback: "Collection folders")
   /// Collections
   internal static let collections = L10n.tr("Localizable", "collections", fallback: "Collections")
+  /// Lists
+  internal static let collectionsAndLists = L10n.tr("Localizable", "collectionsAndLists", fallback: "Lists")
   /// Color
   internal static let color = L10n.tr("Localizable", "color", fallback: "Color")
   /// Colorist
@@ -384,6 +422,8 @@ internal enum L10n {
   internal static let components = L10n.tr("Localizable", "components", fallback: "Components")
   /// Composer
   internal static let composer = L10n.tr("Localizable", "composer", fallback: "Composer")
+  /// Concurrent downloads
+  internal static let concurrentDownloads = L10n.tr("Localizable", "concurrentDownloads", fallback: "Concurrent downloads")
   /// Conductor
   internal static let conductor = L10n.tr("Localizable", "conductor", fallback: "Conductor")
   /// Configuration
@@ -530,6 +570,18 @@ internal enum L10n {
   internal static let defaultFailedLoginDescription = L10n.tr("Localizable", "defaultFailedLoginDescription", fallback: "Admins are locked out after 5 failed attempts. Non-admins are locked out after 3 attempts.")
   /// Delete
   internal static let delete = L10n.tr("Localizable", "delete", fallback: "Delete")
+  /// Delete after watched
+  internal static let deleteAfterWatched = L10n.tr("Localizable", "deleteAfterWatched", fallback: "Delete after watched")
+  /// After 24 hours
+  internal static let deleteAfterWatched24Hours = L10n.tr("Localizable", "deleteAfterWatched24Hours", fallback: "After 24 hours")
+  /// After 7 days
+  internal static let deleteAfterWatched7Days = L10n.tr("Localizable", "deleteAfterWatched7Days", fallback: "After 7 days")
+  /// Immediately
+  internal static let deleteAfterWatchedImmediately = L10n.tr("Localizable", "deleteAfterWatchedImmediately", fallback: "Immediately")
+  /// Delete all downloads
+  internal static let deleteAllDownloads = L10n.tr("Localizable", "deleteAllDownloads", fallback: "Delete all downloads")
+  /// Remove all downloaded media and metadata from this device? This does not delete anything from your Jellyfin server.
+  internal static let deleteAllDownloadsConfirmation = L10n.tr("Localizable", "deleteAllDownloadsConfirmation", fallback: "Remove all downloaded media and metadata from this device? This does not delete anything from your Jellyfin server.")
   /// Deleted
   internal static let deleted = L10n.tr("Localizable", "deleted", fallback: "Deleted")
   /// Failed to delete device
@@ -540,12 +592,20 @@ internal enum L10n {
   }
   /// Are you sure you wish to delete this device? This session will be logged out.
   internal static let deleteDeviceWarning = L10n.tr("Localizable", "deleteDeviceWarning", fallback: "Are you sure you wish to delete this device? This session will be logged out.")
+  /// Delete download
+  internal static let deleteDownload = L10n.tr("Localizable", "deleteDownload", fallback: "Delete download")
+  /// Remove this download from your device? Your Jellyfin server copy will not be affected.
+  internal static let deleteDownloadConfirmation = L10n.tr("Localizable", "deleteDownloadConfirmation", fallback: "Remove this download from your device? Your Jellyfin server copy will not be affected.")
   /// Deleted Scene
   internal static let deletedScene = L10n.tr("Localizable", "deletedScene", fallback: "Deleted Scene")
   /// Are you sure you want to delete this item?
   internal static let deleteItemConfirmation = L10n.tr("Localizable", "deleteItemConfirmation", fallback: "Are you sure you want to delete this item?")
   /// Are you sure you want to delete this item? This action cannot be undone.
   internal static let deleteItemConfirmationMessage = L10n.tr("Localizable", "deleteItemConfirmationMessage", fallback: "Are you sure you want to delete this item? This action cannot be undone.")
+  /// Delete rule and downloads
+  internal static let deleteRuleAndDownloads = L10n.tr("Localizable", "deleteRuleAndDownloads", fallback: "Delete rule and downloads")
+  /// Delete rule only
+  internal static let deleteRuleKeepDownloads = L10n.tr("Localizable", "deleteRuleKeepDownloads", fallback: "Delete rule only")
   /// Are you sure you want to delete the selected items?
   internal static let deleteSelectedConfirmation = L10n.tr("Localizable", "deleteSelectedConfirmation", fallback: "Are you sure you want to delete the selected items?")
   /// Are you sure you wish to delete all selected devices? All selected sessions will be logged out.
@@ -632,8 +692,78 @@ internal enum L10n {
   internal static let doubleTouch = L10n.tr("Localizable", "doubleTouch", fallback: "Double touch")
   /// Download
   internal static let download = L10n.tr("Localizable", "download", fallback: "Download")
+  /// Download all
+  internal static let downloadAll = L10n.tr("Localizable", "downloadAll", fallback: "Download all")
+  /// Companion assets
+  internal static let downloadAssets = L10n.tr("Localizable", "downloadAssets", fallback: "Companion assets")
+  /// Downloaded
+  internal static let downloadCompleted = L10n.tr("Localizable", "downloadCompleted", fallback: "Downloaded")
+  /// Downloaded on device
+  internal static let downloadedOnDevice = L10n.tr("Localizable", "downloadedOnDevice", fallback: "Downloaded on device")
+  /// Downloaded file is corrupt or unreadable
+  internal static let downloadErrorCorrupt = L10n.tr("Localizable", "downloadErrorCorrupt", fallback: "Downloaded file is corrupt or unreadable")
+  /// Unable to build download URL
+  internal static let downloadErrorInvalidURL = L10n.tr("Localizable", "downloadErrorInvalidURL", fallback: "Unable to build download URL")
+  /// No downloadable media source found
+  internal static let downloadErrorMissingSource = L10n.tr("Localizable", "downloadErrorMissingSource", fallback: "No downloadable media source found")
+  /// Network connection unavailable
+  internal static let downloadErrorNetworkUnavailable = L10n.tr("Localizable", "downloadErrorNetworkUnavailable", fallback: "Network connection unavailable")
+  /// Not enough free storage on this device
+  internal static let downloadErrorNotEnoughStorage = L10n.tr("Localizable", "downloadErrorNotEnoughStorage", fallback: "Not enough free storage on this device")
+  /// Your user account does not have permission to download
+  internal static let downloadErrorPermissionDenied = L10n.tr("Localizable", "downloadErrorPermissionDenied", fallback: "Your user account does not have permission to download")
+  /// This item is no longer available on the server
+  internal static let downloadErrorServerDeleted = L10n.tr("Localizable", "downloadErrorServerDeleted", fallback: "This item is no longer available on the server")
+  /// Download exceeds configured storage limit
+  internal static let downloadErrorStorageBudget = L10n.tr("Localizable", "downloadErrorStorageBudget", fallback: "Download exceeds configured storage limit")
+  /// Wi-Fi connection required
+  internal static let downloadErrorWifiRequired = L10n.tr("Localizable", "downloadErrorWifiRequired", fallback: "Wi-Fi connection required")
+  /// Downloading
+  internal static let downloading = L10n.tr("Localizable", "downloading", fallback: "Downloading")
+  /// Download now
+  internal static let downloadNowOnCellular = L10n.tr("Localizable", "downloadNowOnCellular", fallback: "Download now")
+  /// Download original
+  internal static let downloadOriginal = L10n.tr("Localizable", "downloadOriginal", fallback: "Download original")
+  /// Download quality
+  internal static let downloadQuality = L10n.tr("Localizable", "downloadQuality", fallback: "Download quality")
+  /// 1080p (10 Mbps)
+  internal static let downloadQualityHigh = L10n.tr("Localizable", "downloadQualityHigh", fallback: "1080p (10 Mbps)")
+  /// 480p (1.5 Mbps)
+  internal static let downloadQualityLow = L10n.tr("Localizable", "downloadQualityLow", fallback: "480p (1.5 Mbps)")
+  /// 720p (4 Mbps)
+  internal static let downloadQualityMedium = L10n.tr("Localizable", "downloadQualityMedium", fallback: "720p (4 Mbps)")
+  /// 360p (720 Kbps)
+  internal static let downloadQualitySaver = L10n.tr("Localizable", "downloadQualitySaver", fallback: "360p (720 Kbps)")
+  /// Queued
+  internal static let downloadQueued = L10n.tr("Localizable", "downloadQueued", fallback: "Queued")
   /// Downloads
   internal static let downloads = L10n.tr("Localizable", "downloads", fallback: "Downloads")
+  /// Download settings
+  internal static let downloadSettings = L10n.tr("Localizable", "downloadSettings", fallback: "Download settings")
+  /// Recently downloaded
+  internal static let downloadSortDateAdded = L10n.tr("Localizable", "downloadSortDateAdded", fallback: "Recently downloaded")
+  /// Expiring soon
+  internal static let downloadSortExpiringSoon = L10n.tr("Localizable", "downloadSortExpiringSoon", fallback: "Expiring soon")
+  /// Failed
+  internal static let downloadStatusFailed = L10n.tr("Localizable", "downloadStatusFailed", fallback: "Failed")
+  /// Paused
+  internal static let downloadStatusPaused = L10n.tr("Localizable", "downloadStatusPaused", fallback: "Paused")
+  /// Finalizing...
+  internal static let downloadStatusProcessing = L10n.tr("Localizable", "downloadStatusProcessing", fallback: "Finalizing...")
+  /// Storage
+  internal static let downloadStorage = L10n.tr("Localizable", "downloadStorage", fallback: "Storage")
+  /// Storage limit
+  internal static let downloadStorageBudget = L10n.tr("Localizable", "downloadStorageBudget", fallback: "Storage limit")
+  /// Waiting — Low Power Mode
+  internal static let downloadWaitingLowPower = L10n.tr("Localizable", "downloadWaitingLowPower", fallback: "Waiting — Low Power Mode")
+  /// Waiting — Low storage
+  internal static let downloadWaitingLowStorage = L10n.tr("Localizable", "downloadWaitingLowStorage", fallback: "Waiting — Low storage")
+  /// Waiting for connection
+  internal static let downloadWaitingOffline = L10n.tr("Localizable", "downloadWaitingOffline", fallback: "Waiting for connection")
+  /// Waiting — Storage limit reached
+  internal static let downloadWaitingStorageBudget = L10n.tr("Localizable", "downloadWaitingStorageBudget", fallback: "Waiting — Storage limit reached")
+  /// Waiting for Wi-Fi
+  internal static let downloadWaitingWifi = L10n.tr("Localizable", "downloadWaitingWifi", fallback: "Waiting for Wi-Fi")
   /// Dropped frames
   internal static let droppedFrames = L10n.tr("Localizable", "droppedFrames", fallback: "Dropped frames")
   /// This saves the URL as another connection for the existing server and makes it active.
@@ -736,6 +866,12 @@ internal enum L10n {
   internal static let existsOnServer = L10n.tr("Localizable", "existsOnServer", fallback: "This item exists on your Jellyfin Server.")
   /// Experimental
   internal static let experimental = L10n.tr("Localizable", "experimental", fallback: "Experimental")
+  /// Expires in %d d
+  internal static func expiresInDays(_ p1: Int) -> String {
+    return L10n.tr("Localizable", "expiresInDays", p1, fallback: "Expires in %d d")
+  }
+  /// Expires today
+  internal static let expiresToday = L10n.tr("Localizable", "expiresToday", fallback: "Expires today")
   /// External
   internal static let external = L10n.tr("Localizable", "external", fallback: "External")
   /// External URL
@@ -984,6 +1120,8 @@ internal enum L10n {
   internal static let level = L10n.tr("Localizable", "level", fallback: "Level")
   /// Libraries
   internal static let libraries = L10n.tr("Localizable", "libraries", fallback: "Libraries")
+  /// Library
+  internal static let library = L10n.tr("Localizable", "library", fallback: "Library")
   /// License
   internal static let license = L10n.tr("Localizable", "license", fallback: "License")
   /// Light
@@ -1040,8 +1178,12 @@ internal enum L10n {
   internal static let lyrics = L10n.tr("Localizable", "lyrics", fallback: "Lyrics")
   /// Malfunctioned
   internal static let malfunctioned = L10n.tr("Localizable", "malfunctioned", fallback: "Malfunctioned")
+  /// Manage auto-downloads
+  internal static let manageAutoDownloads = L10n.tr("Localizable", "manageAutoDownloads", fallback: "Manage auto-downloads")
   /// Management
   internal static let management = L10n.tr("Localizable", "management", fallback: "Management")
+  /// Manage storage
+  internal static let manageStorage = L10n.tr("Localizable", "manageStorage", fallback: "Manage storage")
   /// Delete, upload, or search for external subtitles.
   internal static let manageSubtitlesDescription = L10n.tr("Localizable", "manageSubtitlesDescription", fallback: "Delete, upload, or search for external subtitles.")
   /// Manual playlists folder
@@ -1118,6 +1260,8 @@ internal enum L10n {
   internal static let metadataRefreshDescription = L10n.tr("Localizable", "metadataRefreshDescription", fallback: "Metadata is refreshed based on settings and internet services that are enabled in Jellyfin.")
   /// Method
   internal static let method = L10n.tr("Localizable", "method", fallback: "Method")
+  /// Minimum free space
+  internal static let minimumFreeSpace = L10n.tr("Localizable", "minimumFreeSpace", fallback: "Minimum free space")
   /// Minutes
   internal static let minutes = L10n.tr("Localizable", "minutes", fallback: "Minutes")
   /// Minutes after
@@ -1186,8 +1330,16 @@ internal enum L10n {
   internal static let no = L10n.tr("Localizable", "no", fallback: "No")
   /// No activity
   internal static let noActivity = L10n.tr("Localizable", "noActivity", fallback: "No activity")
+  /// No auto-download rules
+  internal static let noAutoDownloadRules = L10n.tr("Localizable", "noAutoDownloadRules", fallback: "No auto-download rules")
+  /// Subscribe to a folder, library, collection, playlist, or series to download new items automatically.
+  internal static let noAutoDownloadRulesDescription = L10n.tr("Localizable", "noAutoDownloadRulesDescription", fallback: "Subscribe to a folder, library, collection, playlist, or series to download new items automatically.")
   /// No profiles defined. Playback issues may occur.
   internal static let noDeviceProfileWarning = L10n.tr("Localizable", "noDeviceProfileWarning", fallback: "No profiles defined. Playback issues may occur.")
+  /// No downloads yet
+  internal static let noDownloads = L10n.tr("Localizable", "noDownloads", fallback: "No downloads yet")
+  /// Download movies, episodes, or set up auto-download rules for folders and playlists to watch offline.
+  internal static let noDownloadsDescription = L10n.tr("Localizable", "noDownloadsDescription", fallback: "Download movies, episodes, or set up auto-download rules for folders and playlists to watch offline.")
   /// No episodes available
   internal static let noEpisodesAvailable = L10n.tr("Localizable", "noEpisodesAvailable", fallback: "No episodes available")
   /// No items
@@ -1212,6 +1364,12 @@ internal enum L10n {
   internal static let off = L10n.tr("Localizable", "off", fallback: "Off")
   /// Official rating
   internal static let officialRating = L10n.tr("Localizable", "officialRating", fallback: "Official rating")
+  /// Offline mode
+  internal static let offlineMode = L10n.tr("Localizable", "offlineMode", fallback: "Offline mode")
+  /// Offline mode is on — playing downloaded media only
+  internal static let offlineModeBanner = L10n.tr("Localizable", "offlineModeBanner", fallback: "Offline mode is on — playing downloaded media only")
+  /// Pending watch progress sync
+  internal static let offlineProgressSync = L10n.tr("Localizable", "offlineProgressSync", fallback: "Pending watch progress sync")
   /// OK
   internal static let ok = L10n.tr("Localizable", "ok", fallback: "OK")
   /// On
@@ -1278,6 +1436,10 @@ internal enum L10n {
   internal static let path = L10n.tr("Localizable", "path", fallback: "Path")
   /// Pause
   internal static let pause = L10n.tr("Localizable", "pause", fallback: "Pause")
+  /// Pause all
+  internal static let pauseAll = L10n.tr("Localizable", "pauseAll", fallback: "Pause all")
+  /// Pause in Low Power Mode
+  internal static let pauseOnLowPowerMode = L10n.tr("Localizable", "pauseOnLowPowerMode", fallback: "Pause in Low Power Mode")
   /// Penciller
   internal static let penciller = L10n.tr("Localizable", "penciller", fallback: "Penciller")
   /// People
@@ -1310,6 +1472,10 @@ internal enum L10n {
   internal static let pin = L10n.tr("Localizable", "pin", fallback: "Pin")
   /// Pinch
   internal static let pinch = L10n.tr("Localizable", "pinch", fallback: "Pinch")
+  /// Pin (keep forever)
+  internal static let pinDownload = L10n.tr("Localizable", "pinDownload", fallback: "Pin (keep forever)")
+  /// Pinned
+  internal static let pinned = L10n.tr("Localizable", "pinned", fallback: "Pinned")
   /// Pixel format
   internal static let pixelFormat = L10n.tr("Localizable", "pixelFormat", fallback: "Pixel format")
   /// Play
@@ -1340,6 +1506,8 @@ internal enum L10n {
   internal static let playDefaultTrack = L10n.tr("Localizable", "playDefaultTrack", fallback: "Play default track")
   /// Always plays the first track marked as Default, even if not in your language.
   internal static let playDefaultTrackDescription = L10n.tr("Localizable", "playDefaultTrackDescription", fallback: "Always plays the first track marked as Default, even if not in your language.")
+  /// Play downloaded
+  internal static let playDownloaded = L10n.tr("Localizable", "playDownloaded", fallback: "Play downloaded")
   /// Played
   internal static let played = L10n.tr("Localizable", "played", fallback: "Played")
   /// Player
@@ -1416,6 +1584,10 @@ internal enum L10n {
   }
   /// Posters
   internal static let posters = L10n.tr("Localizable", "posters", fallback: "Posters")
+  /// Prefer downloaded copy
+  internal static let preferLocalPlayback = L10n.tr("Localizable", "preferLocalPlayback", fallback: "Prefer downloaded copy")
+  /// Play the local downloaded file automatically even when connected to your server.
+  internal static let preferLocalPlaybackDescription = L10n.tr("Localizable", "preferLocalPlaybackDescription", fallback: "Play the local downloaded file automatically even when connected to your server.")
   /// Preferred language
   internal static let preferredLanguage = L10n.tr("Localizable", "preferredLanguage", fallback: "Preferred language")
   /// Premiere date
@@ -1474,6 +1646,8 @@ internal enum L10n {
   internal static let quality = L10n.tr("Localizable", "quality", fallback: "Quality")
   /// Queue
   internal static let queue = L10n.tr("Localizable", "queue", fallback: "Queue")
+  /// Queue for Wi-Fi
+  internal static let queueForWifi = L10n.tr("Localizable", "queueForWifi", fallback: "Queue for Wi-Fi")
   /// Quick Connect
   internal static let quickConnect = L10n.tr("Localizable", "quickConnect", fallback: "Quick Connect")
   /// Quick Connect code
@@ -1522,6 +1696,8 @@ internal enum L10n {
   internal static let recordSeries = L10n.tr("Localizable", "recordSeries", fallback: "Record Series")
   /// Red
   internal static let red = L10n.tr("Localizable", "red", fallback: "Red")
+  /// Re-download
+  internal static let redownload = L10n.tr("Localizable", "redownload", fallback: "Re-download")
   /// Reference frames
   internal static let referenceFrames = L10n.tr("Localizable", "referenceFrames", fallback: "Reference frames")
   /// The number of reference frames is not supported
@@ -1602,6 +1778,8 @@ internal enum L10n {
   internal static let resetSettingsMessage = L10n.tr("Localizable", "resetSettingsMessage", fallback: "Are you sure you want to reset all user settings?")
   /// Resolution
   internal static let resolution = L10n.tr("Localizable", "resolution", fallback: "Resolution")
+  /// Respect Low Data Mode
+  internal static let respectLowDataMode = L10n.tr("Localizable", "respectLowDataMode", fallback: "Respect Low Data Mode")
   /// Restart required
   internal static let restartRequired = L10n.tr("Localizable", "restartRequired", fallback: "Restart required")
   /// Restart server
@@ -1620,12 +1798,16 @@ internal enum L10n {
   internal static let restoringMessage = L10n.tr("Localizable", "restoringMessage", fallback: "The server is restarting to restore from this backup. You may need to log back in when the restore completes.")
   /// Resume
   internal static let resume = L10n.tr("Localizable", "resume", fallback: "Resume")
+  /// Resume all
+  internal static let resumeAll = L10n.tr("Localizable", "resumeAll", fallback: "Resume all")
   /// Resume offset
   internal static let resumeOffset = L10n.tr("Localizable", "resumeOffset", fallback: "Resume offset")
   /// Resume content seconds before the recorded resume time.
   internal static let resumeOffsetDescription = L10n.tr("Localizable", "resumeOffsetDescription", fallback: "Resume content seconds before the recorded resume time.")
   /// Retain
   internal static let retain = L10n.tr("Localizable", "retain", fallback: "Retain")
+  /// Retention
+  internal static let retentionPolicy = L10n.tr("Localizable", "retentionPolicy", fallback: "Retention")
   /// Retry
   internal static let retry = L10n.tr("Localizable", "retry", fallback: "Retry")
   /// Reviews
@@ -1642,6 +1824,8 @@ internal enum L10n {
   internal static let role = L10n.tr("Localizable", "role", fallback: "Role")
   /// Rotate
   internal static let rotate = L10n.tr("Localizable", "rotate", fallback: "Rotate")
+  /// Scope
+  internal static let ruleScope = L10n.tr("Localizable", "ruleScope", fallback: "Scope")
   /// Run
   internal static let run = L10n.tr("Localizable", "run", fallback: "Run")
   /// Running...
@@ -1702,6 +1886,8 @@ internal enum L10n {
   internal static let seeMore = L10n.tr("Localizable", "seeMore", fallback: "See more")
   /// Select all
   internal static let selectAll = L10n.tr("Localizable", "selectAll", fallback: "Select all")
+  /// Choose source
+  internal static let selectAutoDownloadSource = L10n.tr("Localizable", "selectAutoDownloadSource", fallback: "Choose source")
   /// Select image
   internal static let selectImage = L10n.tr("Localizable", "selectImage", fallback: "Select image")
   /// Select server
@@ -1750,6 +1936,8 @@ internal enum L10n {
   internal static let showProgress = L10n.tr("Localizable", "showProgress", fallback: "Show progress")
   /// Show recommendations
   internal static let showRecommendations = L10n.tr("Localizable", "showRecommendations", fallback: "Show recommendations")
+  /// Shows
+  internal static let shows = L10n.tr("Localizable", "shows", fallback: "Shows")
   /// Show title - Controls title visibility on media posters. People and chapter titles, and episode season and episode locators, remain visible.
   internal static let showTitle = L10n.tr("Localizable", "showTitle", fallback: "Show title")
   /// Show unwatched
@@ -1844,6 +2032,8 @@ internal enum L10n {
   internal static let status = L10n.tr("Localizable", "status", fallback: "Status")
   /// Stop
   internal static let stop = L10n.tr("Localizable", "stop", fallback: "Stop")
+  /// Disable auto-download
+  internal static let stopAutoDownload = L10n.tr("Localizable", "stopAutoDownload", fallback: "Disable auto-download")
   /// Are you sure you want to stop this user's playback?
   internal static let stopPlaybackWarning = L10n.tr("Localizable", "stopPlaybackWarning", fallback: "Are you sure you want to stop this user\'s playback?")
   /// Stop Recording
@@ -1900,6 +2090,8 @@ internal enum L10n {
   internal static let supportsPersistentIdentifier = L10n.tr("Localizable", "supportsPersistentIdentifier", fallback: "Persistent identifier")
   /// Switch user
   internal static let switchUser = L10n.tr("Localizable", "switchUser", fallback: "Switch user")
+  /// Sync now
+  internal static let syncNow = L10n.tr("Localizable", "syncNow", fallback: "Sync now")
   /// SyncPlay
   internal static let syncPlay = L10n.tr("Localizable", "syncPlay", fallback: "SyncPlay")
   /// System
@@ -2050,6 +2242,8 @@ internal enum L10n {
   internal static let unlimitedFailedLoginDescription = L10n.tr("Localizable", "unlimitedFailedLoginDescription", fallback: "Allows unlimited failed login attempts without locking the user.")
   /// Unlock playback controls
   internal static let unlockPlaybackControls = L10n.tr("Localizable", "unlockPlaybackControls", fallback: "Unlock playback controls")
+  /// Unpin
+  internal static let unpinDownload = L10n.tr("Localizable", "unpinDownload", fallback: "Unpin")
   /// Unplayed
   internal static let unplayed = L10n.tr("Localizable", "unplayed", fallback: "Unplayed")
   /// Unreleased
@@ -2092,6 +2286,8 @@ internal enum L10n {
   internal static let useSeriesThumb = L10n.tr("Localizable", "useSeriesThumb", fallback: "Use series thumb")
   /// Use splashscreen
   internal static let useSplashscreen = L10n.tr("Localizable", "useSplashscreen", fallback: "Use splashscreen")
+  /// Verify and repair storage
+  internal static let verifyAndRepair = L10n.tr("Localizable", "verifyAndRepair", fallback: "Verify and repair storage")
   /// Version
   internal static let version = L10n.tr("Localizable", "version", fallback: "Version")
   /// Video
@@ -2152,6 +2348,10 @@ internal enum L10n {
   internal static let wifi = L10n.tr("Localizable", "wifi", fallback: "Wi-Fi")
   /// Wi-Fi Name
   internal static let wifiName = L10n.tr("Localizable", "wifiName", fallback: "Wi-Fi Name")
+  /// Wi-Fi only
+  internal static let wifiOnly = L10n.tr("Localizable", "wifiOnly", fallback: "Wi-Fi only")
+  /// Only download media while connected to Wi-Fi. Cellular downloads wait until Wi-Fi is available.
+  internal static let wifiOnlyDescription = L10n.tr("Localizable", "wifiOnlyDescription", fallback: "Only download media while connected to Wi-Fi. Cellular downloads wait until Wi-Fi is available.")
   /// This will be created as a new item on your Jellyfin Server.
   internal static let willBeCreatedOnServer = L10n.tr("Localizable", "willBeCreatedOnServer", fallback: "This will be created as a new item on your Jellyfin Server.")
   /// %1$@ with Enhancement Layer
