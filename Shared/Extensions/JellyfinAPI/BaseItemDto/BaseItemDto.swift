@@ -346,29 +346,31 @@ extension BaseItemDto {
         return text
     }
 
-    var progressLabel: String? {
+    private var progressInterval: TimeInterval? {
         if let currentProgram {
-            return currentProgram.progressLabel
+            return currentProgram.progressInterval
         }
-
-        let interval: TimeInterval
 
         if let playbackPositionTicks = userData?.playbackPositionTicks,
            let totalTicks = runTimeTicks,
            playbackPositionTicks != 0,
            totalTicks != 0 {
-            interval = TimeInterval((totalTicks - playbackPositionTicks) / 10_000_000)
+            return TimeInterval((totalTicks - playbackPositionTicks) / 10_000_000)
         } else if isAiring, let startDate {
-            interval = Date.now.timeIntervalSince(startDate)
+            return Date.now.timeIntervalSince(startDate)
         } else {
             return nil
         }
+    }
+
+    var progressLabel: String? {
+        guard let progressInterval else { return nil }
 
         let formatter = DateComponentsFormatter()
         formatter.allowedUnits = [.hour, .minute]
         formatter.unitsStyle = .abbreviated
 
-        return formatter.string(from: interval)
+        return formatter.string(from: progressInterval)
     }
 
     var programDuration: TimeInterval? {
@@ -630,6 +632,18 @@ extension BaseItemDto {
         }
 
         return L10n.play
+    }
+
+    var playButtonAccessibilityValue: String {
+        if isUnaired || hasAired || isMissing {
+            return playButtonLabel
+        }
+
+        if let progressInterval {
+            return Duration.seconds(progressInterval).formatted(.spokenHourMinute)
+        }
+
+        return playButtonLabel
     }
 
     /// Label for the parent's type
