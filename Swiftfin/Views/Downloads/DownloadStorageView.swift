@@ -188,8 +188,9 @@ struct DownloadStorageView: View {
             }
         }
         .navigationTitle(L10n.manageStorage)
+        .toolbarTitleDisplayMode(.inline)
         .onAppear {
-            downloadManager.refreshDiskUsage()
+            downloadManager.refreshDiskUsage(scanFilesystem: true)
         }
         .confirmationDialog(
             L10n.deleteAllDownloads,

@@ -70,8 +70,9 @@ struct DownloadSettingsView: View {
             storageSection
         }
         .navigationTitle(L10n.downloadSettings)
+        .toolbarTitleDisplayMode(.inline)
         .onAppear {
-            downloadManager.refreshDiskUsage()
+            downloadManager.refreshDiskUsage(scanFilesystem: true)
         }
         .confirmationDialog(
             L10n.deleteAllDownloads,
@@ -170,6 +171,24 @@ struct DownloadSettingsView: View {
                 }
             ) {
                 Text(downloadManager.autoRules.count, format: .number)
+            }
+
+            if !downloadManager.autoRules.isEmpty, !downloadManager.isEffectivelyOffline {
+                Button {
+                    Task { @MainActor in
+                        await downloadManager.syncAllAutoDownloadRules()
+                    }
+                } label: {
+                    HStack {
+                        Text(L10n.syncNow)
+                        Spacer()
+                        if downloadManager.isSyncingRules {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                    }
+                }
+                .disabled(downloadManager.isSyncingRules)
             }
         } header: {
             Text(L10n.autoDownload)

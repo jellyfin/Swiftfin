@@ -150,6 +150,7 @@ enum DownloadRetentionPreset: Int, CaseIterable, Codable, Displayable, Hashable,
     case days60 = 60
     case days90 = 90
     case days180 = 180
+    case days365 = 365
 
     var id: Int {
         rawValue
@@ -163,6 +164,8 @@ enum DownloadRetentionPreset: Int, CaseIterable, Codable, Displayable, Hashable,
         switch self {
         case .never:
             L10n.never
+        case .days365:
+            L10n.autoPurgeAfter1Year
         default:
             L10n.autoPurgeAfterDays(rawValue)
         }
@@ -269,8 +272,8 @@ enum AutoDownloadPlanner {
         }
 
         // Filter to playable media items with valid IDs and server download permission (when present).
-        let eligible = remoteItems.filter { item in
-            guard let id = item.id, !id.isEmpty, !rule.excludedItemIDs.contains(id) else { return false }
+        let playable = remoteItems.filter { item in
+            guard let id = item.id, !id.isEmpty else { return false }
 
             if let canDownload = item.canDownload, !canDownload {
                 return false
@@ -283,6 +286,13 @@ enum AutoDownloadPlanner {
                 return false
             }
         }
+
+        // Deduplicate BEFORE checking exclusions or applying `latestUnwatched(limit)` so duplicate
+        // entries across overlapping library mounts count once and deleting one excludes its twins.
+        let eligible = DownloadDeduplicator
+            .deduplicate(playable, existingRecords: existingRecords)
+            .filter { $0.memberIDs.isDisjoint(with: rule.excludedItemIDs) }
+            .map(\.primary)
 
         let scoped: [BaseItemDto] = switch rule.scope {
         case .allItems:
@@ -299,8 +309,9 @@ enum AutoDownloadPlanner {
         }
 
         let toQueue = scoped.filter { item in
-            guard let id = item.id else { return false }
-            guard let existing = existingRecords[id] else { return true }
+            guard let existing = DownloadDeduplicator.matchingMediaRecord(for: item, in: existingRecords) else {
+                return true
+            }
 
             // Re-queue missing items, but skip items already completed or in flight.
             switch existing.state {

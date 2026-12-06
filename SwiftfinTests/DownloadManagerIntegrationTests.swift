@@ -189,8 +189,13 @@ struct DownloadManagerIntegrationTests {
             )
         )
 
-        // Wait briefly for companion asset completion task to finalize state.
-        try await Task.sleep(for: .milliseconds(150))
+        // Wait for companion asset completion task to finalize state.
+        for _ in 0 ..< 100 {
+            if manager.isDownloaded(itemID: "movie-verify") {
+                break
+            }
+            try await Task.sleep(for: .milliseconds(25))
+        }
         #expect(manager.isDownloaded(itemID: "movie-verify") == true)
         #expect(manager.localMediaURL(for: "movie-verify") == fileURL)
 
@@ -408,5 +413,192 @@ struct DownloadManagerIntegrationTests {
         let resolvedSub = try #require(playerItem.subtitleStreams.first(where: { $0.index == 2 }))
         #expect(resolvedSub.deliveryMethod == .external)
         #expect(resolvedSub.url(with: session.client) == subURL)
+    }
+
+    @Test
+    func `Purge queue cancels pending active paused and failed items while keeping completed downloads`() throws {
+        let (manager, transport, tempDir, session) = makeTestEnvironment()
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let completedMovie = BaseItemDto(id: "done-1", mediaType: .video, name: "Completed", type: .movie)
+        let dir = manager.layout.relativeDirectoryPath(for: completedMovie, userID: session.user.id)
+        _ = try manager.layout.ensureDirectory(relativePath: dir)
+        let filePath = manager.layout.relativeMediaFilePath(for: completedMovie, directoryRelativePath: dir, fileExtension: "mp4")
+        try Data(repeating: 0x09, count: 1024).write(to: manager.layout.absoluteURL(forRelativePath: filePath))
+        manager.recordsByID["done-1"] = DownloadRecord(
+            id: "done-1",
+            userID: session.user.id,
+            serverID: session.server.id,
+            item: completedMovie,
+            kind: .media,
+            state: .completed(completedAt: .now),
+            relativeDirectoryPath: dir,
+            relativeMediaFilePath: filePath,
+            actualFileSize: 1024,
+            completedAt: .now
+        )
+
+        for idx in 1 ... 4 {
+            let item = BaseItemDto(id: "q-\(idx)", mediaType: .video, name: "Queued \(idx)", type: .movie)
+            try manager.enqueueSingleMediaItem(item, parentIDs: [], options: .direct(), origin: .manual, userSession: session)
+        }
+        manager.scheduleNextDownloads()
+        // Optimistic pause updates state immediately without waiting for async transport completion.
+        manager.pause(itemID: "q-1")
+        #expect(manager.record(for: "q-1")?.state.isPaused == true)
+
+        manager.recordsByID["q-4"]?.state = .failed(.networkUnavailable, retryCount: 1, nextRetryAt: nil)
+        #expect(manager.hasQueuedOrActiveTransfers == true)
+
+        manager.purgeQueue()
+
+        #expect(manager.hasQueuedOrActiveTransfers == false)
+        #expect(manager.activeOrQueuedRecords.isEmpty)
+        #expect(manager.isDownloaded(itemID: "done-1") == true)
+        #expect(Set(transport.cancelledIDs).isSuperset(of: ["q-1", "q-2", "q-3", "q-4"]))
+    }
+
+    @Test
+    func `Steady-state progress ticks update isolated progress model and sync back on pause`() throws {
+        let (manager, _, tempDir, session) = makeTestEnvironment()
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let movie = BaseItemDto(id: "prog-1", mediaType: .video, name: "Streamed", type: .movie)
+        try manager.enqueueSingleMediaItem(movie, parentIDs: [], options: .direct(), origin: .manual, userSession: session)
+        manager.scheduleNextDownloads()
+
+        manager.handleTransferProgress(itemID: "prog-1", bytesWritten: 500, totalBytes: 1000)
+        let model = manager.progressModel(for: "prog-1")
+        #expect(model.bytesWritten == 500)
+        #expect(model.totalBytes == 1000)
+        #expect(model.progress == 0.5)
+
+        // Pausing captures latest bytes from progressModel into the persisted record state.
+        manager.pause(itemID: "prog-1")
+        #expect(manager.record(for: "prog-1")?.state == .paused(progress: 0.5, bytesWritten: 500, totalBytes: 1000))
+    }
+
+    @Test
+    func `Disabling an auto-download rule purges only its queued items while keeping completed files and other rules`() throws {
+        let (manager, transport, tempDir, session) = makeTestEnvironment()
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let ruleA = AutoDownloadRule(sourceID: "dir-a", sourceName: "Requested", sourceKind: .folder, isEnabled: true)
+        let ruleB = AutoDownloadRule(sourceID: "dir-b", sourceName: "Favorites", sourceKind: .playlist, isEnabled: true)
+        manager.addOrUpdateRule(ruleA, syncImmediately: false)
+        manager.addOrUpdateRule(ruleB, syncImmediately: false)
+
+        // Completed file belonging to ruleA must be preserved on disk and in records.
+        let doneItem = BaseItemDto(id: "a-done", mediaType: .video, name: "Already Downloaded", type: .movie)
+        let dir = manager.layout.relativeDirectoryPath(for: doneItem, userID: session.user.id)
+        _ = try manager.layout.ensureDirectory(relativePath: dir)
+        let filePath = manager.layout.relativeMediaFilePath(for: doneItem, directoryRelativePath: dir, fileExtension: "mp4")
+        try Data(repeating: 0x0A, count: 1024).write(to: manager.layout.absoluteURL(forRelativePath: filePath))
+        manager.recordsByID["a-done"] = DownloadRecord(
+            id: "a-done",
+            userID: session.user.id,
+            serverID: session.server.id,
+            item: doneItem,
+            kind: .media,
+            state: .completed(completedAt: .now),
+            origin: .autoRule(ruleA.id),
+            relativeDirectoryPath: dir,
+            relativeMediaFilePath: filePath,
+            actualFileSize: 1024,
+            completedAt: .now
+        )
+
+        // Active + queued + failed items from ruleA, plus one item from ruleB and one manual item.
+        for id in ["a-active", "a-queued", "a-failed"] {
+            let item = BaseItemDto(id: id, mediaType: .video, name: id, type: .movie)
+            try manager.enqueueSingleMediaItem(
+                item,
+                parentIDs: ["dir-a"],
+                options: .direct(),
+                origin: .autoRule(ruleA.id),
+                userSession: session
+            )
+        }
+        let bItem = BaseItemDto(id: "b-queued", mediaType: .video, name: "Rule B", type: .movie)
+        try manager.enqueueSingleMediaItem(
+            bItem,
+            parentIDs: ["dir-b"],
+            options: .direct(),
+            origin: .autoRule(ruleB.id),
+            userSession: session
+        )
+        let manualItem = BaseItemDto(id: "m-queued", mediaType: .video, name: "Manual", type: .movie)
+        try manager.enqueueSingleMediaItem(manualItem, parentIDs: [], options: .direct(), origin: .manual, userSession: session)
+
+        manager.scheduleNextDownloads()
+        manager.recordsByID["a-failed"]?.state = .failed(.networkUnavailable, retryCount: 1, nextRetryAt: nil)
+
+        // Uncheck ruleA -> purges all non-completed ruleA items immediately, keeps a-done, b-queued, m-queued,
+        // and does NOT mark cancelled items in excludedItemIDs.
+        manager.toggleRule(id: ruleA.id, enabled: false)
+
+        #expect(manager.record(for: "a-active") == nil)
+        #expect(manager.record(for: "a-queued") == nil)
+        #expect(manager.record(for: "a-failed") == nil)
+        #expect(Set(transport.cancelledIDs).isSuperset(of: ["a-active", "a-queued", "a-failed"]))
+        #expect(manager.isDownloaded(itemID: "a-done") == true)
+        #expect(manager.localMediaURL(for: "a-done") != nil)
+        #expect(manager.rule(forSourceID: "dir-a")?.excludedItemIDs.isEmpty == true)
+        #expect(manager.record(for: "b-queued") != nil)
+        #expect(manager.record(for: "m-queued") != nil)
+        // Freed concurrency slots should immediately start remaining queued downloads.
+        #expect(manager.activeTransferCount == 2)
+
+        // Disabling ruleB via rule editor save (addOrUpdateRule) also purges its pending transfer.
+        var disabledB = ruleB
+        disabledB.isEnabled = false
+        manager.addOrUpdateRule(disabledB, syncImmediately: false)
+        #expect(manager.record(for: "b-queued") == nil)
+        #expect(manager.record(for: "m-queued") != nil)
+    }
+
+    @Test
+    func `Enqueue deduplicates distinct item IDs sharing the same media file and merges parent IDs`() throws {
+        let (manager, _, tempDir, session) = makeTestEnvironment()
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let copyA = BaseItemDto(
+            id: "dup-a",
+            mediaSources: [MediaSourceInfo(eTag: "same-etag-1", id: "dup-a", path: "/vol1/Video.mp4", size: 500_000)],
+            mediaType: .video,
+            name: "Video",
+            path: "/vol1/Video.mp4",
+            type: .episode
+        )
+        let copyB = BaseItemDto(
+            id: "dup-b",
+            mediaSources: [MediaSourceInfo(eTag: "same-etag-1", id: "dup-b", path: "/vol2/Video.mp4", size: 500_000)],
+            mediaType: .video,
+            name: "Video",
+            path: "/vol2/Video.mp4",
+            type: .episode
+        )
+
+        try manager.enqueueSingleMediaItem(copyA, parentIDs: ["series-a"], options: .direct(), origin: .manual, userSession: session)
+        try manager.enqueueSingleMediaItem(copyB, parentIDs: ["series-b"], options: .direct(), origin: .manual, userSession: session)
+
+        #expect(manager.mediaRecords.count == 1)
+        #expect(manager.record(for: "dup-a") != nil)
+        #expect(manager.record(for: "dup-b") == nil)
+        #expect(Set(manager.record(for: "dup-a")?.parentIDs ?? []) == ["series-a", "series-b"])
+
+        // Duplicate record pruning keeps the further-along record when cleaning persisted state.
+        let completedCopy = DownloadRecord(
+            id: "dup-b",
+            userID: session.user.id,
+            serverID: session.server.id,
+            item: copyB,
+            kind: .media,
+            state: .completed(completedAt: .now),
+            relativeDirectoryPath: "Movies/dup-b",
+            actualFileSize: 500_000
+        )
+        manager.recordsByID["dup-b"] = completedCopy
+        #expect(DownloadDeduplicator.duplicateRecordIDs(in: manager.recordsByID) == ["dup-a"])
     }
 }

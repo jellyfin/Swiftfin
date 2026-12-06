@@ -20,6 +20,29 @@ extension Container {
     }
 }
 
+/// Isolated per-item live progress box so byte-level transfer ticks only invalidate
+/// the active row's progress indicator rather than the entire `recordsByID` dictionary.
+@MainActor
+@Observable
+final class DownloadTransferProgress {
+
+    var progress: Double
+    var bytesWritten: Int64
+    var totalBytes: Int64
+
+    init(progress: Double = 0, bytesWritten: Int64 = 0, totalBytes: Int64 = 0) {
+        self.progress = progress
+        self.bytesWritten = bytesWritten
+        self.totalBytes = totalBytes
+    }
+
+    func update(progress: Double, bytesWritten: Int64, totalBytes: Int64) {
+        self.progress = progress
+        self.bytesWritten = bytesWritten
+        self.totalBytes = totalBytes
+    }
+}
+
 @MainActor
 @Observable
 final class DownloadManager {
@@ -36,6 +59,7 @@ final class DownloadManager {
     var diskUsage: DownloadDiskUsage = .init(downloadedBytes: 0, availableDiskBytes: 0, totalDiskBytes: 0)
     var isSyncingRules: Bool = false
     var isSyncingProgress: Bool = false
+    @ObservationIgnored
     var eventLog: [DownloadEventLogEntry] = []
 
     var isOfflineMode: Bool {
@@ -64,9 +88,28 @@ final class DownloadManager {
     let logger = Logger.swiftfin()
     let persistsToCoreStore: Bool
 
+    @ObservationIgnored
     weak var currentUserSession: UserSession?
+    @ObservationIgnored
     var retryTimers: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored
     var activeCompanionTasks: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored
+    var pendingPauseTasks: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored
+    var progressModels: [String: DownloadTransferProgress] = [:]
+    @ObservationIgnored
+    private var dirtyRecords = false
+    @ObservationIgnored
+    private var dirtyRules = false
+    @ObservationIgnored
+    private var dirtyProgressQueue = false
+    @ObservationIgnored
+    private var persistDebounceTask: Task<Void, Never>?
+    @ObservationIgnored
+    private var persistWriteTask: Task<Void, Never>?
+    @ObservationIgnored
+    private var diskScanTask: Task<Void, Never>?
 
     // MARK: - Init
 
@@ -105,12 +148,14 @@ final class DownloadManager {
     }
 
     var completedMediaRecords: [DownloadRecord] {
-        mediaRecords.filter(\.isCompletedMedia)
+        recordsByID.values
+            .filter(\.isCompletedMedia)
+            .sorted { ($0.completedAt ?? $0.createdAt) > ($1.completedAt ?? $1.createdAt) }
     }
 
     var activeOrQueuedRecords: [DownloadRecord] {
-        mediaRecords
-            .filter { $0.state.isPendingOrActive || $0.state.isFailed || $0.state == .missing }
+        recordsByID.values
+            .filter { $0.isMedia && ($0.state.isPendingOrActive || $0.state.isFailed || $0.state == .missing) }
             .sorted { lhs, rhs in
                 if lhs.state.isActiveTransfer != rhs.state.isActiveTransfer {
                     return lhs.state.isActiveTransfer
@@ -119,16 +164,20 @@ final class DownloadManager {
             }
     }
 
+    var hasQueuedOrActiveTransfers: Bool {
+        recordsByID.values.contains { $0.isMedia && ($0.state.isPendingOrActive || $0.state.isFailed || $0.state == .missing) }
+    }
+
     var activeTransferCount: Int {
         recordsByID.values.count(where: { $0.isMedia && $0.state.isActiveTransfer })
     }
 
     var waitingRecords: [DownloadRecord] {
-        mediaRecords.filter(\.state.isWaiting)
+        recordsByID.values.filter { $0.isMedia && $0.state.isWaiting }
     }
 
     var primaryWaitReason: DownloadWaitReason? {
-        for record in waitingRecords {
+        for record in recordsByID.values where record.isMedia {
             if case let .waiting(reason) = record.state {
                 return reason
             }
@@ -137,7 +186,48 @@ final class DownloadManager {
     }
 
     var hasAnyDownloads: Bool {
-        !completedMediaRecords.isEmpty
+        recordsByID.values.contains(where: \.isCompletedMedia)
+    }
+
+    // MARK: - Isolated Live Progress
+
+    func progressModel(for itemID: String) -> DownloadTransferProgress {
+        if let existing = progressModels[itemID] {
+            return existing
+        }
+        let initial: (Double, Int64, Int64) = switch recordsByID[itemID]?.state {
+        case let .downloading(progress, written, total):
+            (progress, written, total)
+        case let .paused(progress, written, total):
+            (progress, written, total)
+        default:
+            (0, 0, recordsByID[itemID]?.expectedFileSize ?? 0)
+        }
+        let model = DownloadTransferProgress(
+            progress: initial.0,
+            bytesWritten: initial.1,
+            totalBytes: initial.2
+        )
+        progressModels[itemID] = model
+        return model
+    }
+
+    func syncProgressIntoRecord(itemID: String) {
+        guard let model = progressModels[itemID],
+              var record = recordsByID[itemID],
+              case .downloading = record.state
+        else { return }
+
+        record.state = .downloading(
+            progress: model.progress,
+            bytesWritten: model.bytesWritten,
+            totalBytes: model.totalBytes
+        )
+        recordsByID[itemID] = record
+    }
+
+    func clearProgressModel(for itemID: String) {
+        progressModels.removeValue(forKey: itemID)
     }
 
     var pendingOfflineProgressCount: Int {
@@ -348,22 +438,137 @@ final class DownloadManager {
         }
     }
 
-    func refreshDiskUsage() {
+    func refreshDiskUsage(scanFilesystem: Bool = false) {
         let uid = activeUserID ?? "default"
-        diskUsage = layout.diskUsage(userID: uid)
-        environment.availableDiskBytes = diskUsage.availableDiskBytes
-        environment.currentDownloadsBytes = diskUsage.downloadedBytes
+        let capacity = layout.volumeCapacity()
+        let trackedBytes = recordsByID.values.reduce(into: Int64(0)) { total, record in
+            if record.isCompletedMedia {
+                total += record.actualFileSize
+            }
+        }
+        let fastUsage = DownloadDiskUsage(
+            downloadedBytes: trackedBytes,
+            availableDiskBytes: capacity.available,
+            totalDiskBytes: capacity.total
+        )
+        applyDiskUsageIfChanged(fastUsage)
+
+        guard scanFilesystem else { return }
+
+        diskScanTask?.cancel()
+        let layout = self.layout
+        diskScanTask = Task.detached(priority: .utility) { [weak self] in
+            let scanned = layout.diskUsage(userID: uid)
+            guard !Task.isCancelled else { return }
+
+            await MainActor.run {
+                guard let self, (self.activeUserID ?? "default") == uid else { return }
+
+                self.applyDiskUsageIfChanged(scanned)
+            }
+        }
     }
 
-    func persistState() {
+    private func applyDiskUsageIfChanged(_ updated: DownloadDiskUsage) {
+        if diskUsage != updated {
+            diskUsage = updated
+        }
+        if environment.availableDiskBytes != updated.availableDiskBytes {
+            environment.availableDiskBytes = updated.availableDiskBytes
+        }
+        if environment.currentDownloadsBytes != updated.downloadedBytes {
+            environment.currentDownloadsBytes = updated.downloadedBytes
+        }
+    }
+
+    func persistState(
+        records: Bool = true,
+        rules: Bool = true,
+        progressQueue: Bool = true,
+        immediate: Bool = false
+    ) {
         guard persistsToCoreStore, let userID = activeUserID else { return }
 
-        StoredValues[.Downloads.records(userID: userID)] = Array(recordsByID.values)
-        StoredValues[.Downloads.autoRules(userID: userID)] = autoRules
-        StoredValues[.Downloads.offlineProgressQueue(userID: userID)] = offlineProgressQueue
+        if records {
+            dirtyRecords = true
+        }
+        if rules {
+            dirtyRules = true
+        }
+        if progressQueue {
+            dirtyProgressQueue = true
+        }
+
+        guard dirtyRecords || dirtyRules || dirtyProgressQueue else { return }
+
+        if immediate {
+            persistDebounceTask?.cancel()
+            persistDebounceTask = nil
+            let writeRecords = dirtyRecords ? Array(recordsByID.values) : nil
+            let writeRules = dirtyRules ? autoRules : nil
+            let writeQueue = dirtyProgressQueue ? offlineProgressQueue : nil
+            dirtyRecords = false
+            dirtyRules = false
+            dirtyProgressQueue = false
+
+            if let writeRecords {
+                StoredValues[.Downloads.records(userID: userID)] = writeRecords
+            }
+            if let writeRules {
+                StoredValues[.Downloads.autoRules(userID: userID)] = writeRules
+            }
+            if let writeQueue {
+                StoredValues[.Downloads.offlineProgressQueue(userID: userID)] = writeQueue
+            }
+            return
+        }
+
+        persistDebounceTask?.cancel()
+        persistDebounceTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+
+            self?.flushPendingPersistenceAsync()
+        }
+    }
+
+    private func flushPendingPersistenceAsync() {
+        guard persistsToCoreStore, let userID = activeUserID else { return }
+
+        let writeRecords = dirtyRecords ? Array(recordsByID.values) : nil
+        let writeRules = dirtyRules ? autoRules : nil
+        let writeQueue = dirtyProgressQueue ? offlineProgressQueue : nil
+        dirtyRecords = false
+        dirtyRules = false
+        dirtyProgressQueue = false
+
+        guard writeRecords != nil || writeRules != nil || writeQueue != nil else { return }
+
+        let previousWrite = persistWriteTask
+        persistWriteTask = Task.detached(priority: .utility) {
+            await previousWrite?.value
+            if let writeRecords {
+                StoredValues[.Downloads.records(userID: userID)] = writeRecords
+            }
+            if let writeRules {
+                StoredValues[.Downloads.autoRules(userID: userID)] = writeRules
+            }
+            if let writeQueue {
+                StoredValues[.Downloads.offlineProgressQueue(userID: userID)] = writeQueue
+            }
+        }
     }
 
     func loadState(for userID: String) {
+        persistDebounceTask?.cancel()
+        persistDebounceTask = nil
+        diskScanTask?.cancel()
+        diskScanTask = nil
+        progressModels.removeAll()
+        dirtyRecords = false
+        dirtyRules = false
+        dirtyProgressQueue = false
+
         activeUserID = userID
         if persistsToCoreStore {
             let storedRecords = StoredValues[.Downloads.records(userID: userID)]
@@ -371,8 +576,16 @@ final class DownloadManager {
             autoRules = StoredValues[.Downloads.autoRules(userID: userID)]
             offlineProgressQueue = StoredValues[.Downloads.offlineProgressQueue(userID: userID)]
             isOfflineMode = Defaults[.Downloads.offlineMode]
+            let duplicateIDs = DownloadDeduplicator.duplicateRecordIDs(in: recordsByID)
+            if !duplicateIDs.isEmpty {
+                for id in duplicateIDs {
+                    deleteSingleMediaRecord(itemID: id, excludeFromAutoRules: false, asyncFileRemoval: true)
+                }
+                cleanupOrphanedContainers(asyncFileRemoval: true)
+                persistState(records: true, rules: false, progressQueue: false)
+            }
         }
-        refreshDiskUsage()
+        refreshDiskUsage(scanFilesystem: true)
     }
 
     func logEvent(itemID: String, itemName: String, status: String, detail: String? = nil) {
@@ -424,7 +637,10 @@ extension DownloadManager: UserSessionService {
         let pendingIDs = Set(pendingTasks.map(\.itemID))
 
         for (itemID, bytesWritten, totalBytes) in pendingTasks {
-            guard var record = recordsByID[itemID] else { continue }
+            guard var record = recordsByID[itemID] else {
+                transport.cancelDownload(itemID: itemID)
+                continue
+            }
 
             if let next = DownloadStateMachine.transition(
                 from: record.state,
@@ -475,7 +691,20 @@ extension DownloadManager: UserSessionService {
         }
         activeCompanionTasks.removeAll()
 
-        persistState()
+        for task in pendingPauseTasks.values {
+            task.cancel()
+        }
+        pendingPauseTasks.removeAll()
+
+        diskScanTask?.cancel()
+        diskScanTask = nil
+
+        for itemID in progressModels.keys {
+            syncProgressIntoRecord(itemID: itemID)
+        }
+        progressModels.removeAll()
+
+        persistState(immediate: true)
         currentUserSession = nil
     }
 }

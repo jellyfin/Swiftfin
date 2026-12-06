@@ -14,36 +14,54 @@ extension DownloadManager {
     // MARK: - Single Task Controls
 
     func pause(itemID: String) {
-        guard var record = recordsByID[itemID], record.isMedia else { return }
+        guard pauseSingleRecord(itemID: itemID) else { return }
+
+        persistState(records: true, rules: false, progressQueue: false)
+        scheduleNextDownloads()
+    }
+
+    @discardableResult
+    private func pauseSingleRecord(itemID: String) -> Bool {
+        syncProgressIntoRecord(itemID: itemID)
+        guard var record = recordsByID[itemID], record.isMedia else { return false }
 
         retryTimers[itemID]?.cancel()
         retryTimers.removeValue(forKey: itemID)
 
-        if case .downloading = record.state {
-            Task { @MainActor in
-                let resumeData = await transport.pauseDownload(itemID: itemID)
-                guard var latest = recordsByID[itemID] else { return }
+        let wasDownloading: Bool = if case .downloading = record.state {
+            true
+        } else {
+            false
+        }
+        guard let next = DownloadStateMachine.transition(from: record.state, event: .pause) else {
+            return false
+        }
 
-                if let resumeData {
-                    saveResumeData(resumeData, for: &latest)
-                }
-                if let next = DownloadStateMachine.transition(from: latest.state, event: .pause) {
-                    latest.state = next
-                    recordsByID[itemID] = latest
-                    logEvent(itemID: itemID, itemName: latest.item.displayTitle, status: "Paused")
-                    persistState()
-                    scheduleNextDownloads()
-                }
+        // Flip UI state optimistically before awaiting nsurlsessiond resume-data XPC.
+        record.state = next
+        recordsByID[itemID] = record
+        logEvent(itemID: itemID, itemName: record.item.displayTitle, status: "Paused")
+
+        if wasDownloading {
+            pendingPauseTasks[itemID]?.cancel()
+            pendingPauseTasks[itemID] = Task { @MainActor [weak self] in
+                guard let self else { return }
+
+                defer { self.pendingPauseTasks.removeValue(forKey: itemID) }
+
+                let resumeData = await self.transport.pauseDownload(itemID: itemID)
+                guard let resumeData,
+                      var latest = self.recordsByID[itemID],
+                      latest.state.isPaused
+                else { return }
+
+                self.saveResumeData(resumeData, for: &latest)
+                self.recordsByID[itemID] = latest
+                self.persistState(records: true, rules: false, progressQueue: false)
             }
-            return
         }
 
-        if let next = DownloadStateMachine.transition(from: record.state, event: .pause) {
-            record.state = next
-            recordsByID[itemID] = record
-            logEvent(itemID: itemID, itemName: record.item.displayTitle, status: "Paused")
-            persistState()
-        }
+        return true
     }
 
     func resume(itemID: String) {
@@ -53,7 +71,7 @@ extension DownloadManager {
             record.state = next
             recordsByID[itemID] = record
             logEvent(itemID: itemID, itemName: record.item.displayTitle, status: "Resumed")
-            persistState()
+            persistState(records: true, rules: false, progressQueue: false)
             scheduleNextDownloads()
         }
     }
@@ -68,7 +86,7 @@ extension DownloadManager {
             record.state = next
             recordsByID[itemID] = record
             logEvent(itemID: itemID, itemName: record.item.displayTitle, status: "Retry")
-            persistState()
+            persistState(records: true, rules: false, progressQueue: false)
             scheduleNextDownloads()
         }
     }
@@ -82,7 +100,7 @@ extension DownloadManager {
         }
         recordsByID[itemID] = record
         logEvent(itemID: itemID, itemName: record.item.displayTitle, status: "CellularOverride")
-        persistState()
+        persistState(records: true, rules: false, progressQueue: false)
         scheduleNextDownloads()
     }
 
@@ -90,7 +108,7 @@ extension DownloadManager {
         delete(itemID: itemID, excludeFromAutoRules: false)
     }
 
-    func delete(itemID: String, excludeFromAutoRules: Bool = true) {
+    func delete(itemID: String, excludeFromAutoRules: Bool = true, asyncFileRemoval: Bool = true) {
         guard let record = recordsByID[itemID] else { return }
 
         // If deleting a container (Series/Season/BoxSet/Playlist), remove its downloaded children too.
@@ -98,29 +116,48 @@ extension DownloadManager {
             let childIDs = recordsByID.values
                 .filter { $0.isMedia && ($0.parentIDs.contains(itemID) || $0.item.seriesID == itemID || $0.item.seasonID == itemID) }
                 .map(\.id)
+            var mutatedRules = false
             for childID in childIDs {
-                deleteSingleMediaRecord(itemID: childID, excludeFromAutoRules: excludeFromAutoRules)
+                if deleteSingleMediaRecord(
+                    itemID: childID,
+                    excludeFromAutoRules: excludeFromAutoRules,
+                    asyncFileRemoval: asyncFileRemoval
+                ) {
+                    mutatedRules = true
+                }
             }
-            cleanupOrphanedContainers()
-            refreshDiskUsage()
-            persistState()
+            cleanupOrphanedContainers(asyncFileRemoval: asyncFileRemoval)
+            refreshDiskUsage(scanFilesystem: true)
+            persistState(records: true, rules: mutatedRules, progressQueue: false)
             return
         }
 
-        deleteSingleMediaRecord(itemID: itemID, excludeFromAutoRules: excludeFromAutoRules)
-        cleanupOrphanedContainers()
-        refreshDiskUsage()
-        persistState()
+        let mutatedRules = deleteSingleMediaRecord(
+            itemID: itemID,
+            excludeFromAutoRules: excludeFromAutoRules,
+            asyncFileRemoval: asyncFileRemoval
+        )
+        cleanupOrphanedContainers(asyncFileRemoval: asyncFileRemoval)
+        refreshDiskUsage(scanFilesystem: true)
+        persistState(records: true, rules: mutatedRules, progressQueue: false)
         scheduleNextDownloads()
     }
 
-    private func deleteSingleMediaRecord(itemID: String, excludeFromAutoRules: Bool) {
-        guard let record = recordsByID.removeValue(forKey: itemID) else { return }
+    @discardableResult
+    func deleteSingleMediaRecord(
+        itemID: String,
+        excludeFromAutoRules: Bool,
+        asyncFileRemoval: Bool = false
+    ) -> Bool {
+        guard let record = recordsByID.removeValue(forKey: itemID) else { return false }
 
+        clearProgressModel(for: itemID)
         retryTimers[itemID]?.cancel()
         retryTimers.removeValue(forKey: itemID)
         activeCompanionTasks[itemID]?.cancel()
         activeCompanionTasks.removeValue(forKey: itemID)
+        pendingPauseTasks[itemID]?.cancel()
+        pendingPauseTasks.removeValue(forKey: itemID)
 
         transport.cancelDownload(itemID: itemID)
 
@@ -130,19 +167,30 @@ extension DownloadManager {
             }
         }
 
-        layout.removeDirectoryAndPruneEmptyParents(
-            relativePath: record.relativeDirectoryPath,
-            userID: record.userID
-        )
+        removeDirectory(relativePath: record.relativeDirectoryPath, userID: record.userID, async: asyncFileRemoval)
 
         // Prevent auto-download rules from re-downloading an item the user manually deleted.
+        var mutatedRules = false
         if excludeFromAutoRules,
            let ruleID = record.origin.ruleID,
            let idx = autoRules.firstIndex(where: { $0.id == ruleID }) {
             autoRules[idx].excludedItemIDs.insert(itemID)
+            mutatedRules = true
         }
 
         logEvent(itemID: itemID, itemName: record.item.displayTitle, status: "Deleted")
+        return mutatedRules
+    }
+
+    private func removeDirectory(relativePath: String, userID: String, async: Bool) {
+        if async {
+            let layout = self.layout
+            Task.detached(priority: .utility) {
+                layout.removeDirectoryAndPruneEmptyParents(relativePath: relativePath, userID: userID)
+            }
+        } else {
+            layout.removeDirectoryAndPruneEmptyParents(relativePath: relativePath, userID: userID)
+        }
     }
 
     func redownload(itemID: String, options: DownloadOptions) async throws {
@@ -153,13 +201,13 @@ extension DownloadManager {
         let isPinned = existing.isPinned
         let retentionDays = existing.customRetentionDays
 
-        delete(itemID: itemID, excludeFromAutoRules: false)
+        delete(itemID: itemID, excludeFromAutoRules: false, asyncFileRemoval: false)
         try await download(item: item, options: options, origin: origin, customRetentionDays: retentionDays)
 
         if isPinned, var newRecord = recordsByID[itemID] {
             newRecord.isPinned = true
             recordsByID[itemID] = newRecord
-            persistState()
+            persistState(records: true, rules: false, progressQueue: false)
         }
     }
 
@@ -173,46 +221,95 @@ extension DownloadManager {
             itemName: record.item.displayTitle,
             status: pinned ? "Pinned" : "Unpinned"
         )
-        persistState()
+        persistState(records: true, rules: false, progressQueue: false)
     }
 
     // MARK: - Bulk Queue Controls (Issue #1788)
 
     func pauseAll() {
-        for record in activeOrQueuedRecords where record.state == .queued || record.state.isActiveTransfer || record.state.isWaiting {
-            pause(itemID: record.id)
+        let targetIDs = recordsByID.values
+            .filter { $0.isMedia && ($0.state == .queued || $0.state.isActiveTransfer || $0.state.isWaiting) }
+            .map(\.id)
+        var didChange = false
+        for id in targetIDs where pauseSingleRecord(itemID: id) {
+            didChange = true
+        }
+        if didChange {
+            persistState(records: true, rules: false, progressQueue: false)
         }
     }
 
     func resumeAll() {
-        for record in mediaRecords where record.state.isPaused || record.state.isWaiting {
-            resume(itemID: record.id)
+        var didChange = false
+        for (id, var record) in recordsByID where record.isMedia && (record.state.isPaused || record.state.isWaiting) {
+            if let next = DownloadStateMachine.transition(from: record.state, event: .resume) {
+                record.state = next
+                recordsByID[id] = record
+                logEvent(itemID: id, itemName: record.item.displayTitle, status: "Resumed")
+                didChange = true
+            }
         }
+        if didChange {
+            persistState(records: true, rules: false, progressQueue: false)
+            scheduleNextDownloads()
+        }
+    }
+
+    /// Cancels and removes every non-completed transfer (active, queued, waiting, paused, failed, missing),
+    /// leaving completed downloads untouched.
+    func purgeQueue() {
+        cancelAllPending()
+    }
+
+    /// Cancels and removes all non-completed transfers queued by a specific auto-download rule,
+    /// keeping completed files intact and without adding cancelled items to `excludedItemIDs`.
+    @discardableResult
+    func purgeQueue(forRuleID ruleID: UUID) -> Bool {
+        let matchingIDs = recordsByID.values
+            .filter {
+                $0.isMedia &&
+                    $0.origin.ruleID == ruleID &&
+                    ($0.state.isPendingOrActive || $0.state.isFailed || $0.state == .missing)
+            }
+            .map(\.id)
+        guard !matchingIDs.isEmpty else { return false }
+
+        for id in matchingIDs {
+            deleteSingleMediaRecord(itemID: id, excludeFromAutoRules: false, asyncFileRemoval: true)
+        }
+        cleanupOrphanedContainers(asyncFileRemoval: true)
+        refreshDiskUsage(scanFilesystem: true)
+        scheduleNextDownloads()
+        return true
     }
 
     func cancelAllPending() {
-        let pendingIDs = activeOrQueuedRecords.map(\.id)
+        let pendingIDs = recordsByID.values
+            .filter { $0.isMedia && ($0.state.isPendingOrActive || $0.state.isFailed || $0.state == .missing) }
+            .map(\.id)
+        guard !pendingIDs.isEmpty else { return }
+
         for id in pendingIDs {
-            cancel(itemID: id)
+            deleteSingleMediaRecord(itemID: id, excludeFromAutoRules: false, asyncFileRemoval: true)
         }
+        cleanupOrphanedContainers(asyncFileRemoval: true)
+        refreshDiskUsage(scanFilesystem: true)
+        persistState(records: true, rules: false, progressQueue: false)
     }
 
     func deleteAllDownloads() {
-        let allMediaIDs = mediaRecords.map(\.id)
+        let allMediaIDs = recordsByID.values.filter(\.isMedia).map(\.id)
         for id in allMediaIDs {
-            deleteSingleMediaRecord(itemID: id, excludeFromAutoRules: false)
+            deleteSingleMediaRecord(itemID: id, excludeFromAutoRules: false, asyncFileRemoval: true)
         }
         let allContainerIDs = recordsByID.values.filter { !$0.isMedia }.map(\.id)
         for id in allContainerIDs {
             if let container = recordsByID.removeValue(forKey: id) {
-                layout.removeDirectoryAndPruneEmptyParents(
-                    relativePath: container.relativeDirectoryPath,
-                    userID: container.userID
-                )
+                removeDirectory(relativePath: container.relativeDirectoryPath, userID: container.userID, async: true)
             }
         }
-        refreshDiskUsage()
-        persistState()
+        refreshDiskUsage(scanFilesystem: true)
+        persistState(records: true, rules: false, progressQueue: false)
     }
 
     // MARK: - Storage Verification & Recovery (Issue #1788)
@@ -320,7 +417,7 @@ extension DownloadManager {
         return decisions
     }
 
-    func cleanupOrphanedContainers() {
+    func cleanupOrphanedContainers(asyncFileRemoval: Bool = false) {
         let decisions = DownloadRetentionEngine.evaluatePurgeCandidates(
             records: Array(recordsByID.values),
             rules: autoRules,
@@ -336,9 +433,10 @@ extension DownloadManager {
 
         for decision in decisions where decision.reason == .orphanedContainer {
             if let container = recordsByID.removeValue(forKey: decision.recordID) {
-                layout.removeDirectoryAndPruneEmptyParents(
+                removeDirectory(
                     relativePath: container.relativeDirectoryPath,
-                    userID: container.userID
+                    userID: container.userID,
+                    async: asyncFileRemoval
                 )
             }
         }

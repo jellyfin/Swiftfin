@@ -67,6 +67,7 @@ struct AutoDownloadRulesView: View {
             }
         }
         .navigationTitle(L10n.autoDownloadRules)
+        .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if !downloadManager.autoRules.isEmpty, !downloadManager.isEffectivelyOffline {

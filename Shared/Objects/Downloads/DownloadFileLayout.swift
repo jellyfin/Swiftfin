@@ -258,8 +258,7 @@ struct DownloadFileLayout: Sendable {
         }
     }
 
-    func diskUsage(userID: String) -> DownloadDiskUsage {
-        let downloadedBytes = directorySize(relativePath: userRootRelativePath(userID: userID))
+    func volumeCapacity() -> (available: Int64, total: Int64) {
         let probeURL: URL = FileManager.default.fileExists(atPath: baseDirectory.path)
             ? baseDirectory
             : URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
@@ -272,11 +271,17 @@ struct DownloadFileLayout: Sendable {
             ?? values?.volumeAvailableCapacity.map(Int64.init)
             ?? 0
         let total = values?.volumeTotalCapacity.map(Int64.init) ?? 0
+        return (available, total)
+    }
+
+    func diskUsage(userID: String) -> DownloadDiskUsage {
+        let downloadedBytes = directorySize(relativePath: userRootRelativePath(userID: userID))
+        let capacity = volumeCapacity()
 
         return DownloadDiskUsage(
             downloadedBytes: downloadedBytes,
-            availableDiskBytes: available,
-            totalDiskBytes: total
+            availableDiskBytes: capacity.available,
+            totalDiskBytes: capacity.total
         )
     }
 }

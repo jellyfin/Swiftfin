@@ -200,8 +200,8 @@ internal enum L10n {
   internal static let autoDownload = L10n.tr("Localizable", "autoDownload", fallback: "Auto-download")
   /// Automatically download new items added to subscribed libraries, folders, collections, playlists, and shows.
   internal static let autoDownloadDescription = L10n.tr("Localizable", "autoDownloadDescription", fallback: "Automatically download new items added to subscribed libraries, folders, collections, playlists, and shows.")
-  /// Auto-download rules
-  internal static let autoDownloadRules = L10n.tr("Localizable", "autoDownloadRules", fallback: "Auto-download rules")
+  /// Download rules
+  internal static let autoDownloadRules = L10n.tr("Localizable", "autoDownloadRules", fallback: "Download rules")
   /// All items
   internal static let autoDownloadScopeAll = L10n.tr("Localizable", "autoDownloadScopeAll", fallback: "All items")
   /// Next %d unwatched
@@ -216,6 +216,8 @@ internal enum L10n {
   internal static let autoPlay = L10n.tr("Localizable", "autoPlay", fallback: "Auto play")
   /// Auto-purge
   internal static let autoPurge = L10n.tr("Localizable", "autoPurge", fallback: "Auto-purge")
+  /// 1 year
+  internal static let autoPurgeAfter1Year = L10n.tr("Localizable", "autoPurgeAfter1Year", fallback: "1 year")
   /// %d days
   internal static func autoPurgeAfterDays(_ p1: Int) -> String {
     return L10n.tr("Localizable", "autoPurgeAfterDays", p1, fallback: "%d days")
@@ -232,8 +234,6 @@ internal enum L10n {
   internal static let autoSwitch = L10n.tr("Localizable", "autoSwitch", fallback: "Auto switch")
   /// Connections will automatically switch based on Wi-Fi or cellular connectivity and the ordering of the connections below.
   internal static let autoSwitchDescription = L10n.tr("Localizable", "autoSwitchDescription", fallback: "Connections will automatically switch based on Wi-Fi or cellular connectivity and the ordering of the connections below.")
-  /// Auto-sync
-  internal static let autoSync = L10n.tr("Localizable", "autoSync", fallback: "Auto-sync")
   /// Auto-sync on Wi-Fi
   internal static let autoSyncOnWifi = L10n.tr("Localizable", "autoSyncOnWifi", fallback: "Auto-sync on Wi-Fi")
   /// Available
@@ -386,8 +386,6 @@ internal enum L10n {
   internal static let collectionFolders = L10n.tr("Localizable", "collectionFolders", fallback: "Collection folders")
   /// Collections
   internal static let collections = L10n.tr("Localizable", "collections", fallback: "Collections")
-  /// Lists
-  internal static let collectionsAndLists = L10n.tr("Localizable", "collectionsAndLists", fallback: "Lists")
   /// Color
   internal static let color = L10n.tr("Localizable", "color", fallback: "Color")
   /// Colorist
@@ -1642,6 +1640,10 @@ internal enum L10n {
   internal static let provider = L10n.tr("Localizable", "provider", fallback: "Provider")
   /// Public users
   internal static let publicUsers = L10n.tr("Localizable", "publicUsers", fallback: "Public users")
+  /// Purge queue
+  internal static let purgeQueue = L10n.tr("Localizable", "purgeQueue", fallback: "Purge queue")
+  /// Cancel and remove all active, queued, paused, and failed items from the queue? Completed downloads stay on this device.
+  internal static let purgeQueueConfirmation = L10n.tr("Localizable", "purgeQueueConfirmation", fallback: "Cancel and remove all active, queued, paused, and failed items from the queue? Completed downloads stay on this device.")
   /// Quality
   internal static let quality = L10n.tr("Localizable", "quality", fallback: "Quality")
   /// Queue
@@ -1936,8 +1938,6 @@ internal enum L10n {
   internal static let showProgress = L10n.tr("Localizable", "showProgress", fallback: "Show progress")
   /// Show recommendations
   internal static let showRecommendations = L10n.tr("Localizable", "showRecommendations", fallback: "Show recommendations")
-  /// Shows
-  internal static let shows = L10n.tr("Localizable", "shows", fallback: "Shows")
   /// Show title - Controls title visibility on media posters. People and chapter titles, and episode season and episode locators, remain visible.
   internal static let showTitle = L10n.tr("Localizable", "showTitle", fallback: "Show title")
   /// Show unwatched

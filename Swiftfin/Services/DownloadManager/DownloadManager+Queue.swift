@@ -65,7 +65,6 @@ extension DownloadManager {
             throw DownloadError.permissionDenied
         }
 
-        await cacheParentContainers(for: fullItem, userSession: userSession)
         try enqueueSingleMediaItem(
             fullItem,
             parentIDs: inferredParentIDs(for: fullItem),
@@ -75,8 +74,13 @@ extension DownloadManager {
             userSession: userSession
         )
 
-        persistState()
+        persistState(records: true, rules: origin == .manual, progressQueue: false)
         scheduleNextDownloads()
+
+        cacheContainersInBackground(
+            ids: [fullItem.seriesID, fullItem.seasonID].compactMap(\.self),
+            userSession: userSession
+        )
     }
 
     // MARK: - Container Expansion (Jellyfin Web DOWNLOAD_ALL_TYPES + Folders/Playlists)
@@ -131,24 +135,25 @@ extension DownloadManager {
         let fullContainer = await fetchFullItemIfPossible(container, userSession: userSession)
         cacheContainerRecord(fullContainer, parentIDs: inferredParentIDs(for: fullContainer), userSession: userSession)
 
-        // When downloading a Season, also capture its parent Series metadata & images.
-        if fullContainer.type == .season, let seriesID = fullContainer.seriesID {
-            await fetchAndCacheContainer(id: seriesID, userSession: userSession)
-        }
-
         let children = try await resolvePlayableChildren(of: fullContainer, userSession: userSession)
+        let downloadableChildren = DownloadDeduplicator
+            .deduplicate(children.filter { $0.canDownload != false }, existingRecords: recordsByID)
+            .map(\.primary)
         var batchOptions = options
         // Per #1785: for items with children, always use the default/first media source per child.
         batchOptions.mediaSourceID = nil
 
-        var cachedSeasonIDs = Set<String>()
-        for child in children where child.canDownload != false {
-            if let seasonID = child.seasonID, !cachedSeasonIDs.contains(seasonID) {
-                cachedSeasonIDs.insert(seasonID)
-                await fetchAndCacheContainer(id: seasonID, userSession: userSession)
+        var containerIDsToCache = Set<String>()
+        if fullContainer.type == .season, let seriesID = fullContainer.seriesID {
+            containerIDsToCache.insert(seriesID)
+        }
+
+        for child in downloadableChildren {
+            if let seasonID = child.seasonID, recordsByID[seasonID] == nil {
+                containerIDsToCache.insert(seasonID)
             }
             if let seriesID = child.seriesID, recordsByID[seriesID] == nil {
-                await fetchAndCacheContainer(id: seriesID, userSession: userSession)
+                containerIDsToCache.insert(seriesID)
             }
 
             var parents = inferredParentIDs(for: child)
@@ -166,8 +171,10 @@ extension DownloadManager {
             )
         }
 
-        persistState()
+        persistState(records: true, rules: origin == .manual, progressQueue: false)
         scheduleNextDownloads()
+
+        cacheContainersInBackground(ids: Array(containerIDsToCache), userSession: userSession)
     }
 
     func enqueueSingleMediaItem(
@@ -192,25 +199,36 @@ extension DownloadManager {
             }
         }
 
-        if var existing = recordsByID[itemID], existing.isMedia {
+        if var existing = DownloadDeduplicator.matchingMediaRecord(
+            for: item,
+            mediaSourceID: options.mediaSourceID,
+            in: recordsByID
+        ) {
+            let existingID = existing.id
+            let isSameItemID = existingID == itemID
             // Merge any newly linked parent IDs.
             let mergedParents = Array(Set(existing.parentIDs + parentIDs))
             existing.parentIDs = mergedParents
-            existing.item = item
+            if isSameItemID {
+                existing.item = item
+            }
 
-            // If already completed with the same quality, keep it; if failed/missing, re-queue.
+            // If already completed with the same quality (and source for same item), keep it; if failed/missing, re-queue.
             if existing.state.isCompleted,
                existing.options.quality == options.quality,
-               existing.options.mediaSourceID == options.mediaSourceID {
-                recordsByID[itemID] = existing
+               !isSameItemID || existing.options.mediaSourceID == options.mediaSourceID {
+                recordsByID[existingID] = existing
+                if !isSameItemID {
+                    logEvent(itemID: itemID, itemName: item.displayTitle, status: "Deduplicated", detail: "existing=\(existingID)")
+                }
                 return
             }
 
             if existing.state.isFailed || existing.state == .missing {
                 existing.options = options
                 existing.state = .queued
-                recordsByID[itemID] = existing
-                logEvent(itemID: itemID, itemName: item.displayTitle, status: "Re-queued")
+                recordsByID[existingID] = existing
+                logEvent(itemID: existingID, itemName: existing.item.displayTitle, status: "Re-queued")
                 return
             }
 
@@ -218,7 +236,10 @@ extension DownloadManager {
                 if options.allowCellularOverride {
                     existing.options.allowCellularOverride = true
                 }
-                recordsByID[itemID] = existing
+                recordsByID[existingID] = existing
+                if !isSameItemID {
+                    logEvent(itemID: itemID, itemName: item.displayTitle, status: "Deduplicated", detail: "existing=\(existingID)")
+                }
                 return
             }
         }
@@ -268,6 +289,7 @@ extension DownloadManager {
             .sorted { $0.createdAt < $1.createdAt }
 
         var availableSlots = max(0, settings.maxConcurrentDownloads - activeTransferCount)
+        var didMutateRecords = false
 
         for record in orderedCandidates {
             let decision = DownloadPolicyGate.evaluate(
@@ -284,6 +306,7 @@ extension DownloadManager {
                     if let next = DownloadStateMachine.transition(from: updated.state, event: .wait(reason)) {
                         updated.state = next
                         recordsByID[record.id] = updated
+                        didMutateRecords = true
                         logEvent(
                             itemID: record.id,
                             itemName: record.item.displayTitle,
@@ -300,16 +323,20 @@ extension DownloadManager {
                         var updated = record
                         updated.state = .queued
                         recordsByID[record.id] = updated
+                        didMutateRecords = true
                     }
                     continue
                 }
 
                 availableSlots -= 1
+                didMutateRecords = true
                 startTransfer(for: record.id)
             }
         }
 
-        persistState()
+        if didMutateRecords {
+            persistState(records: true, rules: false, progressQueue: false)
+        }
     }
 
     func reevaluatePolicyForQueue() {
@@ -338,16 +365,20 @@ extension DownloadManager {
     }
 
     private func suspendForPolicy(itemID: String, reason: DownloadWaitReason) async {
+        syncProgressIntoRecord(itemID: itemID)
         guard var record = recordsByID[itemID] else { return }
 
         if let resumeData = await transport.pauseDownload(itemID: itemID) {
             saveResumeData(resumeData, for: &record)
         }
-        if let next = DownloadStateMachine.transition(from: record.state, event: .wait(reason)) {
-            record.state = next
-            recordsByID[itemID] = record
-            logEvent(itemID: itemID, itemName: record.item.displayTitle, status: "Waiting", detail: reason.rawValue)
-            persistState()
+        guard var latest = recordsByID[itemID], latest.state.isActiveTransfer else { return }
+
+        latest.resumeDataRelativePath = record.resumeDataRelativePath ?? latest.resumeDataRelativePath
+        if let next = DownloadStateMachine.transition(from: latest.state, event: .wait(reason)) {
+            latest.state = next
+            recordsByID[itemID] = latest
+            logEvent(itemID: itemID, itemName: latest.item.displayTitle, status: "Waiting", detail: reason.rawValue)
+            persistState(records: true, rules: false, progressQueue: false)
         }
     }
 
@@ -359,9 +390,20 @@ extension DownloadManager {
 
         record.state = nextState
         recordsByID[itemID] = record
+        if case let .downloading(progress, written, total) = nextState {
+            progressModel(for: itemID).update(
+                progress: progress,
+                bytesWritten: written,
+                totalBytes: total > 0 ? total : (record.expectedFileSize ?? 0)
+            )
+        }
         logEvent(itemID: itemID, itemName: record.item.displayTitle, status: "Started")
 
         Task { @MainActor in
+            if let pendingPause = pendingPauseTasks[itemID] {
+                await pendingPause.value
+            }
+
             do {
                 let transfer = try await resolveTransfer(for: record, userSession: userSession)
                 guard var currentRecord = recordsByID[itemID], currentRecord.state.isActiveTransfer else {
@@ -388,7 +430,7 @@ extension DownloadManager {
 
                 let resumeData = loadAndClearResumeData(for: &currentRecord)
                 recordsByID[itemID] = currentRecord
-                persistState()
+                persistState(records: true, rules: false, progressQueue: false)
 
                 let allowCellular = !policySettings.wifiOnly || currentRecord.options.allowCellularOverride
                 transport.startDownload(
@@ -461,6 +503,15 @@ extension DownloadManager {
             event: .updateProgress(bytesWritten: bytesWritten, totalBytes: resolvedTotal)
         ) else { return }
 
+        if case let .downloading(progress, written, total) = next {
+            progressModel(for: itemID).update(progress: progress, bytesWritten: written, totalBytes: total)
+            if case .downloading = record.state {
+                // Keep recordsByID untouched during steady-state streaming so only the
+                // active row's progress observer updates.
+                return
+            }
+        }
+
         record.state = next
         recordsByID[itemID] = record
     }
@@ -498,6 +549,7 @@ extension DownloadManager {
             return
         }
 
+        clearProgressModel(for: itemID)
         if let processingState = DownloadStateMachine.transition(from: record.state, event: .beginProcessing) {
             record.state = processingState
         }
@@ -541,8 +593,8 @@ extension DownloadManager {
                 status: "Completed",
                 detail: ByteCountFormatter.string(fromByteCount: completedRecord.actualFileSize, countStyle: .file)
             )
-            refreshDiskUsage()
-            persistState()
+            refreshDiskUsage(scanFilesystem: true)
+            persistState(records: true, rules: false, progressQueue: false)
             scheduleNextDownloads()
         }
     }
@@ -564,6 +616,7 @@ extension DownloadManager {
     }
 
     private func handleFailure(itemID: String, error: DownloadError, resumeData: Data?) {
+        clearProgressModel(for: itemID)
         guard var record = recordsByID[itemID] else { return }
 
         if let resumeData {
@@ -605,7 +658,7 @@ extension DownloadManager {
             status: "Failed",
             detail: error.displayTitle
         )
-        persistState()
+        persistState(records: true, rules: false, progressQueue: false)
 
         if let delay {
             retryTimers[itemID]?.cancel()
@@ -626,27 +679,43 @@ extension DownloadManager {
     private func downloadCompanionAssets(for itemID: String, userSession: UserSession) async {
         guard let record = recordsByID[itemID] else { return }
 
-        let downloadedImages = await fetchImages(
+        async let imagesTask = fetchImages(
             for: record.item,
             directoryRelativePath: record.relativeDirectoryPath,
             client: userSession.client
         )
-
-        var downloadedSubtitles: [DownloadedSubtitle] = []
-        if record.options.includeSubtitles {
-            downloadedSubtitles = await fetchExternalSubtitles(
+        async let subtitlesTask: [DownloadedSubtitle] = if record.options.includeSubtitles {
+            await fetchExternalSubtitles(
                 for: record.item,
                 preferredSourceID: record.options.mediaSourceID,
                 directoryRelativePath: record.relativeDirectoryPath,
                 client: userSession.client
             )
+        } else {
+            []
         }
+
+        let (downloadedImages, downloadedSubtitles) = await (imagesTask, subtitlesTask)
 
         guard var updated = recordsByID[itemID] else { return }
 
         updated.downloadedImages.merge(downloadedImages) { _, new in new }
         updated.downloadedSubtitles = downloadedSubtitles
         recordsByID[itemID] = updated
+    }
+
+    private nonisolated static func downloadAssetFile(from url: URL, to destination: URL) async throws -> Bool {
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode), !data.isEmpty else {
+            return false
+        }
+
+        try FileManager.default.createDirectory(
+            at: destination.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try data.write(to: destination, options: .atomic)
+        return true
     }
 
     private func fetchImages(
@@ -656,8 +725,6 @@ extension DownloadManager {
     ) async -> [String: String] {
         guard let itemID = item.id else { return [:] }
 
-        var saved: [String: String] = [:]
-
         let targets: [(ImageType, String?, Int, String)] = [
             (.primary, item.imageTags?["Primary"], 600, "jpg"),
             (.backdrop, item.backdropImageTags?.first, 1280, "jpg"),
@@ -665,42 +732,51 @@ extension DownloadManager {
             (.thumb, item.imageTags?["Thumb"], 800, "jpg"),
         ]
 
-        for (type, tag, maxWidth, ext) in targets {
-            guard let tag, !tag.isEmpty else { continue }
+        let resolvedRequests: [(key: String, url: URL, relativePath: String, destination: URL)] = targets
+            .compactMap { type, tag, maxWidth, ext in
+                guard let tag, !tag.isEmpty else { return nil }
 
-            let params = Paths.GetItemImageParameters(
-                maxWidth: maxWidth,
-                quality: 90,
-                tag: tag,
-                format: type == .logo ? .png : nil
-            )
-            let request = Paths.getItemImage(itemID: itemID, imageType: type.rawValue, parameters: params)
-            guard let url = client.url(with: request) else { continue }
-
-            do {
-                let (data, response) = try await URLSession.shared.data(from: url)
-                guard let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode), !data.isEmpty else {
-                    continue
-                }
+                let params = Paths.GetItemImageParameters(
+                    maxWidth: maxWidth,
+                    quality: 90,
+                    tag: tag,
+                    format: type == .logo ? .png : nil
+                )
+                let request = Paths.getItemImage(itemID: itemID, imageType: type.rawValue, parameters: params)
+                guard let url = client.url(with: request) else { return nil }
 
                 let relativePath = layout.relativeImageFilePath(
                     directoryRelativePath: directoryRelativePath,
                     imageKey: type.rawValue,
                     fileExtension: ext
                 )
-                let destination = layout.absoluteURL(forRelativePath: relativePath)
-                try FileManager.default.createDirectory(
-                    at: destination.deletingLastPathComponent(),
-                    withIntermediateDirectories: true
-                )
-                try data.write(to: destination, options: .atomic)
-                saved[type.rawValue] = relativePath
-            } catch {
-                logger.warning("[Downloads] Failed downloading \(type.rawValue) image for \(itemID): \(error.localizedDescription)")
+                return (type.rawValue, url, relativePath, layout.absoluteURL(forRelativePath: relativePath))
             }
-        }
 
-        return saved
+        guard !resolvedRequests.isEmpty else { return [:] }
+
+        let logger = self.logger
+        return await withTaskGroup(of: (String, String)?.self) { group in
+            for target in resolvedRequests {
+                group.addTask {
+                    do {
+                        let ok = try await Self.downloadAssetFile(from: target.url, to: target.destination)
+                        return ok ? (target.key, target.relativePath) : nil
+                    } catch {
+                        logger.warning("[Downloads] Failed downloading \(target.key) image for \(itemID): \(error.localizedDescription)")
+                        return nil
+                    }
+                }
+            }
+
+            var saved: [String: String] = [:]
+            for await entry in group {
+                if let (key, relativePath) = entry {
+                    saved[key] = relativePath
+                }
+            }
+            return saved
+        }
     }
 
     private func fetchExternalSubtitles(
@@ -720,9 +796,16 @@ extension DownloadManager {
                 stream.index != nil
         }
 
-        var results: [DownloadedSubtitle] = []
-        for stream in externalSubtitles {
-            guard let index = stream.index else { continue }
+        struct SubtitleTarget: Sendable {
+
+            let url: URL
+            let destination: URL
+            let metadata: DownloadedSubtitle
+        }
+
+        let fallbackTitle = L10n.subtitles
+        let targets: [SubtitleTarget] = externalSubtitles.compactMap { stream in
+            guard let index = stream.index else { return nil }
 
             let subtitleURL: URL? = if let url = stream.url(with: client) {
                 url
@@ -740,45 +823,54 @@ extension DownloadManager {
                 nil
             }
 
-            guard let subtitleURL else { continue }
+            guard let subtitleURL else { return nil }
 
-            do {
-                let (data, response) = try await URLSession.shared.data(from: subtitleURL)
-                guard let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode), !data.isEmpty else {
-                    continue
-                }
-
-                let ext = subtitleExtension(for: stream.codec)
-                let relativePath = layout.relativeSubtitleFilePath(
-                    directoryRelativePath: directoryRelativePath,
-                    streamIndex: index,
-                    language: stream.language,
-                    fileExtension: ext
-                )
-                let destination = layout.absoluteURL(forRelativePath: relativePath)
-                try FileManager.default.createDirectory(
-                    at: destination.deletingLastPathComponent(),
-                    withIntermediateDirectories: true
-                )
-                try data.write(to: destination, options: .atomic)
-
-                results.append(
-                    DownloadedSubtitle(
-                        streamIndex: index,
-                        language: stream.language,
-                        displayTitle: stream.displayTitle ?? stream.language ?? L10n.subtitles,
-                        codec: stream.codec,
-                        isForced: stream.isForced == true,
-                        isDefault: stream.isDefault == true,
-                        relativePath: relativePath
-                    )
-                )
-            } catch {
-                logger.warning("[Downloads] Failed downloading subtitle \(index) for \(item.id ?? ""): \(error.localizedDescription)")
-            }
+            let ext = subtitleExtension(for: stream.codec)
+            let relativePath = layout.relativeSubtitleFilePath(
+                directoryRelativePath: directoryRelativePath,
+                streamIndex: index,
+                language: stream.language,
+                fileExtension: ext
+            )
+            let metadata = DownloadedSubtitle(
+                streamIndex: index,
+                language: stream.language,
+                displayTitle: stream.displayTitle ?? stream.language ?? fallbackTitle,
+                codec: stream.codec,
+                isForced: stream.isForced == true,
+                isDefault: stream.isDefault == true,
+                relativePath: relativePath
+            )
+            return SubtitleTarget(url: subtitleURL, destination: layout.absoluteURL(forRelativePath: relativePath), metadata: metadata)
         }
 
-        return results
+        guard !targets.isEmpty else { return [] }
+
+        let itemID = item.id ?? ""
+        let logger = self.logger
+        return await withTaskGroup(of: DownloadedSubtitle?.self) { group in
+            for target in targets {
+                group.addTask {
+                    do {
+                        let ok = try await Self.downloadAssetFile(from: target.url, to: target.destination)
+                        return ok ? target.metadata : nil
+                    } catch {
+                        logger.warning(
+                            "[Downloads] Failed downloading subtitle \(target.metadata.streamIndex) for \(itemID): \(error.localizedDescription)"
+                        )
+                        return nil
+                    }
+                }
+            }
+
+            var results: [DownloadedSubtitle] = []
+            for await subtitle in group {
+                if let subtitle {
+                    results.append(subtitle)
+                }
+            }
+            return results.sorted { $0.streamIndex < $1.streamIndex }
+        }
     }
 
     private func subtitleExtension(for codec: String?) -> String {
@@ -798,12 +890,21 @@ extension DownloadManager {
 
     // MARK: - Parent Container Caching
 
-    func cacheParentContainers(for item: BaseItemDto, userSession: UserSession) async {
-        if let seriesID = item.seriesID, recordsByID[seriesID] == nil {
-            await fetchAndCacheContainer(id: seriesID, userSession: userSession)
-        }
-        if let seasonID = item.seasonID, recordsByID[seasonID] == nil {
-            await fetchAndCacheContainer(id: seasonID, userSession: userSession)
+    func cacheContainersInBackground(ids: [String], userSession: UserSession) {
+        let missingIDs = Array(Set(ids)).filter { !$0.isEmpty && recordsByID[$0] == nil }
+        guard !missingIDs.isEmpty else { return }
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+
+            await withTaskGroup(of: Void.self) { group in
+                for id in missingIDs {
+                    group.addTask { @MainActor [weak self] in
+                        await self?.fetchAndCacheContainer(id: id, userSession: userSession)
+                    }
+                }
+            }
+            self.persistState(records: true, rules: false, progressQueue: false)
         }
     }
 
@@ -844,17 +945,19 @@ extension DownloadManager {
         record.parentIDs = Array(Set(record.parentIDs + parentIDs))
         recordsByID[containerID] = record
 
-        Task { @MainActor in
-            let images = await fetchImages(
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+
+            let images = await self.fetchImages(
                 for: container,
                 directoryRelativePath: dirPath,
                 client: userSession.client
             )
-            if var latest = recordsByID[containerID] {
-                latest.downloadedImages.merge(images) { _, new in new }
-                recordsByID[containerID] = latest
-                persistState()
-            }
+            guard !images.isEmpty, var latest = self.recordsByID[containerID] else { return }
+
+            latest.downloadedImages.merge(images) { _, new in new }
+            self.recordsByID[containerID] = latest
+            self.persistState(records: true, rules: false, progressQueue: false)
         }
     }
 

@@ -29,8 +29,16 @@ extension DownloadManager {
     }
 
     func addOrUpdateRule(_ rule: AutoDownloadRule, syncImmediately: Bool = true) {
+        var didPurgeQueue = false
         if let idx = autoRules.firstIndex(where: { $0.id == rule.id || $0.sourceID == rule.sourceID }) {
+            let previousID = autoRules[idx].id
             autoRules[idx] = rule
+            if !rule.isEnabled {
+                didPurgeQueue = purgeQueue(forRuleID: previousID) || didPurgeQueue
+                if previousID != rule.id {
+                    didPurgeQueue = purgeQueue(forRuleID: rule.id) || didPurgeQueue
+                }
+            }
         } else {
             autoRules.append(rule)
         }
@@ -41,7 +49,7 @@ extension DownloadManager {
             status: "RuleSaved",
             detail: "kind=\(rule.sourceKind.rawValue) retentionDays=\(rule.retentionDays ?? -1)"
         )
-        persistState()
+        persistState(records: didPurgeQueue, rules: true, progressQueue: false)
         scheduleBackgroundAutoSync()
 
         if syncImmediately, rule.isEnabled, !isEffectivelyOffline {
@@ -56,25 +64,35 @@ extension DownloadManager {
         guard let idx = autoRules.firstIndex(where: { $0.id == id }) else { return }
 
         let removed = autoRules.remove(at: idx)
+        var mutatedRecords = false
 
         if deleteDownloadedItems {
             let matchingIDs = recordsByID.values
                 .filter { $0.isMedia && $0.origin.ruleID == id && !$0.isPinned }
                 .map(\.id)
             for itemID in matchingIDs {
-                delete(itemID: itemID, excludeFromAutoRules: false)
+                deleteSingleMediaRecord(itemID: itemID, excludeFromAutoRules: false, asyncFileRemoval: true)
             }
+            if !matchingIDs.isEmpty {
+                mutatedRecords = true
+                cleanupOrphanedContainers(asyncFileRemoval: true)
+                refreshDiskUsage(scanFilesystem: true)
+                scheduleNextDownloads()
+            }
+        } else {
+            mutatedRecords = purgeQueue(forRuleID: id)
         }
 
         logEvent(itemID: removed.sourceID, itemName: removed.sourceName, status: "RuleRemoved")
-        persistState()
+        persistState(records: mutatedRecords, rules: true, progressQueue: false)
     }
 
     func toggleRule(id: UUID, enabled: Bool) {
         guard let idx = autoRules.firstIndex(where: { $0.id == id }) else { return }
 
         autoRules[idx].isEnabled = enabled
-        persistState()
+        let didPurgeQueue = !enabled ? purgeQueue(forRuleID: id) : false
+        persistState(records: didPurgeQueue, rules: true, progressQueue: false)
 
         if enabled, !isEffectivelyOffline {
             Task { @MainActor in
@@ -155,11 +173,13 @@ extension DownloadManager {
             let sourceContainer = BaseItemDto(id: rule.sourceID, name: rule.sourceName)
             let remoteItems = try await resolvePlayableChildren(of: sourceContainer, userSession: userSession)
 
-            // Cache container metadata if available.
-            await fetchAndCacheContainer(id: rule.sourceID, userSession: userSession)
+            // Re-check in case the user unchecked or removed the rule while the remote query was in flight.
+            guard let latestRule = autoRules.first(where: { $0.id == id }), latestRule.isEnabled else {
+                return
+            }
 
             let plan = AutoDownloadPlanner.plan(
-                rule: rule,
+                rule: latestRule,
                 remoteItems: remoteItems,
                 existingRecords: recordsByID
             )
@@ -168,15 +188,13 @@ extension DownloadManager {
             options.quality = rule.quality
             options.mediaSourceID = nil
 
-            var cachedParents = Set<String>()
+            var containerIDsToCache: Set<String> = [rule.sourceID]
             for item in plan.itemsToQueue {
-                if let seriesID = item.seriesID, !cachedParents.contains(seriesID) {
-                    cachedParents.insert(seriesID)
-                    await fetchAndCacheContainer(id: seriesID, userSession: userSession)
+                if let seriesID = item.seriesID, recordsByID[seriesID] == nil {
+                    containerIDsToCache.insert(seriesID)
                 }
-                if let seasonID = item.seasonID, !cachedParents.contains(seasonID) {
-                    cachedParents.insert(seasonID)
-                    await fetchAndCacheContainer(id: seasonID, userSession: userSession)
+                if let seasonID = item.seasonID, recordsByID[seasonID] == nil {
+                    containerIDsToCache.insert(seasonID)
                 }
 
                 var parentIDs = inferredParentIDs(for: item)
@@ -193,6 +211,8 @@ extension DownloadManager {
                     userSession: userSession
                 )
             }
+
+            cacheContainersInBackground(ids: Array(containerIDsToCache), userSession: userSession)
 
             if let updatedIdx = autoRules.firstIndex(where: { $0.id == id }) {
                 autoRules[updatedIdx].lastSyncedAt = Date()

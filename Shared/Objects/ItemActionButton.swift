@@ -79,7 +79,7 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
             "trash"
         #if os(iOS)
         case .download:
-            "arrow.down.circle"
+            "arrow.down.to.line"
         case .editMetadata:
             "pencil"
         #endif
@@ -105,6 +105,10 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
             .pink
         case .record:
             .red
+        #if os(iOS)
+        case .download:
+            .green
+        #endif
         default:
             nil
         }

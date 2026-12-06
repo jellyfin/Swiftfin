@@ -11,37 +11,6 @@ import FactoryKit
 import JellyfinAPI
 import SwiftUI
 
-enum DownloadsFilterPill: String, CaseIterable, Displayable, Identifiable {
-
-    case all
-    case movies
-    case shows
-    case lists
-    case autoSync
-    case queue
-
-    var id: String {
-        rawValue
-    }
-
-    var displayTitle: String {
-        switch self {
-        case .all:
-            L10n.all
-        case .movies:
-            L10n.movies
-        case .shows:
-            L10n.shows
-        case .lists:
-            L10n.collectionsAndLists
-        case .autoSync:
-            L10n.autoSync
-        case .queue:
-            L10n.queue
-        }
-    }
-}
-
 struct DownloadsHubView: View {
 
     @AppTheme
@@ -62,45 +31,49 @@ struct DownloadsHubView: View {
     private var downloadManager = Container.shared.downloadManager()
 
     @State
-    private var selectedFilter: DownloadsFilterPill = .all
-    @State
     private var sortOption: DownloadSortOption = .dateAdded
     @State
     private var searchQuery: String = ""
     @State
-    private var isPresentingNewRuleSheet = false
+    private var isPresentingPurgeQueueConfirmation = false
 
-    private var visiblePills: [DownloadsFilterPill] {
-        var pills: [DownloadsFilterPill] = [.all, .movies, .shows, .lists, .autoSync]
-        if !downloadManager.activeOrQueuedRecords.isEmpty {
-            pills.append(.queue)
-        }
-        return pills
+    private var trimmedQuery: String {
+        searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var filteredLibraryRecords: [DownloadRecord] {
-        var records = downloadManager.topLevelCompletedRecords()
-
-        switch selectedFilter {
-        case .all:
-            break
-        case .movies:
-            records = records.filter { $0.item.type == .movie || $0.item.type == .video || $0.item.type == .musicVideo }
-        case .shows:
-            records = records.filter { $0.item.type == .series || $0.item.type == .season || $0.item.type == .episode }
-        case .lists:
-            records = records.filter { $0.item.type == .boxSet || $0.item.type == .playlist }
-        case .autoSync, .queue:
-            break
+    private func matchesSearch(_ record: DownloadRecord, loweredQuery: String) -> Bool {
+        if record.item.displayTitle.lowercased().contains(loweredQuery) {
+            return true
         }
+        if record.item.seriesName?.lowercased().contains(loweredQuery) == true {
+            return true
+        }
+        if record.item.seasonEpisodeLabel?.lowercased().contains(loweredQuery) == true {
+            return true
+        }
+        if let filePath = record.relativeMediaFilePath,
+           (filePath as NSString).lastPathComponent.lowercased().contains(loweredQuery) {
+            return true
+        }
+        return false
+    }
 
-        let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedQuery.isEmpty {
-            let lowered = trimmedQuery.lowercased()
-            records = records.filter {
-                $0.item.displayTitle.lowercased().contains(lowered) ||
-                    ($0.item.seriesName?.lowercased().contains(lowered) == true)
-            }
+    private var filteredQueueRecords: [DownloadRecord] {
+        let queue = downloadManager.activeOrQueuedRecords
+        let query = trimmedQuery
+        guard !query.isEmpty else { return queue }
+
+        let lowered = query.lowercased()
+        return queue.filter { matchesSearch($0, loweredQuery: lowered) }
+    }
+
+    private var filteredDownloadedRecords: [DownloadRecord] {
+        var records = downloadManager.completedMediaRecords
+
+        let query = trimmedQuery
+        if !query.isEmpty {
+            let lowered = query.lowercased()
+            records = records.filter { matchesSearch($0, loweredQuery: lowered) }
         }
 
         return records.sorted { lhs, rhs in
@@ -110,7 +83,7 @@ struct DownloadsHubView: View {
             case .name:
                 return lhs.item.displayTitle.localizedCaseInsensitiveCompare(rhs.item.displayTitle) == .orderedAscending
             case .size:
-                return displaySize(for: lhs) > displaySize(for: rhs)
+                return lhs.displaySizeBytes > rhs.displaySizeBytes
             case .expiringSoon:
                 let lhsDays = daysUntilExpiration(for: lhs) ?? Int.max
                 let rhsDays = daysUntilExpiration(for: rhs) ?? Int.max
@@ -121,27 +94,32 @@ struct DownloadsHubView: View {
 
     @ContentBuilder
     var body: some View {
+        let queueRecords = filteredQueueRecords
+        let downloadedRecords = filteredDownloadedRecords
+        let isSearching = !trimmedQuery.isEmpty
+        let hasAnyContent = downloadManager.hasAnyDownloads || downloadManager.hasQueuedOrActiveTransfers
+
         List {
             statusBannersSection
 
-            filterPillsSection
+            if !queueRecords.isEmpty {
+                activeQueueSection(queueRecords)
+            }
 
-            if selectedFilter == .autoSync {
-                autoRulesInlineSection
-            } else if selectedFilter == .queue {
-                activeQueueSection
-            } else {
-                if !downloadManager.activeOrQueuedRecords.isEmpty, selectedFilter == .all {
-                    activeQueueSection
+            if isSearching, queueRecords.isEmpty, downloadedRecords.isEmpty, hasAnyContent {
+                Section {
+                    ContentUnavailableView.search(text: trimmedQuery)
+                        .listRowBackground(Color.clear)
                 }
-
-                downloadedLibrarySection
+            } else {
+                downloadedFilesSection(downloadedRecords, queueIsEmpty: queueRecords.isEmpty)
             }
 
             storageFooterSection
         }
         .listStyle(.insetGrouped)
         .navigationTitle(L10n.downloads)
+        .toolbarTitleDisplayMode(router.isRootOfPath ? .inlineLarge : .inline)
         .searchable(text: $searchQuery, prompt: L10n.search)
         .refreshable {
             downloadManager.runRetentionPurge()
@@ -166,6 +144,16 @@ struct DownloadsHubView: View {
                         ForEach(DownloadSortOption.allCases) { option in
                             Text(option.displayTitle)
                                 .tag(option)
+                        }
+                    }
+
+                    if downloadManager.hasQueuedOrActiveTransfers {
+                        Divider()
+
+                        Button(role: .destructive) {
+                            isPresentingPurgeQueueConfirmation = true
+                        } label: {
+                            Label(L10n.purgeQueue, systemImage: "trash")
                         }
                     }
 
@@ -194,11 +182,20 @@ struct DownloadsHubView: View {
                 .accessibilityLabel(L10n.settings)
             }
         }
-        .sheet(isPresented: $isPresentingNewRuleSheet) {
-            AutoDownloadRuleEditorSheet()
+        .confirmationDialog(
+            L10n.purgeQueue,
+            isPresented: $isPresentingPurgeQueueConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.purgeQueue, role: .destructive) {
+                downloadManager.purgeQueue()
+            }
+            Button(L10n.cancel, role: .cancel) {}
+        } message: {
+            Text(L10n.purgeQueueConfirmation)
         }
         .onAppear {
-            downloadManager.refreshDiskUsage()
+            downloadManager.refreshDiskUsage(scanFilesystem: true)
         }
     }
 
@@ -260,80 +257,47 @@ struct DownloadsHubView: View {
         }
     }
 
-    // MARK: - Spotify-Style Filter Pills
-
-    @ContentBuilder
-    private var filterPillsSection: some View {
-        Section {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(visiblePills) { pill in
-                        let isSelected = selectedFilter == pill
-                        Button {
-                            selectedFilter = pill
-                        } label: {
-                            HStack(spacing: 5) {
-                                Text(pill.displayTitle)
-                                    .font(.subheadline.weight(.semibold))
-
-                                if pill == .autoSync, !downloadManager.autoRules.isEmpty {
-                                    Text(downloadManager.autoRules.count, format: .number)
-                                        .font(.caption2.weight(.bold))
-                                } else if pill == .queue, !downloadManager.activeOrQueuedRecords.isEmpty {
-                                    Text(downloadManager.activeOrQueuedRecords.count, format: .number)
-                                        .font(.caption2.weight(.bold))
-                                }
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(
-                                isSelected ? theme.accentColor : Color.secondary.opacity(0.16),
-                                in: Capsule()
-                            )
-                            .foregroundStyle(isSelected ? theme.accentColor.overlayColor : .primary)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-            .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            .listRowBackground(Color.clear)
-        }
-    }
-
     // MARK: - Active Queue Section
 
     @ContentBuilder
-    private var activeQueueSection: some View {
-        let queueRecords = downloadManager.activeOrQueuedRecords
-        if !queueRecords.isEmpty {
-            Section {
-                ForEach(queueRecords) { record in
-                    transferRow(record)
-                }
-            } header: {
-                HStack {
-                    Text(L10n.queue)
-                    Spacer()
-                    if queueRecords.contains(where: { $0.state.isActiveTransfer || $0.state == .queued }) {
-                        Button(L10n.pauseAll) {
-                            downloadManager.pauseAll()
-                        }
-                        .font(.caption.weight(.semibold))
-                    } else if queueRecords.contains(where: { $0.state.isPaused || $0.state.isWaiting }) {
-                        Button(L10n.resumeAll) {
-                            downloadManager.resumeAll()
-                        }
-                        .font(.caption.weight(.semibold))
+    private func activeQueueSection(_ queueRecords: [DownloadRecord]) -> some View {
+        Section {
+            ForEach(queueRecords) { record in
+                transferRow(record)
+            }
+        } header: {
+            HStack(spacing: 12) {
+                Text(L10n.queue)
+                Spacer()
+                if queueRecords.contains(where: { $0.state.isActiveTransfer || $0.state == .queued }) {
+                    Button(L10n.pauseAll) {
+                        downloadManager.pauseAll()
                     }
+                    .font(.caption.weight(.semibold))
+                } else if queueRecords.contains(where: { $0.state.isPaused || $0.state.isWaiting }) {
+                    Button(L10n.resumeAll) {
+                        downloadManager.resumeAll()
+                    }
+                    .font(.caption.weight(.semibold))
                 }
+
+                Button(L10n.purgeQueue, role: .destructive) {
+                    isPresentingPurgeQueueConfirmation = true
+                }
+                .font(.caption.weight(.semibold))
             }
         }
     }
 
     @ContentBuilder
     private func transferRow(_ record: DownloadRecord) -> some View {
+        let isDownloading: Bool = if case .downloading = record.state {
+            true
+        } else {
+            false
+        }
+        let liveProgress = isDownloading ? downloadManager.progressModel(for: record.id) : nil
+
         HStack(spacing: 12) {
             itemThumbnail(for: record.item)
 
@@ -349,7 +313,7 @@ struct DownloadsHubView: View {
                         .lineLimit(1)
                 }
 
-                transferProgressCaption(for: record)
+                transferProgressCaption(for: record, liveProgress: liveProgress)
             }
 
             Spacer()
@@ -357,7 +321,12 @@ struct DownloadsHubView: View {
             Button {
                 handleTransferTap(record)
             } label: {
-                DownloadStatusRing(state: record.state, isPinned: record.isPinned, size: 28)
+                DownloadStatusRing(
+                    state: record.state,
+                    liveProgress: liveProgress,
+                    isPinned: record.isPinned,
+                    size: 28
+                )
             }
             .buttonStyle(.plain)
         }
@@ -380,25 +349,14 @@ struct DownloadsHubView: View {
     }
 
     @ContentBuilder
-    private func transferProgressCaption(for record: DownloadRecord) -> some View {
+    private func transferProgressCaption(
+        for record: DownloadRecord,
+        liveProgress: DownloadTransferProgress?
+    ) -> some View {
         switch record.state {
-        case let .downloading(progress, bytesWritten, totalBytes):
-            VStack(alignment: .leading, spacing: 3) {
-                ProgressView(value: progress)
-                    .tint(theme.accentColor)
-                HStack {
-                    let written = ByteCountFormatter.string(fromByteCount: bytesWritten, countStyle: .file)
-                    let sizeText: String = if totalBytes > 0 {
-                        [written, ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)].joined(separator: " / ")
-                    } else {
-                        written
-                    }
-                    Text(sizeText)
-                    Spacer()
-                    Text(progress, format: .percent.precision(.fractionLength(0)))
-                }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+        case .downloading:
+            if let liveProgress {
+                LiveTransferProgressCaption(progressModel: liveProgress, accentColor: theme.accentColor)
             }
 
         case let .failed(error, _, _):
@@ -427,20 +385,19 @@ struct DownloadsHubView: View {
         }
     }
 
-    // MARK: - Downloaded Library Section
+    // MARK: - Downloaded Files Section
 
     @ContentBuilder
-    private var downloadedLibrarySection: some View {
-        let records = filteredLibraryRecords
-        if records.isEmpty, downloadManager.activeOrQueuedRecords.isEmpty {
+    private func downloadedFilesSection(_ records: [DownloadRecord], queueIsEmpty: Bool) -> some View {
+        if records.isEmpty, queueIsEmpty {
             Section {
                 ContentUnavailableView {
                     Label(L10n.noDownloads, systemImage: "arrow.down.circle")
                 } description: {
                     Text(L10n.noDownloadsDescription)
                 } actions: {
-                    Button(L10n.autoDownloadRules) {
-                        isPresentingNewRuleSheet = true
+                    Button(L10n.downloadSettings) {
+                        router.route(to: .downloadSettings)
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -487,10 +444,8 @@ struct DownloadsHubView: View {
                     }
 
                     HStack(spacing: 8) {
-                        Text(ByteCountFormatter.string(fromByteCount: displaySize(for: record), countStyle: .file))
-                        if record.isMedia {
-                            Text(record.options.quality.displayTitle)
-                        }
+                        Text(ByteCountFormatter.string(fromByteCount: record.displaySizeBytes, countStyle: .file))
+                        Text(record.options.quality.displayTitle)
                         if let days = daysUntilExpiration(for: record), days <= 14 {
                             Text(days == 0 ? L10n.expiresToday : L10n.expiresInDays(days))
                                 .foregroundStyle(.orange)
@@ -502,46 +457,38 @@ struct DownloadsHubView: View {
 
                 Spacer()
 
-                if record.isMedia {
-                    Button {
-                        if let userSession = Container.shared.currentUserSession(),
-                           let intent = record.item.getPlaybackIntent(userSession: userSession) {
-                            playMedia(intent: intent)
-                        }
-                    } label: {
-                        Image(systemName: "play.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(theme.accentColor)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.playDownloaded)
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            if record.isMedia {
                 Button {
                     if let userSession = Container.shared.currentUserSession(),
                        let intent = record.item.getPlaybackIntent(userSession: userSession) {
                         playMedia(intent: intent)
                     }
                 } label: {
-                    Label(L10n.playDownloaded, systemImage: "play.fill")
+                    Image(systemName: "play.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(theme.accentColor)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.playDownloaded)
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button {
+                if let userSession = Container.shared.currentUserSession(),
+                   let intent = record.item.getPlaybackIntent(userSession: userSession) {
+                    playMedia(intent: intent)
+                }
+            } label: {
+                Label(L10n.playDownloaded, systemImage: "play.fill")
+            }
 
-                Button {
-                    downloadManager.setPinned(!record.isPinned, for: record.id)
-                } label: {
-                    Label(
-                        record.isPinned ? L10n.unpinDownload : L10n.pinDownload,
-                        systemImage: record.isPinned ? "pin.slash" : "pin"
-                    )
-                }
+            Button {
+                downloadManager.setPinned(!record.isPinned, for: record.id)
+            } label: {
+                Label(
+                    record.isPinned ? L10n.unpinDownload : L10n.pinDownload,
+                    systemImage: record.isPinned ? "pin.slash" : "pin"
+                )
             }
 
             Button(role: .destructive) {
@@ -555,73 +502,6 @@ struct DownloadsHubView: View {
                 downloadManager.delete(itemID: record.id, excludeFromAutoRules: true)
             } label: {
                 Label(L10n.delete, systemImage: "trash")
-            }
-        }
-    }
-
-    // MARK: - Inline Auto-Sync Tab Section
-
-    @ContentBuilder
-    private var autoRulesInlineSection: some View {
-        Section {
-            if downloadManager.autoRules.isEmpty {
-                ContentUnavailableView {
-                    Label(L10n.noAutoDownloadRules, systemImage: "arrow.triangle.2.circlepath.circle")
-                } description: {
-                    Text(L10n.noAutoDownloadRulesDescription)
-                } actions: {
-                    Button(L10n.add) {
-                        isPresentingNewRuleSheet = true
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
-                .listRowBackground(Color.clear)
-            } else {
-                ForEach(downloadManager.autoRules) { rule in
-                    HStack(spacing: 12) {
-                        Image(systemName: rule.sourceKind.systemImage)
-                            .foregroundStyle(theme.accentColor)
-                            .frame(width: 24)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(rule.sourceName)
-                                .font(.headline)
-                                .lineLimit(1)
-
-                            let retention = DownloadRetentionPreset(rawValue: rule.retentionDays ?? 0) ?? defaultRetentionPreset
-                            let ruleSubtitle = [rule.sourceKind.displayTitle, retention.displayTitle].joined(separator: " • ")
-                            Text(ruleSubtitle)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-
-                        Spacer()
-
-                        Toggle(
-                            L10n.enabled,
-                            isOn: Binding(
-                                get: { rule.isEnabled },
-                                set: { downloadManager.toggleRule(id: rule.id, enabled: $0) }
-                            )
-                        )
-                        .labelsHidden()
-                    }
-                }
-
-                Button {
-                    router.route(to: .autoDownloadRules)
-                } label: {
-                    Label(L10n.manageAutoDownloads, systemImage: "slider.horizontal.3")
-                }
-            }
-        } header: {
-            HStack {
-                Text(L10n.autoDownloadRules)
-                Spacer()
-                Button(L10n.add) {
-                    isPresentingNewRuleSheet = true
-                }
-                .font(.caption.weight(.semibold))
             }
         }
     }
@@ -681,10 +561,6 @@ struct DownloadsHubView: View {
     }
 
     private func itemSubtitle(for record: DownloadRecord) -> String? {
-        if record.item.type == .series {
-            let count = downloadManager.completedEpisodeCount(forContainerID: record.id)
-            return "\(count) \(L10n.episodes)"
-        }
         if record.item.type == .episode {
             let parts = [record.item.seriesName, record.item.seasonEpisodeLabel].compactMap(\.self)
             return parts.isEmpty ? nil : parts.joined(separator: " • ")
@@ -693,13 +569,6 @@ struct DownloadsHubView: View {
             return String(year)
         }
         return nil
-    }
-
-    private func displaySize(for record: DownloadRecord) -> Int64 {
-        if record.isMedia {
-            return record.displaySizeBytes
-        }
-        return downloadManager.totalBytes(forContainerID: record.id)
     }
 
     private func daysUntilExpiration(for record: DownloadRecord) -> Int? {
@@ -713,5 +582,33 @@ struct DownloadsHubView: View {
             globalDefaultDays: defaultRetentionPreset.days,
             applyToManualDownloads: applyAgeExpiryToManualDownloads
         )
+    }
+}
+
+private struct LiveTransferProgressCaption: View {
+
+    let progressModel: DownloadTransferProgress
+    let accentColor: Color
+
+    @ContentBuilder
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            ProgressView(value: progressModel.progress)
+                .tint(accentColor)
+            HStack {
+                let written = ByteCountFormatter.string(fromByteCount: progressModel.bytesWritten, countStyle: .file)
+                let sizeText: String = if progressModel.totalBytes > 0 {
+                    [written, ByteCountFormatter.string(fromByteCount: progressModel.totalBytes, countStyle: .file)]
+                        .joined(separator: " / ")
+                } else {
+                    written
+                }
+                Text(sizeText)
+                Spacer()
+                Text(progressModel.progress, format: .percent.precision(.fractionLength(0)))
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        }
     }
 }

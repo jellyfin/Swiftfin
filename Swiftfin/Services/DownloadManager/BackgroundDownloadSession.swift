@@ -46,6 +46,7 @@ final class BackgroundDownloadSession: NSObject, DownloadSessionTransport, @unch
     private var activeTasks: [String: URLSessionDownloadTask] = [:]
     private var stagingURLs: [String: URL] = [:]
     private var lastProgressTimestamps: [String: TimeInterval] = [:]
+    private var lastProgressBytes: [String: Int64] = [:]
     private var backgroundCompletionHandlers: [String: () -> Void] = [:]
 
     private let customSession: URLSession?
@@ -106,10 +107,15 @@ final class BackgroundDownloadSession: NSObject, DownloadSessionTransport, @unch
 
         task.taskDescription = itemID
 
-        lock.lock()
-        activeTasks[itemID] = task
-        stagingURLs[itemID] = stagingURL
-        lock.unlock()
+        let previousTask: URLSessionDownloadTask? = lock.withLock {
+            let old = activeTasks[itemID]
+            activeTasks[itemID] = task
+            stagingURLs[itemID] = stagingURL
+            lastProgressTimestamps.removeValue(forKey: itemID)
+            lastProgressBytes.removeValue(forKey: itemID)
+            return old
+        }
+        previousTask?.cancel()
 
         task.resume()
     }
@@ -118,6 +124,7 @@ final class BackgroundDownloadSession: NSObject, DownloadSessionTransport, @unch
         let task: URLSessionDownloadTask? = lock.withLock {
             let existing = activeTasks.removeValue(forKey: itemID)
             lastProgressTimestamps.removeValue(forKey: itemID)
+            lastProgressBytes.removeValue(forKey: itemID)
             return existing
         }
 
@@ -134,6 +141,7 @@ final class BackgroundDownloadSession: NSObject, DownloadSessionTransport, @unch
         let task: URLSessionDownloadTask? = lock.withLock {
             stagingURLs.removeValue(forKey: itemID)
             lastProgressTimestamps.removeValue(forKey: itemID)
+            lastProgressBytes.removeValue(forKey: itemID)
             return activeTasks.removeValue(forKey: itemID)
         }
 
@@ -189,10 +197,16 @@ extension BackgroundDownloadSession: URLSessionDownloadDelegate {
         guard let itemID = downloadTask.taskDescription, !itemID.isEmpty else { return }
 
         let now = Date().timeIntervalSinceReferenceDate
+        let isComplete = totalBytesExpectedToWrite > 0 && totalBytesWritten >= totalBytesExpectedToWrite
         let shouldEmit: Bool = lock.withLock {
+            let lastBytes = lastProgressBytes[itemID] ?? -1
+            if totalBytesWritten == lastBytes, !isComplete {
+                return false
+            }
             let last = lastProgressTimestamps[itemID] ?? 0
-            if now - last >= 0.15 || totalBytesWritten == totalBytesExpectedToWrite {
+            if now - last >= 0.25 || isComplete {
                 lastProgressTimestamps[itemID] = now
+                lastProgressBytes[itemID] = totalBytesWritten
                 return true
             }
             return false
@@ -259,6 +273,7 @@ extension BackgroundDownloadSession: URLSessionDownloadDelegate {
         lock.withLock {
             activeTasks.removeValue(forKey: itemID)
             lastProgressTimestamps.removeValue(forKey: itemID)
+            lastProgressBytes.removeValue(forKey: itemID)
         }
 
         guard let error else { return }

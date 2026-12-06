@@ -121,7 +121,7 @@ flowchart TD
    - Sync runs on session start/foreground (when Wi-Fi policy allows), manually via "Sync Now", and via `BGAppRefreshTask` (`org.jellyfin.swiftfin.downloads.autosync`).
 
 6. **Retention & Auto-Purge Engine (`DownloadRetentionEngine.swift`)**:
-   - Default age-based auto-purge: **90 days** (configurable: Never, 7, 14, 30, 60, 90, 180 days globally and per auto-download rule).
+   - Default age-based auto-purge: **90 days** (configurable: Never, 7, 14, 30, 60, 90, 180 days, or 1 year globally and per download rule).
    - Optional delete-after-watched policy (`Never`, `Immediately`, `After 24 Hours`, `After 7 Days`).
    - Optional storage cap (`Unlimited`, `5 GB`, `10 GB`, `25 GB`, `50 GB`, `100 GB`) with deterministic LRU eviction prioritizing non-pinned auto-downloaded items first.
    - Manual **Pin / Keep Forever** flag protects specific movies/episodes from all automated purging.
@@ -133,9 +133,9 @@ flowchart TD
    - `MediaProgressReporter` records progress/stop updates locally for downloaded items and enqueues per-user `OfflineProgressMutation`s (playback position, played, favorite), automatically flushing to Jellyfin when connectivity returns.
 
 8. **Spotify-Inspired UI (`Swiftfin/Views/Downloads/`, `ItemActionButton.download`, `PosterIndicatorsOverlay`)**:
-   - **Downloads Tab** (`DownloadsHubView`): Offline Mode toggle, policy banners ("Waiting for Wi-Fi"), horizontal filter pills (`All`, `Movies`, `Shows`, `Collections & Lists`, `Auto-Sync`, `Queue`), active transfer controls (Pause All / Resume All / Retry / Cancel), local search & sort, downloaded library browser reusing `ItemView`, Auto-Download Rules manager + rule creator sheet, and segmented storage breakdown view (`DownloadStorageView`).
+   - **Downloads Tab** (`DownloadsHubView`): Inline header title aligned with trailing controls (Offline Mode toggle and menu with Sort, Purge Queue, Auto-Download Rules, Manage Storage, and Download Settings), policy banners ("Waiting for Wi-Fi"), active transfer queue with Pause All / Resume All / Purge Queue / Retry / Cancel and isolated per-item live progress indicators, searchable flat list of all downloaded files reusing `ItemView`, and segmented storage breakdown footer (`DownloadStorageView`).
    - **ItemView & Library Integration**: Spotify-style circular download state/progress menu button (`DownloadActionButton`) with cellular guardrail prompt, container-level "Auto-Download" menu in `ItemLibrary` and `UserViewLibrary` context menus, and subtle downloaded checkmark badge on posters (`PosterIndicatorsOverlay`).
-   - **Download Settings (`DownloadSettingsView`)**: Quality, Wi-Fi-only & cellular controls, concurrency, companion assets, 90-day / watched / storage-cap retention settings, auto-sync rules, pending progress sync status, and storage repair/cleanup actions.
+   - **Download Settings (`DownloadSettingsView`)**: Quality, Wi-Fi-only & cellular controls, concurrency, companion assets, 90-day / watched / storage-cap retention settings, Auto-Sync / Subscription Rules (`AutoDownloadRulesView`) + manual Sync Now trigger, pending progress sync status, and storage repair/cleanup actions.
 
 ---
 

@@ -15,17 +15,23 @@ struct DownloadStatusRing: View {
     private var theme
 
     let state: DownloadTaskState?
+    let liveProgress: DownloadTransferProgress?
     let isPinned: Bool
     let size: CGFloat
+    let animateProgress: Bool
 
     init(
         state: DownloadTaskState?,
+        liveProgress: DownloadTransferProgress? = nil,
         isPinned: Bool = false,
-        size: CGFloat = 24
+        size: CGFloat = 24,
+        animateProgress: Bool = true
     ) {
         self.state = state
+        self.liveProgress = liveProgress
         self.isPinned = isPinned
         self.size = size
+        self.animateProgress = animateProgress
     }
 
     @ContentBuilder
@@ -52,20 +58,21 @@ struct DownloadStatusRing: View {
                     .font(.system(size: size * 0.42, weight: .semibold))
                     .foregroundStyle(.orange)
 
-            case let .downloading(progress, _, _):
+            case let .downloading(fallbackProgress, _, _):
+                let displayProgress = liveProgress?.progress ?? fallbackProgress
                 Circle()
                     .stroke(Color.secondary.opacity(0.25), lineWidth: 2.5)
                 Circle()
-                    .trim(from: 0, to: max(0.05, progress))
+                    .trim(from: 0, to: max(0.05, displayProgress))
                     .stroke(
                         theme.accentColor,
                         style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
-                    .animation(.easeInOut(duration: 0.2), value: progress)
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(theme.accentColor)
-                    .frame(width: size * 0.28, height: size * 0.28)
+                    .animation(animateProgress ? .linear(duration: 0.25) : nil, value: displayProgress)
+                Image(systemName: "pause.fill")
+                    .font(.system(size: size * 0.36, weight: .bold))
+                    .foregroundStyle(theme.accentColor)
 
             case let .paused(progress, _, _):
                 Circle()
@@ -77,9 +84,10 @@ struct DownloadStatusRing: View {
                         style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
-                Image(systemName: "pause.fill")
-                    .font(.system(size: size * 0.34, weight: .bold))
+                Image(systemName: "play.fill")
+                    .font(.system(size: size * 0.36, weight: .bold))
                     .foregroundStyle(.secondary)
+                    .offset(x: size * 0.03)
 
             case .processing:
                 ProgressView()

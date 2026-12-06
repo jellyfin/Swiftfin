@@ -124,4 +124,117 @@ struct AutoDownloadPlannerTests {
         #expect(plan.itemsToQueue.isEmpty)
         #expect(plan.matchedItemCount == 0)
     }
+
+    @Test
+    func `Duplicate items across overlapping mounts with different IDs are deduplicated and excluded together`() {
+        let ep1MountA = BaseItemDto(
+            canDownload: true,
+            id: "032899961f7348baea8cd165638605cf",
+            indexNumber: 1,
+            mediaSources: [
+                MediaSourceInfo(
+                    eTag: "dd6dc6fb57a51b9cd46c58740c278435",
+                    id: "032899961f7348baea8cd165638605cf",
+                    path: "/mount-a/Show/Season 2026/s2026e01 - Cave.mp4",
+                    runTimeTicks: 9_650_677_550,
+                    size: 1_621_955_498
+                ),
+            ],
+            mediaType: .video,
+            name: "Cave",
+            parentIndexNumber: 2026,
+            path: "/mount-a/Show/Season 2026/s2026e01 - Cave.mp4",
+            runTimeTicks: 9_650_677_550,
+            type: .episode,
+            userData: UserItemDataDto(isPlayed: false, key: "k1")
+        )
+        let ep1MountB = BaseItemDto(
+            canDownload: true,
+            id: "c96d5ac409db9490eaa2c52aed6960f0",
+            indexNumber: 1,
+            mediaSources: [
+                MediaSourceInfo(
+                    eTag: "dd6dc6fb57a51b9cd46c58740c278435",
+                    id: "c96d5ac409db9490eaa2c52aed6960f0",
+                    path: "/mount-b/Show/Season 2026/s2026e01 - Cave.mp4",
+                    runTimeTicks: 9_650_677_550,
+                    size: 1_621_955_498
+                ),
+            ],
+            mediaType: .video,
+            name: "Cave",
+            parentIndexNumber: 2026,
+            path: "/mount-b/Show/Season 2026/s2026e01 - Cave.mp4",
+            runTimeTicks: 9_650_677_550,
+            type: .episode,
+            userData: UserItemDataDto(isPlayed: false, key: "k2")
+        )
+        // Second pair has distinct ETags (e.g. different mtime copies) but identical filename + byte size + runtime.
+        let ep2MountA = BaseItemDto(
+            canDownload: true,
+            id: "aaaa1111",
+            indexNumber: 2,
+            mediaSources: [
+                MediaSourceInfo(
+                    eTag: "etag-copy-a",
+                    id: "aaaa1111",
+                    path: "/mount-a/Show/Season 2026/s2026e02 - Sinkhole.mp4",
+                    runTimeTicks: 5_000_000_000,
+                    size: 900_123_456
+                ),
+            ],
+            mediaType: .video,
+            name: "Sinkhole",
+            parentIndexNumber: 2026,
+            path: "/mount-a/Show/Season 2026/s2026e02 - Sinkhole.mp4",
+            runTimeTicks: 5_000_000_000,
+            type: .episode,
+            userData: UserItemDataDto(isPlayed: false, key: "k3")
+        )
+        let ep2MountB = BaseItemDto(
+            canDownload: true,
+            id: "bbbb2222",
+            indexNumber: 2,
+            mediaSources: [
+                MediaSourceInfo(
+                    eTag: "etag-copy-b",
+                    id: "bbbb2222",
+                    path: "/mount-b/Show/Season 2026/s2026e02 - Sinkhole.mp4",
+                    runTimeTicks: 5_000_000_000,
+                    size: 900_123_456
+                ),
+            ],
+            mediaType: .video,
+            name: "Sinkhole",
+            parentIndexNumber: 2026,
+            path: "/mount-b/Show/Season 2026/s2026e02 - Sinkhole.mp4",
+            runTimeTicks: 5_000_000_000,
+            type: .episode,
+            userData: UserItemDataDto(isPlayed: false, key: "k4")
+        )
+
+        var rule = AutoDownloadRule(
+            sourceID: "subs-lib",
+            sourceName: "Subscriptions",
+            sourceKind: .library,
+            scope: .latestUnwatched(2)
+        )
+        let plan = AutoDownloadPlanner.plan(
+            rule: rule,
+            remoteItems: [ep1MountB, ep1MountA, ep2MountB, ep2MountA],
+            existingRecords: [:]
+        )
+        #expect(plan.matchedItemCount == 2)
+        #expect(plan.itemsToQueue.compactMap(\.id) == ["032899961f7348baea8cd165638605cf", "aaaa1111"])
+
+        // Excluding one twin excludes the entire duplicate group on subsequent syncs.
+        rule.excludedItemIDs.insert("032899961f7348baea8cd165638605cf")
+        let afterExclude = AutoDownloadPlanner.plan(
+            rule: rule,
+            remoteItems: [ep1MountB, ep1MountA, ep2MountB, ep2MountA],
+            existingRecords: [:]
+        )
+        #expect(afterExclude.matchedItemCount == 1)
+        #expect(afterExclude.itemsToQueue.compactMap(\.id) == ["aaaa1111"])
+    }
 }
