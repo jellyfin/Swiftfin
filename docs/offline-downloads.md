@@ -143,18 +143,18 @@ flowchart TD
 
 Upstream CI (`.github/workflows/ci.yml`) targets **Xcode 27.1 (Swift 6.4 / iOS 27 SDK)**.
 
-- **On Xcode 27.1+**: Build and run the `Swiftfin` scheme directly in Xcode (`Cmd+R`) or run unit tests (`Cmd+U` / `xcodebuild test -scheme Swiftfin -only-testing:SwiftfinTests`).
-- **On Xcode 26.6 (iOS 26.5 SDK)**: Install the pinned tools in `mise.toml` (`swift@6.4.3`, `swiftformat@0.64.7`, `swiftlint@0.65.1`) with `mise install`, then build or test with the opt-in `-DXCODE26_SDK_COMPAT` shim (compiled out on Xcode 27+):
+- **On Xcode 27.1+**: Build and run the `Swiftfin` scheme directly in Xcode (`Cmd+R`) or run unit tests (`Cmd+U` / `xcodebuild test -scheme Swiftfin -only-testing:SwiftfinTests`). Install formatting and lint tools via `brew bundle --file Brewfile`.
+- **On Xcode 26.6 (iOS 26.5 SDK)**: Build or test with a Swift 6.4 toolchain (`SWIFT_EXEC`) and the opt-in `-DXCODE26_SDK_COMPAT` shim (compiled out on Xcode 27+):
 
 ```sh
-mise exec -- xcodebuild test \
+xcodebuild test \
   -project Swiftfin.xcodeproj \
   -scheme Swiftfin \
   -configuration Debug \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
   -only-testing:SwiftfinTests \
   -skipMacroValidation \
-  SWIFT_EXEC="$(mise where swift)/usr/bin/swiftc" \
+  SWIFT_EXEC="/path/to/swift-6.4/usr/bin/swiftc" \
   'OTHER_SWIFT_FLAGS=$(inherited) -DXCODE26_SDK_COMPAT -Xfrontend -enable-cross-import-overlays'
 ```
 

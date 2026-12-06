@@ -141,7 +141,9 @@ struct DownloadStorageView: View {
                         isPresentingDeleteAllConfirmation = true
                     } label: {
                         Label(L10n.deleteAllDownloads, systemImage: "trash")
+                            .foregroundStyle(.red)
                     }
+                    .listItemTint(.red)
                 }
             }
 
