@@ -6,14 +6,10 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import FactoryKit
 import Foundation
 import JellyfinAPI
 
 struct ContentViewGroupProvider: ContentGroupProvider {
-
-    @Injected(\.currentUserSession)
-    private var userSession: UserSession?
 
     let configuration: ContentViewConfiguration
 
@@ -25,32 +21,27 @@ struct ContentViewGroupProvider: ContentGroupProvider {
         configuration.displayTitle
     }
 
-    init(configuration: ContentViewConfiguration) {
-        self.configuration = configuration
-    }
-
-    func makeGroups(environment: Empty) async throws -> [any ContentGroup] {
+    func makeGroups(environment: Empty) -> [any ContentGroup] {
         for group in configuration.groups {
-            try await makeGroups(for: group)
+            makeGroups(for: group)
         }
     }
 
     @ContentGroupBuilder
     private func makeGroups(
         for group: ContentGroupConfiguration
-    ) async throws -> [any ContentGroup] {
+    ) -> [any ContentGroup] {
         switch group.source {
         case let .library(configuration):
-            var parent = configuration.library?.baseItem ?? BaseItemDto()
-            parent.name = group.displayTitle
-
             PosterGroup(
                 id: group.id,
                 library: ItemLibrary(
-                    parent: parent,
+                    parent: configuration.library?.baseItem ?? BaseItemDto(name: group.displayTitle),
                     filters: configuration.filters,
-                    useRememberedFilters: false
+                    useRememberedFilters: false,
+                    useRememberedGrouping: false
                 ),
+                displayTitle: group.displayTitle,
                 posterDisplayType: configuration.poster.displayType,
                 posterSize: configuration.poster.size
             )
@@ -93,38 +84,11 @@ struct ContentViewGroupProvider: ContentGroupProvider {
             )
 
         case let .genres(configuration):
-            if let userSession {
-                let itemTypes = configuration.itemTypes.isEmpty ?
-                    BaseItemKind.supportedCases :
-                    configuration.itemTypes
-                let genres = try await retrieveGenres(
-                    configuration: configuration,
-                    itemTypes: itemTypes,
-                    userSession: userSession
-                )
-
-                PillGroup(
-                    displayTitle: group.displayTitle,
-                    id: group.id,
-                    elements: genres
-                ) { router, genre in
-                    var parent = configuration.parent?.baseItem ?? BaseItemDto()
-                    parent.name = genre
-
-                    router.route(
-                        to: .library(
-                            library: ItemLibrary(
-                                parent: parent,
-                                filters: .init(
-                                    genres: [ItemGenre(stringLiteral: genre)],
-                                    itemTypes: itemTypes
-                                ),
-                                useRememberedFilters: false
-                            )
-                        )
-                    )
-                }
-            }
+            GenresContentGroup(
+                id: group.id,
+                displayTitle: group.displayTitle,
+                configuration: configuration
+            )
         }
     }
 
@@ -170,24 +134,5 @@ struct ContentViewGroupProvider: ContentGroupProvider {
                 posterSize: configuration.poster.size
             )
         }
-    }
-
-    private func retrieveGenres(
-        configuration: GenresGroupConfiguration,
-        itemTypes: [BaseItemKind],
-        userSession: UserSession
-    ) async throws -> [String] {
-        var parameters = Paths.GetGenresParameters()
-        parameters.includeItemTypes = itemTypes
-        parameters.parentID = configuration.parent?.id
-        parameters.searchTerm = configuration.searchTerm
-        parameters.userID = userSession.user.id
-
-        let request = Paths.getGenres(parameters: parameters)
-        let response = try await userSession.client.send(request)
-
-        return (response.value.items ?? [])
-            .compactMap(\.name)
-            .uniqued { $0 }
     }
 }

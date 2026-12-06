@@ -23,3 +23,8 @@ extension WithRefresh where Background == Empty {
         .init()
     }
 }
+
+extension WithRefresh where Self: WithBackgroundActions {
+
+    typealias Background = _BackgroundActions
+}

@@ -29,13 +29,15 @@ struct ItemLibrary: MediaLibrary, SearchablePagingLibrary, WithRandomElementLibr
     @SharedBaseItem
     var parent: BaseItemDto
     let useRememberedFilters: Bool
+    let useRememberedGrouping: Bool
 
     init(
         parent: BaseItemDto,
         filters: ItemFilterCollection? = nil,
         staticFilters: ItemFilterCollection = .default,
         grouping: BaseItemDto.Grouping? = nil,
-        useRememberedFilters: Bool = true
+        useRememberedFilters: Bool = true,
+        useRememberedGrouping: Bool = true
     ) {
         var filters = filters ?? .default
 
@@ -48,7 +50,8 @@ struct ItemLibrary: MediaLibrary, SearchablePagingLibrary, WithRandomElementLibr
 
         var resolvedGrouping = grouping
 
-        if resolvedGrouping == nil,
+        if useRememberedGrouping,
+           resolvedGrouping == nil,
            let groupings = parent.groupings,
            Defaults[.Customization.Library.rememberLayout] {
             let storedGrouping = StoredValues[
@@ -69,6 +72,7 @@ struct ItemLibrary: MediaLibrary, SearchablePagingLibrary, WithRandomElementLibr
         )
         self.parent = parent
         self.useRememberedFilters = useRememberedFilters
+        self.useRememberedGrouping = useRememberedGrouping
     }
 
     func makeMenuContent(environment: Binding<Environment>) -> AnyView {
@@ -359,7 +363,10 @@ private struct ItemLibraryBody<Content: View>: View {
                 }
             }
             .onChange(of: viewModel.environment.grouping) { _, grouping in
-                guard let grouping, Defaults[.Customization.Library.rememberLayout] else { return }
+                guard viewModel.library.useRememberedGrouping,
+                      let grouping,
+                      Defaults[.Customization.Library.rememberLayout]
+                else { return }
 
                 StoredValues[
                     .User.libraryGrouping(id: viewModel.library.parent.pagingLibraryID, default: grouping)

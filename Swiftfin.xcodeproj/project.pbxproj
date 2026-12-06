@@ -846,7 +846,7 @@
 				E164308A2E3AA9710028D4E8 /* XCRemoteSwiftPackageReference "Transmission" */,
 				E13CCE482E6C077D0070965F /* XCRemoteSwiftPackageReference "LNPopupUI" */,
 				E1BD95B02FBE8E44001CDA57 /* XCRemoteSwiftPackageReference "jellyfin-sdk-swift" */,
-				E1240A272FEA4F69004E6588 /* XCRemoteSwiftPackageReference "StatefulMacro" */,
+				E1240A272FEA4F69004E6588 /* XCLocalSwiftPackageReference "../StatefulMacros" */,
 				E12CDBBD2FFB592A00828742 /* XCRemoteSwiftPackageReference "CollectionVGrid" */,
 				E16C08F5305A385900895062 /* XCRemoteSwiftPackageReference "CollectionHStack" */,
 				E17E76BC30A0F39F00DE148E /* XCRemoteSwiftPackageReference "MediaAccessibilityKit" */,
@@ -1488,6 +1488,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		E1240A272FEA4F69004E6588 /* XCLocalSwiftPackageReference "../StatefulMacros" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../StatefulMacros;
+		};
 		E19009260000000000000005 /* XCLocalSwiftPackageReference "SwiftfinMacros" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = SwiftfinMacros;
@@ -1533,14 +1537,6 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 3.0.0;
-			};
-		};
-		E1240A272FEA4F69004E6588 /* XCRemoteSwiftPackageReference "StatefulMacro" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/LePips/StatefulMacro";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.2.1;
 			};
 		};
 		E12CDBBD2FFB592A00828742 /* XCRemoteSwiftPackageReference "CollectionVGrid" */ = {
@@ -1807,7 +1803,7 @@
 		};
 		E1240A282FEA4F69004E6588 /* StatefulMacros */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E1240A272FEA4F69004E6588 /* XCRemoteSwiftPackageReference "StatefulMacro" */;
+			package = E1240A272FEA4F69004E6588 /* XCLocalSwiftPackageReference "../StatefulMacros" */;
 			productName = StatefulMacros;
 		};
 		E12CDBBB2FFB532800828742 /* CollectionVGrid */ = {

@@ -24,8 +24,10 @@ struct SearchFilterRow: View {
             searchQuery = query ?? ""
             isPresented = true
         } content: {
-            Text(query?.nilIfBlank ?? L10n.none)
-                .lineLimit(1)
+            if let value = query?.nilIfBlank {
+                Text(value)
+                    .lineLimit(1)
+            }
         }
         .alert(L10n.search, isPresented: $isPresented) {
             TextField(L10n.search, text: $searchQuery)

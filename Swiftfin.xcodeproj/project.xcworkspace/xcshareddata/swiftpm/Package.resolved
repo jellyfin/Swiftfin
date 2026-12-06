@@ -1,5 +1,5 @@
 {
-  "originHash" : "3c9234adc45a9153cd6788f1e84f15c05006703ed34b49ef4822cd3bdf5ab3f3",
+  "originHash" : "a53368b63cb4cea014b2c245f7583c4faab6edf004dd3848a9997a84063a126a",
   "pins" : [
     {
       "identity" : "blurhashkit",
@@ -209,15 +209,6 @@
       }
     },
     {
-      "identity" : "statefulmacro",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/LePips/StatefulMacro",
-      "state" : {
-        "revision" : "08a70fe6cfb0d1c1f577ad55ad9ee3d2368d78d4",
-        "version" : "0.2.1"
-      }
-    },
-    {
       "identity" : "svgkit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/SVGKit/SVGKit",
@@ -281,6 +272,15 @@
       }
     },
     {
+      "identity" : "swift-custom-dump",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pointfreeco/swift-custom-dump",
+      "state" : {
+        "revision" : "a8cd6c976f335ed361dcecddb0dc39ebda51bc3e",
+        "version" : "1.6.1"
+      }
+    },
+    {
       "identity" : "swift-identified-collections",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-identified-collections",
@@ -296,6 +296,15 @@
       "state" : {
         "revision" : "a878e7f8f46cfc0e1125e565b5c08e7d5272dc9a",
         "version" : "1.14.0"
+      }
+    },
+    {
+      "identity" : "swift-macro-testing",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pointfreeco/swift-macro-testing",
+      "state" : {
+        "revision" : "2e494c632d510715c96a694ff25e2a8d4ac3f64b",
+        "version" : "0.6.5"
       }
     },
     {
@@ -332,6 +341,15 @@
       "state" : {
         "revision" : "de219a1cf34e958134e75a9ebb134cf09bf52fc6",
         "version" : "2.0.11"
+      }
+    },
+    {
+      "identity" : "swift-snapshot-testing",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pointfreeco/swift-snapshot-testing",
+      "state" : {
+        "revision" : "bf8d8c27f0f0c6d5e77bff0db76ab68f2050d15d",
+        "version" : "1.18.9"
       }
     },
     {

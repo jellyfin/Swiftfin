@@ -17,6 +17,11 @@ struct ContentViewEditorView: View {
     private var view: ContentViewConfiguration
 
     @State
+    private var isAddGroupPresented = false
+    @State
+    private var selectedGroupSource: ContentGroupSource?
+
+    @State
     private var isIconPickerPresented = false
 
     @Router
@@ -36,8 +41,11 @@ struct ContentViewEditorView: View {
         editMode.isEditing
     }
 
-    private func add(_ source: ContentGroupSource) {
-        let group = ContentGroupConfiguration(source: source)
+    private func addSelectedGroup() {
+        guard let selectedGroupSource else { return }
+
+        self.selectedGroupSource = nil
+        let group = ContentGroupConfiguration(source: selectedGroupSource)
         view.groups.append(group)
         routeToGroup(group)
     }
@@ -62,36 +70,6 @@ struct ContentViewEditorView: View {
                 .environment(\.router, .init(navigationCoordinator: nil, isRootOfPath: false))
             }
         )
-    }
-
-    @ContentBuilder
-    private var addGroupMenu: some View {
-        Menu(L10n.add, systemImage: "plus") {
-            Button(L10n.libraries, systemImage: "rectangle.stack.fill") {
-                add(.library(.init()))
-            }
-
-            Button(L10n.continue, systemImage: "play.circle") {
-                add(.resume(.init()))
-            }
-
-            Button(L10n.nextUp, systemImage: "text.badge.plus") {
-                add(.nextUp(.init()))
-            }
-
-            Menu(L10n.liveTV, systemImage: "play.tv") {
-                ForEach(LiveTVElement.allCases, id: \.self) { element in
-                    Button(element.displayTitle, systemImage: element.systemImage) {
-                        add(.liveTV(.init(element: element)))
-                    }
-                }
-            }
-
-            Button(L10n.genres, systemImage: "theatermasks.fill") {
-                add(.genres(.init()))
-            }
-        }
-        .labelStyle(.titleAndIcon)
     }
 
     private func save() {
@@ -154,8 +132,11 @@ struct ContentViewEditorView: View {
                 .onMove { view.groups.move(fromOffsets: $0, toOffset: $1) }
                 .onDelete { view.groups.remove(atOffsets: $0) }
 
-                addGroupMenu
-                    .disabled(isEditing)
+                Button(L10n.add, systemImage: "plus") {
+                    isAddGroupPresented = true
+                }
+                .labelStyle(.titleAndIcon)
+                .disabled(isEditing)
             } header: {
                 HStack {
                     Text(L10n.groups)
@@ -189,8 +170,54 @@ struct ContentViewEditorView: View {
                 saveButton
             }
         }
+        .sheet(isPresented: $isAddGroupPresented, onDismiss: addSelectedGroup) {
+            AddGroupSheet { source in
+                selectedGroupSource = source
+                isAddGroupPresented = false
+            }
+        }
         .sheet(isPresented: $isIconPickerPresented) {
             TabIconPicker(selection: $view.icon)
+        }
+    }
+}
+
+private struct AddGroupSheet: View {
+
+    @Environment(\.dismiss)
+    private var dismiss
+
+    let onSelect: (ContentGroupSource) -> Void
+
+    @ContentBuilder
+    private func row(_ source: ContentGroupSource) -> some View {
+        Button(source.displayTitle, systemImage: source.systemImage) {
+            onSelect(source)
+        }
+        .foregroundStyle(.primary)
+    }
+
+    @ContentBuilder
+    var body: some View {
+        NavigationStack {
+            Form(systemImage: "plus") {
+                Section {
+                    row(.library(.init()))
+                    row(.resume(.init()))
+                    row(.nextUp(.init()))
+                    row(.genres(.init()))
+                }
+
+                Section(L10n.liveTV) {
+                    ForEach(LiveTVElement.allCases, id: \.self) { element in
+                        row(.liveTV(.init(element: element)))
+                    }
+                }
+            }
+            .labelStyle(.listRow)
+            .navigationTitle(L10n.groups)
+            .toolbarTitleDisplayMode(.inline)
+            .navigationBarCloseButton { dismiss() }
         }
     }
 }
