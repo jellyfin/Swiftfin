@@ -71,11 +71,19 @@ final class UserSession {
 
     lazy var serverSocketManager = ServerSocketManager()
 
+    #if os(iOS)
     @MainActor
-    private lazy var services: [any UserSessionService] = [
-        serverConnectionManager,
-        serverSocketManager,
-    ]
+    lazy var downloadManager = DownloadManager()
+    #endif
+
+    @MainActor
+    private lazy var services: [any UserSessionService] = {
+        var services: [any UserSessionService] = [serverConnectionManager, serverSocketManager]
+        #if os(iOS)
+        services.append(downloadManager)
+        #endif
+        return services
+    }()
 
     init(
         server: ServerState,
