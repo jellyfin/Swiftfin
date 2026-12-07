@@ -26,6 +26,11 @@ struct ItemView: View {
     @Default(.Customization.itemViewType)
     private var itemViewType
 
+    #if os(iOS)
+    @Default(.Experimental.downloads)
+    private var isDownloadsEnabled
+    #endif
+
     @Environment(\.frameForParentView)
     private var frameForParentView
 
@@ -185,6 +190,13 @@ struct ItemView: View {
         #else
         .toolbarBackground(isEnhanced ? .hidden : .automatic, for: .navigationBar)
         .toolbar {
+            #if os(iOS)
+            if isDownloadsEnabled, let manager = provider.userSession?.downloadManager {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ItemActionButtons.Download(manager: manager, item: provider.item)
+                }
+            }
+            #endif
             if isEnhanced {
                 ToolbarItem(placement: .principal) {
                     Color.clear.frame(width: 0, height: 0)
