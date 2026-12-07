@@ -76,7 +76,7 @@ extension TabItem {
             title: displayTitle,
             systemImage: item.systemImage
         ) {
-            ItemView(provider: provider)
+            ItemRouteView(provider: provider)
         }
     }
 
