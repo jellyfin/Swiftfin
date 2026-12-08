@@ -65,26 +65,6 @@ final class MediaProgressReporter {
         info.sessionID = item.playSessionID
 
         enqueue(Paths.reportPlaybackStopped(info))
-        refreshAfterStop(itemID: item.baseItem.id)
-    }
-
-    /// Re-fetches the stopped item once its stop report has been sent, so that
-    /// views showing it pick up the new played state and resume position.
-    ///
-    /// The server doesn't reliably push a `UserDataChanged` message for every stop,
-    /// so this can't rely on the websocket alone.
-    private func refreshAfterStop(itemID: String?) {
-        guard let itemID else { return }
-
-        let userSession = userSession
-
-        reportQueue.enqueue { [logger] in
-            do {
-                _ = try await userSession.getFullItem(id: itemID)
-            } catch {
-                logger.warning("Unable to refresh item after playback: \(error.localizedDescription)")
-            }
-        }
     }
 
     private func report(isStart: Bool = false) {

@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import FactoryKit
 import JellyfinAPI
 import SwiftUI
 
@@ -16,6 +17,9 @@ import SwiftUI
 /// so backing out of the player lands on what was just watched.
 struct ItemRouteView: View {
 
+    @Injected(\.mediaPlayerManager)
+    private var mediaPlayerManager
+
     @State
     private var provider: ItemContentGroupProvider
     @State
@@ -25,9 +29,11 @@ struct ItemRouteView: View {
         self._provider = State(initialValue: provider)
     }
 
-    private func playbackDidStart(_ session: MediaSession) {
-        // Only follow playback that this page started for its own item
-        guard session.intent.item.id == provider.id else { return }
+    private func currentSessionDidChange() {
+        // Only follow playback of this page's own item
+        guard let session = mediaPlayerManager.currentSession,
+              session.intent.item.id == provider.id
+        else { return }
 
         playbackSession = session
     }
@@ -51,7 +57,9 @@ struct ItemRouteView: View {
     var body: some View {
         ItemView(provider: provider)
             .id(provider.id)
-            .environment(\.playbackDidStart, playbackDidStart)
+            .onChange(of: mediaPlayerManager.currentSession.map(ObjectIdentifier.init)) {
+                currentSessionDidChange()
+            }
             .onChange(of: playbackSession?.state) { _, newState in
                 if newState == .stopped {
                     playbackDidStop()
