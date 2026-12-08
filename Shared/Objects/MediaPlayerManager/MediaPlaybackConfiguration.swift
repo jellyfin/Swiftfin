@@ -41,8 +41,6 @@ struct MediaPlaybackConfiguration {
     var continuation: MediaPlaybackContinuation?
     var segmentHistory: VideoPlayerOverlayActionStore.SegmentHistory?
 
-    init() {}
-
     func mediaSource(in item: BaseItemDto) -> MediaSourceInfo? {
         if let mediaSourceID {
             return item.mediaSources?.first { $0.id == mediaSourceID }
