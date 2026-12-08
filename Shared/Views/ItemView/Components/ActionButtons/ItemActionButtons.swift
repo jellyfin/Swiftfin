@@ -190,7 +190,7 @@ struct ItemActionButtons: View {
                 ForEach(buttons) { button in
                     Self.view(for: button)
                         .labelStyle(ItemActionButtonLabelStyle(activeColor: button.activeColor))
-                        .focused(focusedButton, equals: button.id)
+                        .coordinatedFocus(button.id, selection: focusedButton)
                 }
 
                 if hasBarMenu {
@@ -207,9 +207,15 @@ struct ItemActionButtons: View {
                     .labelStyle(ItemActionButtonLabelStyle())
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(.primary, .secondary)
-                    .focused(focusedButton, equals: ItemView.Component.menu)
+                    .coordinatedFocus(ItemView.Component.menu, selection: focusedButton)
                 }
             }
+            .focusSection()
+            .defaultFocus(
+                focusedButton,
+                buttons.first?.id ?? ItemView.Component.menu,
+                priority: .userInitiated
+            )
             .frame(height: viewLayout.controlHeight)
             .environmentObject(provider)
             .buttonBorderShape(.capsule)
