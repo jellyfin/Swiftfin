@@ -65,9 +65,13 @@ extension ItemView {
                 priority: .userInitiated
             )
             .task {
-                guard focusCoordinator.isInitialFocusPending, let defaultFocusedButton else { return }
+                guard focusCoordinator.isInitialFocusPending else { return }
 
-                focusCoordinator.focus(defaultFocusedButton)
+                if let defaultFocusedButton {
+                    focusCoordinator.focus(defaultFocusedButton)
+                } else {
+                    focusCoordinator.resolveInitialFocus()
+                }
             }
             .multilineTextAlignment(.center)
         }
