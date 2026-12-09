@@ -172,10 +172,10 @@ extension StoredValues.Keys {
             )
         }
 
-        static var advancedMediaFeatures: Key<[AdvancedMediaFeature]> {
+        static var optionalPlayerFeatures: Key<[OptionalPlayerFeatures]> {
             CurrentUserKey(
-                field: "advancedMediaFeatures",
-                default: AdvancedMediaFeature.allCases
+                field: "optionalPlayerFeatures",
+                default: OptionalPlayerFeatures.allCases
             )
         }
 

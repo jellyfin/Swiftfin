@@ -27,8 +27,8 @@ struct PlaybackQualitySettingsView: View {
     @Default(.VideoPlayer.Playback.compatibilityMode)
     private var compatibilityMode
 
-    @StoredValue(.User.advancedMediaFeatures)
-    private var advancedMediaFeatures
+    @StoredValue(.User.optionalPlayerFeatures)
+    private var optionalPlayerFeatures
 
     @Router
     private var router
@@ -110,17 +110,17 @@ struct PlaybackQualitySettingsView: View {
             }
 
             Section {
-                ForEach(AdvancedMediaFeature.allCases, id: \.self) { feature in
+                ForEach(OptionalPlayerFeatures.allCases, id: \.self) { feature in
                     Toggle(
                         feature.displayTitle,
-                        isOn: $advancedMediaFeatures.contains(feature)
+                        isOn: $optionalPlayerFeatures.contains(feature)
                     )
                 }
             } header: {
                 Text(L10n.features)
             } footer: {
                 VStack(alignment: .leading) {
-                    Text(L10n.advancedMediaFeaturesDescription)
+                    Text(L10n.optionalPlayerFeaturesDescription)
 
                     if !UIDevice.PlaybackCapabilities.isDeviceHDRCapable {
                         Label(L10n.deviceHDRWarning, systemImage: "exclamationmark.circle.fill")

@@ -306,7 +306,7 @@ extension MediaPlayerType {
     private static func mpvHDRProfiles(configuration: MediaPlaybackConfiguration) -> [VideoRangeType] {
         VideoRangeType.sdr
 
-        if configuration.advancedMediaFeatures.contains(.hdr) {
+        if configuration.optionalPlayerFeatures.contains(.hdr) {
             VideoRangeType.hlg
             VideoRangeType.hdr10
             VideoRangeType.hdr10Plus
@@ -320,8 +320,8 @@ extension MediaPlayerType {
     private static func mpvHEVCHDRProfiles(configuration: MediaPlaybackConfiguration) -> [VideoRangeType] {
         mpvHDRProfiles(configuration: configuration)
 
-        if configuration.advancedMediaFeatures.contains(.hdr),
-           configuration.advancedMediaFeatures.contains(.dolbyVision),
+        if configuration.optionalPlayerFeatures.contains(.hdr),
+           configuration.optionalPlayerFeatures.contains(.dolbyVision),
            UIDevice.PlaybackCapabilities.supportsDolbyVisionDecoding {
             VideoRangeType.dovi
             VideoRangeType.doviWithHLG
