@@ -193,6 +193,13 @@ extension StoredValues.Keys {
             )
         }
 
+        static var losslessAudio: Key<Bool> {
+            CurrentUserKey(
+                field: "losslessAudio",
+                default: true
+            )
+        }
+
         static var forceSubtitleBurnIn: Key<Bool> {
             CurrentUserKey(
                 field: "forceSubtitleBurnIn",

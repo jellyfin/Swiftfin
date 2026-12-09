@@ -92,7 +92,10 @@ extension MediaPlayerType {
             AudioCodec.flac
             AudioCodec.mp3
             AudioCodec.opus
-            AudioCodec.truehd
+
+            if UIDevice.PlaybackCapabilities.isLosslessAudioEnabled {
+                AudioCodec.truehd
+            }
         } videoCodecs: {
             // - Note: Transcode Profiles prioritizes codecs by order
             // This is possible with non-AV1 supported devices but the FPS is terrible on some devices
@@ -321,7 +324,12 @@ extension MediaPlayerType {
         AudioCodec.amr_nb
         AudioCodec.amr_wb
         AudioCodec.dts
-        AudioCodec.dts_hd
+
+        if UIDevice.PlaybackCapabilities.isLosslessAudioEnabled {
+            AudioCodec.dts_hd
+            AudioCodec.truehd
+        }
+
         AudioCodec.eac3
         AudioCodec.flac
         AudioCodec.mp1
@@ -337,7 +345,6 @@ extension MediaPlayerType {
         AudioCodec.pcm_s24be
         AudioCodec.pcm_s24le
         AudioCodec.pcm_u8
-        AudioCodec.truehd
         AudioCodec.vorbis
         AudioCodec.wmalossless
         AudioCodec.wmapro

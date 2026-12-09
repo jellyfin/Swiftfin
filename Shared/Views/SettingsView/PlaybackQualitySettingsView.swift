@@ -31,6 +31,8 @@ struct PlaybackQualitySettingsView: View {
     private var forceDVTranscode
     @StoredValue(.User.forceHDRTranscode)
     private var forceHDRTranscode
+    @StoredValue(.User.losslessAudio)
+    private var losslessAudio
 
     @Router
     private var router
@@ -132,6 +134,17 @@ struct PlaybackQualitySettingsView: View {
                             .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
                     }
                 }
+            }
+
+            Section {
+                Toggle(
+                    L10n.losslessAudio,
+                    isOn: $losslessAudio
+                )
+            } header: {
+                Text(L10n.audio)
+            } footer: {
+                Text(L10n.losslessAudioDescription)
             }
         }
         .animation(.linear, value: appMaximumBitrate)

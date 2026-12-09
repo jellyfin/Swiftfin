@@ -29,6 +29,10 @@ extension UIDevice {
             !StoredValues[.User.forceHDRTranscode]
         }
 
+        static var isLosslessAudioEnabled: Bool {
+            StoredValues[.User.losslessAudio]
+        }
+
         static var gpuName: String {
             MTLCreateSystemDefaultDevice()?.name ?? L10n.unknown
         }

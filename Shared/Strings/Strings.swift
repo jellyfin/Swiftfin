@@ -1034,6 +1034,10 @@ internal enum L10n {
   internal static let logsDescription = L10n.tr("Localizable", "logsDescription", fallback: "Access the Jellyfin server logs for troubleshooting and monitoring purposes.")
   /// Long press
   internal static let longPress = L10n.tr("Localizable", "longPress", fallback: "Long press")
+  /// Lossless audio
+  internal static let losslessAudio = L10n.tr("Localizable", "losslessAudio", fallback: "Lossless audio")
+  /// Direct play TrueHD and DTS-HD audio with MPV. Disable to have the server transcode them on devices that cannot keep up.
+  internal static let losslessAudioDescription = L10n.tr("Localizable", "losslessAudioDescription", fallback: "Direct play TrueHD and DTS-HD audio with MPV. Disable to have the server transcode them on devices that cannot keep up.")
   /// Lyricist
   internal static let lyricist = L10n.tr("Localizable", "lyricist", fallback: "Lyricist")
   /// Lyrics
