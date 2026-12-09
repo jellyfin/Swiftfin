@@ -28,7 +28,7 @@ enum PlaybackFeature: String, CaseIterable, Displayable, Storable {
         }
     }
 
-    var audioCodecs: [AudioCodec] {
+    var directPlayAudioCodecs: [AudioCodec] {
         switch self {
         case .dolbyVision, .hdr:
             []
@@ -36,6 +36,17 @@ enum PlaybackFeature: String, CaseIterable, Displayable, Storable {
             [.truehd]
         case .dtsHD:
             [.dts_hd]
+        }
+    }
+
+    var transcodingAudioCodecs: [AudioCodec] {
+        switch self {
+        case .dolbyVision, .hdr:
+            []
+        case .trueHD:
+            [.truehd]
+        case .dtsHD:
+            [.dts, .dts_hd]
         }
     }
 
