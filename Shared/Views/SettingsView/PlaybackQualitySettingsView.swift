@@ -27,12 +27,8 @@ struct PlaybackQualitySettingsView: View {
     @Default(.VideoPlayer.Playback.compatibilityMode)
     private var compatibilityMode
 
-    @StoredValue(.User.forceDVTranscode)
-    private var forceDVTranscode
-    @StoredValue(.User.forceHDRTranscode)
-    private var forceHDRTranscode
-    @StoredValue(.User.losslessAudio)
-    private var losslessAudio
+    @StoredValue(.User.playbackFeatures)
+    private var playbackFeatures
 
     @Router
     private var router
@@ -114,37 +110,23 @@ struct PlaybackQualitySettingsView: View {
             }
 
             Section {
-                Toggle(
-                    L10n.forceDVTranscode,
-                    isOn: $forceDVTranscode
-                )
-
-                Toggle(
-                    L10n.forceHDRTranscode,
-                    isOn: $forceHDRTranscode
-                )
+                ForEach(PlaybackFeature.allCases, id: \.self) { feature in
+                    Toggle(
+                        feature.displayTitle,
+                        isOn: $playbackFeatures.contains(feature)
+                    )
+                }
             } header: {
-                Text(L10n.hdr)
+                Text(L10n.features)
             } footer: {
                 VStack(alignment: .leading) {
-                    Text(L10n.forceDVHDRTranscodeMessage)
+                    Text(L10n.playbackFeaturesDescription)
 
                     if !UIDevice.PlaybackCapabilities.isDeviceHDRCapable {
                         Label(L10n.deviceHDRWarning, systemImage: "exclamationmark.circle.fill")
                             .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
                     }
                 }
-            }
-
-            Section {
-                Toggle(
-                    L10n.losslessAudio,
-                    isOn: $losslessAudio
-                )
-            } header: {
-                Text(L10n.audio)
-            } footer: {
-                Text(L10n.losslessAudioDescription)
             }
         }
         .animation(.linear, value: appMaximumBitrate)

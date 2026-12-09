@@ -21,16 +21,12 @@ extension UIDevice {
 
         /// Indicates Swiftfin handle Dolby Vision content (`false`) or should it be tone mapped by the server (`true`).
         static var isDolbyVisionEnabled: Bool {
-            !StoredValues[.User.forceDVTranscode]
+            StoredValues[.User.playbackFeatures].contains(.dolbyVision)
         }
 
         /// Indicates Swiftfin handle HDR content (`false`) or should it be tone mapped by the server (`true`).
         static var isHDREnabled: Bool {
-            !StoredValues[.User.forceHDRTranscode]
-        }
-
-        static var isLosslessAudioEnabled: Bool {
-            StoredValues[.User.losslessAudio]
+            StoredValues[.User.playbackFeatures].contains(.hdr)
         }
 
         static var gpuName: String {

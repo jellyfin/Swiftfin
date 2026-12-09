@@ -92,10 +92,7 @@ extension MediaPlayerType {
             AudioCodec.flac
             AudioCodec.mp3
             AudioCodec.opus
-
-            if UIDevice.PlaybackCapabilities.isLosslessAudioEnabled {
-                AudioCodec.truehd
-            }
+            AudioCodec.truehd
         } videoCodecs: {
             // - Note: Transcode Profiles prioritizes codecs by order
             // This is possible with non-AV1 supported devices but the FPS is terrible on some devices
@@ -294,7 +291,7 @@ extension MediaPlayerType {
     private static func mpvHDRProfiles(configuration: MediaPlaybackConfiguration) -> [VideoRangeType] {
         VideoRangeType.sdr
 
-        if !configuration.forceHDRTranscode {
+        if configuration.playbackFeatures.contains(.hdr) {
             VideoRangeType.hlg
             VideoRangeType.hdr10
             VideoRangeType.hdr10Plus
@@ -308,7 +305,9 @@ extension MediaPlayerType {
     private static func mpvHEVCHDRProfiles(configuration: MediaPlaybackConfiguration) -> [VideoRangeType] {
         mpvHDRProfiles(configuration: configuration)
 
-        if !configuration.forceHDRTranscode, !configuration.forceDVTranscode, UIDevice.PlaybackCapabilities.supportsDolbyVisionDecoding {
+        if configuration.playbackFeatures.contains(.hdr),
+           configuration.playbackFeatures.contains(.dolbyVision),
+           UIDevice.PlaybackCapabilities.supportsDolbyVisionDecoding {
             VideoRangeType.dovi
             VideoRangeType.doviWithHLG
             VideoRangeType.doviWithHDR10
@@ -324,12 +323,7 @@ extension MediaPlayerType {
         AudioCodec.amr_nb
         AudioCodec.amr_wb
         AudioCodec.dts
-
-        if UIDevice.PlaybackCapabilities.isLosslessAudioEnabled {
-            AudioCodec.dts_hd
-            AudioCodec.truehd
-        }
-
+        AudioCodec.dts_hd
         AudioCodec.eac3
         AudioCodec.flac
         AudioCodec.mp1
@@ -345,6 +339,7 @@ extension MediaPlayerType {
         AudioCodec.pcm_s24be
         AudioCodec.pcm_s24le
         AudioCodec.pcm_u8
+        AudioCodec.truehd
         AudioCodec.vorbis
         AudioCodec.wmalossless
         AudioCodec.wmapro

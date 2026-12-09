@@ -172,31 +172,17 @@ extension StoredValues.Keys {
             )
         }
 
+        static var playbackFeatures: Key<[PlaybackFeature]> {
+            CurrentUserKey(
+                field: "playbackFeatures",
+                default: PlaybackFeature.allCases
+            )
+        }
+
         static var previewImageScrubbing: Key<PreviewImageScrubbingOption> {
             CurrentUserKey(
                 field: "previewImageScrubbing",
                 default: .trickplay(fallbackToChapters: false)
-            )
-        }
-
-        static var forceDVTranscode: Key<Bool> {
-            CurrentUserKey(
-                field: "forceDVTranscode",
-                default: false
-            )
-        }
-
-        static var forceHDRTranscode: Key<Bool> {
-            CurrentUserKey(
-                field: "forceHDRTranscode",
-                default: false
-            )
-        }
-
-        static var losslessAudio: Key<Bool> {
-            CurrentUserKey(
-                field: "losslessAudio",
-                default: true
             )
         }
 

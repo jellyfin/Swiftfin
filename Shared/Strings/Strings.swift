@@ -754,6 +754,8 @@ internal enum L10n {
   internal static let favorited = L10n.tr("Localizable", "favorited", fallback: "Favorited")
   /// Favorites
   internal static let favorites = L10n.tr("Localizable", "favorites", fallback: "Favorites")
+  /// Features
+  internal static let features = L10n.tr("Localizable", "features", fallback: "Features")
   /// Featurette
   internal static let featurette = L10n.tr("Localizable", "featurette", fallback: "Featurette")
   /// File
@@ -768,12 +770,6 @@ internal enum L10n {
   internal static let folders = L10n.tr("Localizable", "folders", fallback: "Folders")
   /// Forced
   internal static let forced = L10n.tr("Localizable", "forced", fallback: "Forced")
-  /// Forces HDR to transcode from the server instead of allowing the player to tone map it.
-  internal static let forceDVHDRTranscodeMessage = L10n.tr("Localizable", "forceDVHDRTranscodeMessage", fallback: "Forces HDR to transcode from the server instead of allowing the player to tone map it.")
-  /// Force Dolby Vision to transcode
-  internal static let forceDVTranscode = L10n.tr("Localizable", "forceDVTranscode", fallback: "Force Dolby Vision to transcode")
-  /// Force HDR to transcode
-  internal static let forceHDRTranscode = L10n.tr("Localizable", "forceHDRTranscode", fallback: "Force HDR to transcode")
   /// Force remote media transcoding
   internal static let forceRemoteTranscoding = L10n.tr("Localizable", "forceRemoteTranscoding", fallback: "Force remote media transcoding")
   /// Force subtitle burn-in
@@ -1034,10 +1030,6 @@ internal enum L10n {
   internal static let logsDescription = L10n.tr("Localizable", "logsDescription", fallback: "Access the Jellyfin server logs for troubleshooting and monitoring purposes.")
   /// Long press
   internal static let longPress = L10n.tr("Localizable", "longPress", fallback: "Long press")
-  /// Lossless audio
-  internal static let losslessAudio = L10n.tr("Localizable", "losslessAudio", fallback: "Lossless audio")
-  /// Direct play TrueHD and DTS-HD audio with MPV. Disable to have the server transcode them on devices that cannot keep up.
-  internal static let losslessAudioDescription = L10n.tr("Localizable", "losslessAudioDescription", fallback: "Direct play TrueHD and DTS-HD audio with MPV. Disable to have the server transcode them on devices that cannot keep up.")
   /// Lyricist
   internal static let lyricist = L10n.tr("Localizable", "lyricist", fallback: "Lyricist")
   /// Lyrics
@@ -1324,6 +1316,8 @@ internal enum L10n {
   internal static let playback = L10n.tr("Localizable", "playback", fallback: "Playback")
   /// Shows or hides the playback controls
   internal static let playbackControlsAccessibilityHint = L10n.tr("Localizable", "playbackControlsAccessibilityHint", fallback: "Shows or hides the playback controls")
+  /// Disabled features are transcoded by the server instead of played directly.
+  internal static let playbackFeaturesDescription = L10n.tr("Localizable", "playbackFeaturesDescription", fallback: "Disabled features are transcoded by the server instead of played directly.")
   /// Playback position
   internal static let playbackPosition = L10n.tr("Localizable", "playbackPosition", fallback: "Playback position")
   /// %1$@ of %2$@
