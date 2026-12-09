@@ -19,24 +19,26 @@ extension DeviceProfile {
         }
     }
 
-    func removingAudioCodecs(directPlay directPlayCodecs: [AudioCodec], transcoding transcodingCodecs: [AudioCodec]) -> DeviceProfile {
-        func remaining(_ value: String?, removing codecs: [AudioCodec]) -> [Substring]? {
-            guard let value, value.isNotEmpty, codecs.isNotEmpty else { return nil }
+    func removingAudioCodecs(_ codecs: [AudioCodec]) -> DeviceProfile {
+        guard codecs.isNotEmpty else { return self }
 
-            let removed = Set(codecs.map(\.rawValue))
+        let removed = Set(codecs.map(\.rawValue))
+
+        func remaining(_ value: String?) -> [Substring]? {
+            guard let value, value.isNotEmpty else { return nil }
 
             return value.split(separator: ",").filter { !removed.contains($0.lowercased()) }
         }
 
         return with(self) { profile in
             profile.directPlayProfiles = directPlayProfiles?.compactMap { directPlay in
-                guard let codecs = remaining(directPlay.audioCodec, removing: directPlayCodecs) else { return directPlay }
+                guard let codecs = remaining(directPlay.audioCodec) else { return directPlay }
 
                 return codecs.isEmpty ? nil : with(directPlay) { $0.audioCodec = codecs.joined(separator: ",") }
             }
 
             profile.transcodingProfiles = transcodingProfiles?.compactMap { transcoding in
-                guard let codecs = remaining(transcoding.audioCodec, removing: transcodingCodecs) else { return transcoding }
+                guard let codecs = remaining(transcoding.audioCodec) else { return transcoding }
 
                 return codecs.isEmpty ? nil : with(transcoding) { $0.audioCodec = codecs.joined(separator: ",") }
             }

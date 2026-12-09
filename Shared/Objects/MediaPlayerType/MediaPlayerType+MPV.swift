@@ -87,7 +87,6 @@ extension MediaPlayerType {
             AudioCodec.aac
             AudioCodec.ac3
             AudioCodec.alac
-            AudioCodec.dts
             AudioCodec.eac3
             AudioCodec.flac
             AudioCodec.mp3
@@ -282,6 +281,22 @@ extension MediaPlayerType {
                 }
             }
         )
+
+        CodecProfile(
+            codec: AudioCodec.dts.rawValue,
+            type: .videoAudio,
+            conditions: {
+                ProfileCondition(
+                    condition: .equalsAny,
+                    isRequired: false,
+                    property: .audioProfile
+                ) {
+                    "DTS"
+                    "DTS-ES"
+                    "DTS 96/24"
+                }
+            }
+        )
     }
 
     /// MPVUI uses AVFoundation sample buffers by default, not `gpu-next`.
@@ -323,7 +338,6 @@ extension MediaPlayerType {
         AudioCodec.amr_nb
         AudioCodec.amr_wb
         AudioCodec.dts
-        AudioCodec.dts_hd
         AudioCodec.eac3
         AudioCodec.flac
         AudioCodec.mp1

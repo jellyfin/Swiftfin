@@ -101,11 +101,7 @@ extension DeviceProfile {
 
         let disabledFeatures = PlaybackFeature.allCases.filter { !configuration.playbackFeatures.contains($0) }
 
-        deviceProfile.codecProfiles?.append(contentsOf: disabledFeatures.compactMap(\.restrictingCodecProfile))
-        deviceProfile = deviceProfile.removingAudioCodecs(
-            directPlay: disabledFeatures.flatMap(\.directPlayAudioCodecs),
-            transcoding: disabledFeatures.flatMap(\.transcodingAudioCodecs)
-        )
+        deviceProfile = deviceProfile.removingAudioCodecs(disabledFeatures.flatMap(\.audioCodecs))
 
         let sourceAudioCodec = mediaSource?.mediaStreams?
             .first(where: {
