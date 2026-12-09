@@ -175,7 +175,7 @@ extension StoredValues.Keys {
         static var playbackFeatures: Key<[PlaybackFeature]> {
             CurrentUserKey(
                 field: "playbackFeatures",
-                default: PlaybackFeature.allCases
+                default: PlaybackFeature.allCases.filter { $0 != .dtsHD }
             )
         }
 
