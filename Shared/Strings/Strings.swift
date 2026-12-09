@@ -62,6 +62,8 @@ internal enum L10n {
   internal static let administrator = L10n.tr("Localizable", "administrator", fallback: "Administrator")
   /// Advanced
   internal static let advanced = L10n.tr("Localizable", "advanced", fallback: "Advanced")
+  /// Disabled features are transcoded by the server instead of played directly.
+  internal static let advancedMediaFeaturesDescription = L10n.tr("Localizable", "advancedMediaFeaturesDescription", fallback: "Disabled features are transcoded by the server instead of played directly.")
   /// Age %@
   internal static func agesGroup(_ p1: Any) -> String {
     return L10n.tr("Localizable", "agesGroup", String(describing: p1), fallback: "Age %@")
@@ -1316,8 +1318,6 @@ internal enum L10n {
   internal static let playback = L10n.tr("Localizable", "playback", fallback: "Playback")
   /// Shows or hides the playback controls
   internal static let playbackControlsAccessibilityHint = L10n.tr("Localizable", "playbackControlsAccessibilityHint", fallback: "Shows or hides the playback controls")
-  /// Disabled features are transcoded by the server instead of played directly.
-  internal static let playbackFeaturesDescription = L10n.tr("Localizable", "playbackFeaturesDescription", fallback: "Disabled features are transcoded by the server instead of played directly.")
   /// Playback position
   internal static let playbackPosition = L10n.tr("Localizable", "playbackPosition", fallback: "Playback position")
   /// %1$@ of %2$@

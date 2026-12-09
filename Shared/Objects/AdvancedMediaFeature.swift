@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-enum PlaybackFeature: String, CaseIterable, Displayable, Storable {
+enum AdvancedMediaFeature: String, CaseIterable, Displayable, Storable {
 
     case dolbyVision
     case hdr

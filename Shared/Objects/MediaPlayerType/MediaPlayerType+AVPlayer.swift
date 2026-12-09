@@ -260,9 +260,9 @@ extension MediaPlayerType {
     @MainActor
     @ArrayBuilder<VideoRangeType>
     private static func avPlayerHDRProfiles(configuration: MediaPlaybackConfiguration) -> [VideoRangeType] {
-        let supportsHDR = UIDevice.PlaybackCapabilities.supportsHEVC && configuration.playbackFeatures.contains(.hdr)
+        let supportsHDR = UIDevice.PlaybackCapabilities.supportsHEVC && configuration.advancedMediaFeatures.contains(.hdr)
         let supportsDolbyVision = UIDevice.PlaybackCapabilities.supportsDolbyVisionDecoding &&
-            configuration.playbackFeatures.contains(.dolbyVision)
+            configuration.advancedMediaFeatures.contains(.dolbyVision)
 
         VideoRangeType.sdr
         VideoRangeType.doviWithSDR
