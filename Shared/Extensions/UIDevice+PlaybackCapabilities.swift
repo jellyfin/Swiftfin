@@ -7,6 +7,7 @@
 //
 
 import AVFoundation
+import Defaults
 import UIKit
 import VideoToolbox
 
@@ -21,12 +22,12 @@ extension UIDevice {
 
         /// Indicates Swiftfin handle Dolby Vision content (`false`) or should it be tone mapped by the server (`true`).
         static var isDolbyVisionEnabled: Bool {
-            StoredValues[.User.optionalPlayerFeatures].contains(.dolbyVision)
+            Defaults[.VideoPlayer.Playback.optionalFeatures].contains(.dolbyVision)
         }
 
         /// Indicates Swiftfin handle HDR content (`false`) or should it be tone mapped by the server (`true`).
         static var isHDREnabled: Bool {
-            StoredValues[.User.optionalPlayerFeatures].contains(.hdr)
+            Defaults[.VideoPlayer.Playback.optionalFeatures].contains(.hdr)
         }
 
         static var gpuName: String {

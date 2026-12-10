@@ -27,7 +27,7 @@ struct MediaPlaybackConfiguration {
     var compatibilityMode = Defaults[.VideoPlayer.Playback.compatibilityMode]
     var maxResolution = Defaults[.VideoPlayer.Playback.appMaximumResolution]
     var forceSubtitleBurnIn = StoredValues[.User.forceSubtitleBurnIn]
-    var optionalPlayerFeatures = StoredValues[.User.optionalPlayerFeatures]
+    var optionalFeatures = Defaults[.VideoPlayer.Playback.optionalFeatures]
     var customDeviceProfileAction = Defaults[.VideoPlayer.Playback.customDeviceProfileAction]
     var customDeviceProfiles = StoredValues[.User.customDeviceProfiles]
     var previewImageScrubbing = StoredValues[.User.previewImageScrubbing]

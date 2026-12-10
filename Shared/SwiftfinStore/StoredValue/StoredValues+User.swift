@@ -172,13 +172,6 @@ extension StoredValues.Keys {
             )
         }
 
-        static var optionalPlayerFeatures: Key<[OptionalPlayerFeatures]> {
-            CurrentUserKey(
-                field: "optionalPlayerFeatures",
-                default: OptionalPlayerFeatures.allCases
-            )
-        }
-
         static var previewImageScrubbing: Key<PreviewImageScrubbingOption> {
             CurrentUserKey(
                 field: "previewImageScrubbing",

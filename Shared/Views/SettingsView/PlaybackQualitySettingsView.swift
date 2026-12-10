@@ -26,9 +26,8 @@ struct PlaybackQualitySettingsView: View {
     private var appMaximumBitrateTest
     @Default(.VideoPlayer.Playback.compatibilityMode)
     private var compatibilityMode
-
-    @StoredValue(.User.optionalPlayerFeatures)
-    private var optionalPlayerFeatures
+    @Default(.VideoPlayer.Playback.optionalFeatures)
+    private var optionalFeatures
 
     @Router
     private var router
@@ -113,7 +112,7 @@ struct PlaybackQualitySettingsView: View {
                 ForEach(OptionalPlayerFeatures.allCases, id: \.self) { feature in
                     Toggle(
                         feature.displayTitle,
-                        isOn: $optionalPlayerFeatures.contains(feature)
+                        isOn: $optionalFeatures.contains(feature)
                     )
                 }
             } header: {
