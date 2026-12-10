@@ -203,10 +203,11 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
             try await ItemTypeContentGroupProvider(
                 itemTypes: BaseItemKind.supportedCases
                     .appending(.episode)
-                    .appending(.person),
+                    .appending(.person)
+                    .appending(.tvChannel),
                 parent: item
             )
-            .makeGroups(environment: .default)
+            .makeGroups(environment: item.type == .boxSet ? .orderedFolder : .default)
 
         case .series:
             try await ItemTypeContentGroupProvider(
