@@ -41,7 +41,7 @@ enum SwizzleDefaults {
         set(nil, for: key)
     }
 
-    fileprivate static func resolve(_ key: String) -> (any Sendable)? {
+    fileprivate static func resolve(_ key: String) -> any Sendable? {
         overrides.withLock { overrides in
             overrides[key]
         }
