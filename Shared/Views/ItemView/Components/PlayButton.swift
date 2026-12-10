@@ -94,7 +94,7 @@ struct PlayButton: View {
             }
         }
         .disabled(provider.playbackIntent == nil)
-        .alert(L10n.notice, isPresented: $isPresentingDiscPlaybackWarning) {
+        .alert(L10n.notice, isPresented: $isPresentingDiscWarning) {
             Button(L10n.ok) {
                 discPlaybackWarning = .lastShown(.now)
                 play()

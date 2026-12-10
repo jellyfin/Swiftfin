@@ -21,10 +21,10 @@ enum DiscPlaybackWarning: Storable {
 
         switch self {
         case .disabled:
-            false
+            return false
         case let .lastShown(date):
             // Shows once per week, mirroring web.
-            !Calendar.current.isDate(date, equalTo: .now, toGranularity: .weekOfYear)
+            return !Calendar.current.isDate(date, equalTo: .now, toGranularity: .weekOfYear)
         }
     }
 }
