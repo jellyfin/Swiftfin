@@ -6,11 +6,15 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Defaults
 import JellyfinAPI
 import Logging
 import SwiftUI
 
 struct PlayButton: View {
+
+    @Default(.VideoPlayer.Playback.discPlaybackWarning)
+    private var discPlaybackWarning
 
     @AppTheme
     private var theme
@@ -20,6 +24,9 @@ struct PlayButton: View {
 
     @PlayMedia
     private var playMedia
+
+    @State
+    private var isPresentingDiscWarning = false
 
     private var mediaSource: String? {
         guard provider.playbackIntent?.item.mediaSources?.count ?? 0 > 1 else { return nil }
@@ -35,6 +42,11 @@ struct PlayButton: View {
 
         if fromBeginning {
             playbackIntent.configuration.startSeconds = .zero
+        }
+
+        if discPlaybackWarning.showAlert(for: playbackIntent) {
+            isPresentingDiscWarning = true
+            return
         }
 
         playMedia(intent: playbackIntent)
@@ -82,5 +94,18 @@ struct PlayButton: View {
             }
         }
         .disabled(provider.playbackIntent == nil)
+        .alert(L10n.notice, isPresented: $isPresentingDiscPlaybackWarning) {
+            Button(L10n.ok) {
+                discPlaybackWarning = .lastShown(.now)
+                play()
+            }
+
+            Button(L10n.dontShowAgain) {
+                discPlaybackWarning = .disabled
+                play()
+            }
+        } message: {
+            Text(L10n.unsupportedPlayback)
+        }
     }
 }
