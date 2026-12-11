@@ -32,6 +32,7 @@ extension VideoPlayer.PlaybackControls {
                         Color.clear
                             .backport
                             .glassEffect(.regular.interactive(false), in: .capsule)
+                            .clipShape(Capsule())
                             .allowsHitTesting(false)
                     }
             }
