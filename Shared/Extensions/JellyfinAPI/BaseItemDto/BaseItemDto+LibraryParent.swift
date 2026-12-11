@@ -93,7 +93,7 @@ extension BaseItemDto: LibraryParent {
     }
 
     func isRecursiveCollection(for grouping: Grouping?) -> Bool {
-        guard !isFolderCollection, grouping != .folders else { return false }
+        guard !isFolderCollection, grouping != .folders, libraryType != .boxSet else { return false }
         guard let collectionType, libraryType != .userView else { return true }
 
         if grouping == .episodes || grouping == .seasons {
