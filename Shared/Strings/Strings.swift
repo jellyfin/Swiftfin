@@ -2022,6 +2022,8 @@ internal enum L10n {
   internal static func unableToOpenTrailerApp(_ p1: Any) -> String {
     return L10n.tr("Localizable", "unableToOpenTrailerApp", String(describing: p1), fallback: "Unable to open trailer in %1$@")
   }
+  /// Unable to rotate player.
+  internal static let unableToRotatePlayer = L10n.tr("Localizable", "unableToRotatePlayer", fallback: "Unable to rotate player.")
   /// Unable to seek. Please try again.
   internal static let unableToSeek = L10n.tr("Localizable", "unableToSeek", fallback: "Unable to seek. Please try again.")
   /// Unaired
