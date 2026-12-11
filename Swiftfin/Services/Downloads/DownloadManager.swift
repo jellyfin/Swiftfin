@@ -98,7 +98,7 @@ final class DownloadManager: ObservableObject {
 
         if entry(for: itemID) != nil {
             return true
-            }
+        }
 
         return userSession.userData.policy?.enableContentDownloading == true
             && (item.isDownloadContainer || (item.isDownloadVideo && item.canDownload == true))
@@ -161,7 +161,7 @@ final class DownloadManager: ObservableObject {
         } catch {
             if hasFiles {
                 try fileManager.moveItem(at: trash, to: directory)
-                }
+            }
             throw error
         }
 
@@ -314,7 +314,7 @@ final class DownloadManager: ObservableObject {
     private func save(_ entry: Entry) throws {
         if let storageError {
             throw storageError
-            }
+        }
         guard let ownerID else { throw CancellationError() }
 
         try AnyStoredData.store(value: entry, ownerID: ownerID, field: Self.field, key: entry.id)
