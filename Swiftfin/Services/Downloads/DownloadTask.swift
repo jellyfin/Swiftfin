@@ -42,7 +42,9 @@ final class DownloadTask {
         return try await withCheckedThrowingContinuation { continuation in
             let completion: @Sendable (URL?, URLResponse?, Error?) -> Void = { url, response, error in
                 do {
-                    if let error { throw error }
+                    if let error {
+                        throw error 
+                        }
                     guard let url,
                           let response = response as? HTTPURLResponse,
                           [200, 206].contains(response.statusCode)
