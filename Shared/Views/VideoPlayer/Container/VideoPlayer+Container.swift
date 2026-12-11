@@ -102,7 +102,7 @@ extension VideoPlayer {
             windowScene.requestGeometryUpdate(.iOS(interfaceOrientations: orientations)) { [weak self] error in
                 Task { @MainActor [weak self] in
                     self?.logger.error("Unable to rotate video player: \(error.localizedDescription)")
-                    self?.viewState.toastProxy.present(error.localizedDescription, systemName: "exclamationmark.triangle")
+                    self?.viewState.toastProxy.present(L10n.unableToRotatePlayer, systemName: "exclamationmark.triangle")
                 }
             }
         }
