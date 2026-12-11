@@ -227,6 +227,15 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
             []
         }
 
+        if item.type == .movie || item.type == .series {
+            PosterGroup(
+                id: "item-collections",
+                library: ItemCollectionsLibrary(itemID: itemID),
+                posterDisplayType: .portrait,
+                posterSize: .small
+            )
+        }
+
         if item.type == .episode {
             PosterGroup(
                 library: StaticMediaLibrary(
