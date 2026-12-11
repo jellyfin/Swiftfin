@@ -42,6 +42,10 @@ extension VideoPlayer.PlaybackControls.Toolbar {
             var filteredButtons = rawButtons
 
             #if os(iOS)
+            if !UIDevice.isPhone {
+                filteredButtons.removeAll(equalTo: .rotate)
+            }
+
             if !isChromecastEnabled {
                 filteredButtons.removeAll(equalTo: .playbackDestination)
             }
@@ -149,6 +153,8 @@ extension VideoPlayer.PlaybackControls.Toolbar {
                 GestureLock()
             case .playbackDestination:
                 PlaybackDestination()
+            case .rotate:
+                Rotate()
             #endif
             case .subtitleOffset:
                 SubtitleOffset()

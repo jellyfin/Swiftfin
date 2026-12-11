@@ -7,6 +7,7 @@
 //
 
 import Defaults
+import UIKit
 
 enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Identifiable, Storable, SystemImageable {
 
@@ -26,6 +27,7 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
     #if os(iOS)
     case gestureLock
     case playbackDestination
+    case rotate
     #endif
     case subtitleOffset
 
@@ -62,6 +64,8 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
             L10n.gestureLock
         case .playbackDestination:
             L10n.cast
+        case .rotate:
+            L10n.rotate
         #endif
         case .subtitleOffset:
             L10n.subtitleOffset
@@ -118,6 +122,7 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
         case .audioOffset: "waveform.path"
         case .autoPlay: usesLiquidGlassSymbols ? "play.fill" : "play.circle.fill"
         case .playbackDestination: "airplayvideo"
+        case .rotate: "rectangle.landscape.rotate"
         case .gestureLock: usesLiquidGlassSymbols ? "lock.fill" : "lock.circle.fill"
         case .pictureInPicture: "pip.enter"
         case .playbackSpeed: "speedometer"
@@ -161,7 +166,9 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
 
     static var supportedCases: [Self] {
         #if os(iOS)
-        allCases.filter { $0 != .playbackDestination || Defaults[.Experimental.chromecast] }
+        allCases.filter {
+            ($0 != .playbackDestination || Defaults[.Experimental.chromecast]) && ($0 != .rotate || UIDevice.isPhone)
+        }
         #elseif os(tvOS)
         allCases.filter { $0 != .pictureInPicture }
         #else
@@ -177,6 +184,7 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
             .playNextItem,
         ]
         #if os(iOS)
+        buttons.insert(.rotate, at: 0)
         buttons.append(.playbackDestination)
         #endif
         return buttons
