@@ -30,7 +30,6 @@ extension VideoPlayer {
         }
 
         #if os(iOS)
-        var isManuallyRotated: Bool = false
         var supplementHeight: CGFloat = 0
         var supplementVisibleHeight: CGFloat = 0
         var playbackButtonsInsets: EdgeInsets = .zero

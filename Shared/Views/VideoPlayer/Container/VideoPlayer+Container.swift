@@ -94,13 +94,6 @@ extension VideoPlayer {
 
         #if os(iOS)
         func rotate() {
-            if UIDevice.isPad {
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    viewState.isManuallyRotated.toggle()
-                }
-                return
-            }
-
             guard let windowScene = viewIfLoaded?.window?.windowScene else { return }
 
             let orientations: UIInterfaceOrientationMask = windowScene.effectiveGeometry.interfaceOrientation.isLandscape ?

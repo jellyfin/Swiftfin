@@ -58,15 +58,17 @@ extension VideoPlayer.PlaybackControls {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 #if os(iOS)
-                Button {
-                    viewState.containerView?.rotate()
-                } label: {
-                    Label(L10n.rotate, systemImage: "rectangle.landscape.rotate")
-                        .labelStyle(.iconOnly)
+                if UIDevice.isPhone {
+                    Button {
+                        viewState.containerView?.rotate()
+                    } label: {
+                        Label(L10n.rotate, systemImage: "rectangle.landscape.rotate")
+                            .labelStyle(.iconOnly)
+                    }
+                    .accessibilityIdentifier("rotatePlayerButton")
+                    .frame(width: viewLayout.toolbarButtonSize, height: viewLayout.toolbarButtonSize)
+                    .modifier(OverlayBarButtonStyleModifier())
                 }
-                .accessibilityIdentifier("rotatePlayerButton")
-                .frame(width: viewLayout.toolbarButtonSize, height: viewLayout.toolbarButtonSize)
-                .modifier(OverlayBarButtonStyleModifier())
                 #endif
 
                 ActionButtons()

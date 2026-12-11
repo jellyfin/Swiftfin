@@ -69,20 +69,7 @@ struct VideoPlayer: View {
         } playbackControls: {
             PlaybackControls()
         }
-        #if os(iOS)
-        .if(UIDevice.isPad) { player in
-                GeometryReader { geometry in
-                    player
-                        .frame(
-                            width: viewState.isManuallyRotated ? geometry.size.height : geometry.size.width,
-                            height: viewState.isManuallyRotated ? geometry.size.width : geometry.size.height
-                        )
-                        .rotationEffect(.degrees(viewState.isManuallyRotated ? 90 : 0))
-                        .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
-                }
-            }
-        #endif
-            .onAppear {
+        .onAppear {
             if mediaSession.player == nil, mediaSession.state != .stopped {
                 mediaSession.attach(player: Defaults[.VideoPlayer.mediaPlayerType].makePlayer())
             }
