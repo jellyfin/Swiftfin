@@ -28,6 +28,8 @@ final class ItemRecord: Identifiable {
     private var userDataRevisions = FieldRevisions()
     @ObservationIgnored
     private var programRevision: UInt64 = 0
+    @ObservationIgnored
+    private var richOverviewCache: (source: String, value: AttributedString)?
 
     var value: BaseItemDto? {
         guard var value = metadata else { return nil }
@@ -51,6 +53,19 @@ final class ItemRecord: Identifiable {
 
     var confirmedUserData: UserItemDataDto? {
         metadata?.userData
+    }
+
+    func richOverview(for overview: String) -> AttributedString {
+        guard overview == metadata?.overview else { return overview.attributedString }
+
+        if let richOverviewCache, richOverviewCache.source == overview {
+            return richOverviewCache.value
+        }
+
+        let value = overview.attributedString
+        richOverviewCache = (overview, value)
+
+        return value
     }
 
     func beginChange(
@@ -173,6 +188,7 @@ final class ItemRecord: Identifiable {
         metadataRevisions = .init()
         userDataRevisions = .init()
         programRevision = 0
+        richOverviewCache = nil
         optimisticChanges.removeAll()
     }
 
