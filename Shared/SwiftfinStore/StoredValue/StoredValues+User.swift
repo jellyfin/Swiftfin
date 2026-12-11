@@ -179,20 +179,6 @@ extension StoredValues.Keys {
             )
         }
 
-        static var forceDVTranscode: Key<Bool> {
-            CurrentUserKey(
-                field: "forceDVTranscode",
-                default: false
-            )
-        }
-
-        static var forceHDRTranscode: Key<Bool> {
-            CurrentUserKey(
-                field: "forceHDRTranscode",
-                default: false
-            )
-        }
-
         static var forceSubtitleBurnIn: Key<Bool> {
             CurrentUserKey(
                 field: "forceSubtitleBurnIn",
