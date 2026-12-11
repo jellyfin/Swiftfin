@@ -8,7 +8,6 @@
 
 import SwiftUI
 
-#if os(iOS)
 extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
     struct Rotate: View {
@@ -28,4 +27,3 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
         }
     }
 }
-#endif
