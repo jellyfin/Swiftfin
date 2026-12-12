@@ -18,6 +18,10 @@ struct ItemTypeContentGroupProvider: ContentGroupProvider {
         static var `default`: Self {
             .init(filters: .init())
         }
+
+        static var orderedFolder: Self {
+            .init(filters: .init(sortBy: [.indexNumber]))
+        }
     }
 
     @OptionalSharedBaseItem

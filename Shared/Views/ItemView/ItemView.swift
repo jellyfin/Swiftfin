@@ -38,7 +38,7 @@ struct ItemView: View {
     @StateObject
     private var deleteViewModel: ItemEditorViewModel
     @StateObject
-    private var focusCoordinator = FocusCoordinator(initial: Component.play)
+    private var focusCoordinator = FocusCoordinator(waitingFor: Component.play)
     @StateObject
     private var provider: ItemContentGroupProvider
 
