@@ -275,6 +275,13 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
             posterSize: .small
         )
 
+        PosterGroup(
+            id: "item-collections",
+            library: ItemCollectionsLibrary(itemID: itemID),
+            posterDisplayType: .portrait,
+            posterSize: .small
+        )
+
         if Defaults[.Customization.shouldShowRecommendations] {
             PosterGroup(
                 id: "similar-items",
