@@ -202,6 +202,7 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
         case .boxSet, .person, .musicArtist:
             try await ItemTypeContentGroupProvider(
                 itemTypes: BaseItemKind.supportedCases
+                    .appending(.season, if: item.type == .boxSet)
                     .appending(.episode)
                     .appending(.person)
                     .appending(.tvChannel),
