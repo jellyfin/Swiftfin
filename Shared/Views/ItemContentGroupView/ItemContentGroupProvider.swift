@@ -228,15 +228,6 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
             []
         }
 
-        if item.type == .movie || item.type == .series {
-            PosterGroup(
-                id: "item-collections",
-                library: ItemCollectionsLibrary(itemID: itemID),
-                posterDisplayType: .portrait,
-                posterSize: .small
-            )
-        }
-
         if item.type == .episode {
             PosterGroup(
                 library: StaticMediaLibrary(
@@ -281,6 +272,13 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
             id: "special-features",
             library: SpecialFeaturesLibrary(itemID: itemID),
             posterDisplayType: .landscape,
+            posterSize: .small
+        )
+
+        PosterGroup(
+            id: "item-collections",
+            library: ItemCollectionsLibrary(itemID: itemID),
+            posterDisplayType: .portrait,
             posterSize: .small
         )
 
