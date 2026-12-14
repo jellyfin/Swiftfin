@@ -25,36 +25,16 @@ extension ItemActionButtons {
         var body: some View {
             if let itemID = item.id, manager.isAvailable(for: item) {
                 let entry = manager.entry(for: itemID)
+                let state = entry?.state ?? .notDownloaded
 
                 Menu {
-                    switch entry?.state {
-                    case nil:
-                        Button(L10n.download, systemImage: "arrow.down") {
-                            perform { try manager.enqueue(item) }
-                        }
-
-                    case .queued, .downloading:
-                        Button(L10n.pause, systemImage: "pause") {
-                            perform { try manager.pause(itemID) }
-                        }
-
-                    case .paused:
-                        Button(L10n.resume, systemImage: "play") {
-                            perform { try manager.resume(itemID) }
-                        }
-
-                    case .failed:
-                        Button(L10n.retry, systemImage: "arrow.clockwise") {
-                            perform { try manager.resume(itemID) }
-                        }
-
-                    case .completed:
-                        EmptyView()
-                    }
-
-                    if let entry, entry.state != .downloading {
-                        Button(L10n.delete, systemImage: "trash", role: .destructive) {
-                            perform { try manager.delete(itemID) }
+                    ForEach(state.actions, id: \.self) { action in
+                        Button(
+                            action.displayTitle,
+                            systemImage: action.systemImage,
+                            role: action == .delete ? .destructive : nil
+                        ) {
+                            perform(action, itemID: itemID)
                         }
                     }
                 } label: {
@@ -66,31 +46,25 @@ extension ItemActionButtons {
                             .accessibilityLabel(L10n.download)
                             .accessibilityValue(bytes.formatted(.byteCount(style: .file)))
                     } else {
-                        Label(L10n.download, systemImage: systemImage(for: entry?.state))
+                        Label(L10n.download, systemImage: state.systemImage)
                     }
                 }
                 .errorMessage($error)
             }
         }
 
-        private func systemImage(for state: DownloadManager.Entry.State?) -> String {
-            switch state {
-            case .queued:
-                "clock"
-            case .paused:
-                "pause.circle"
-            case .failed:
-                "exclamationmark.circle"
-            case .completed:
-                "checkmark.circle"
-            case .downloading, nil:
-                "arrow.down.circle"
-            }
-        }
-
-        private func perform(_ action: () throws -> Void) {
+        private func perform(_ action: DownloadState.Action, itemID: String) {
             do {
-                try action()
+                switch action {
+                case .download:
+                    try manager.enqueue(item)
+                case .pause:
+                    try manager.pause(itemID)
+                case .resume, .retry:
+                    try manager.resume(itemID)
+                case .delete:
+                    try manager.delete(itemID)
+                }
             } catch {
                 self.error = error
             }

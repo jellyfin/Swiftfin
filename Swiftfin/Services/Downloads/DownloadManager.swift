@@ -18,19 +18,10 @@ final class DownloadManager: ObservableObject {
 
     struct Entry: Codable, Identifiable {
 
-        enum State: String, Codable {
-
-            case queued
-            case downloading
-            case paused
-            case failed
-            case completed
-        }
-
         let id: String
         let directoryName: UUID
         let createdAt: Date
-        var state: State = .queued
+        var state: DownloadState = .queued
         var items: [DownloadItemDto] = []
         var mediaIDs: [String] = []
 
@@ -304,7 +295,7 @@ final class DownloadManager: ObservableObject {
         }
     }
 
-    private func setState(_ state: Entry.State, for entry: Entry) throws {
+    private func setState(_ state: DownloadState, for entry: Entry) throws {
         var entry = entry
         entry.state = state
         try save(entry)
