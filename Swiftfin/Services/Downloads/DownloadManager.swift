@@ -48,7 +48,7 @@ final class DownloadManager: ObservableObject {
     @Published
     private(set) var entries: [Entry] = []
     @Published
-    private(set) var progress: DownloadTask.Progress?
+    private var progress: DownloadTask.Progress?
 
     private weak var userSession: UserSession?
     private var worker: Task<Void, Never>?
@@ -81,6 +81,10 @@ final class DownloadManager: ObservableObject {
 
     func entry(for itemID: String) -> Entry? {
         entries.first { $0.id == itemID }
+    }
+
+    func progress(for itemID: String) -> DownloadTask.Progress? {
+        activeID == itemID ? progress : nil
     }
 
     func isAvailable(for item: BaseItemDto) -> Bool {

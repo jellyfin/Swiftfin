@@ -29,6 +29,7 @@ extension ItemActionButtons {
             if let itemID = provider.item.id, manager.isAvailable(for: provider.item) {
                 let entry = manager.entry(for: itemID)
                 let state = entry?.state ?? .notDownloaded
+                let showsProgress = state == .downloading && !isInMenu
 
                 Menu {
                     ForEach(state.actions, id: \.self) { action in
@@ -41,20 +42,55 @@ extension ItemActionButtons {
                         }
                     }
                 } label: {
-                    if let entry, state == .downloading, !isInMenu {
-                        let progress = manager.progress
-                        let fraction = progress?.fraction.map { (Double(entry.completedCount) + $0) / Double(entry.mediaIDs.count) }
-                        let bytes = entry.completedBytes + (progress?.received ?? 0)
-                        ProgressView(value: fraction)
-                            .accessibilityLabel(L10n.download)
-                            .accessibilityValue(bytes.formatted(.byteCount(style: .file)))
-                    } else {
-                        Label(L10n.download, systemImage: state.systemImage)
+                    Label {
+                        Text(L10n.download)
+                    } icon: {
+                        Image(systemName: state.systemImage)
+                            .opacity(showsProgress ? 0 : 1)
                     }
                 }
+                .overlay {
+                    if showsProgress, let entry {
+                        progressIndicator(for: entry)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityValue(accessibilityProgress(for: entry))
                 .if(!isInMenu && viewLayout.isLarge) { menu in
                     menu.menuStyle(.button)
                 }
+            }
+        }
+
+        private func accessibilityProgress(for entry: DownloadManager.Entry?) -> String {
+            guard let entry, entry.state == .downloading else { return "" }
+
+            let bytes = entry.completedBytes + (manager.progress(for: entry.id)?.received ?? 0)
+            return bytes.formatted(.byteCount(style: .file))
+        }
+
+        @ContentBuilder
+        private func progressIndicator(for entry: DownloadManager.Entry) -> some View {
+            if let fraction = manager.progress(for: entry.id)?.fraction, entry.mediaIDs.isNotEmpty {
+                let progress = (Double(entry.completedCount) + fraction) / Double(entry.mediaIDs.count)
+                let size: CGFloat = viewLayout.value(standard: 20, large: 30)
+
+                Circle()
+                    .strokeBorder(.secondary.opacity(0.25), lineWidth: 2)
+                    .overlay {
+                        Circle()
+                            .trim(from: 0, to: progress)
+                            .stroke(.primary, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .padding(1)
+                    }
+                    .frame(width: size, height: size)
+                    .animation(.linear(duration: 0.15), value: progress)
+            } else {
+                ProgressView()
+                    .progressViewStyle(.circular)
+                    .controlSize(.small)
             }
         }
 
