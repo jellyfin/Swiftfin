@@ -19,34 +19,32 @@ extension ItemView {
         @SharedBaseItem
         var item: BaseItemDto
 
-        private var isPresented: Bool {
-            item.taglines?.contains(where: \.isNotEmpty) == true ||
-                item.overview?.isNotEmpty == true
-        }
-
         @ContentBuilder
         var body: some View {
-            if isPresented {
+            let firstTagline = item.firstTagline
+            let overview = $item.overview?.plainText
+
+            if firstTagline != nil || overview != nil {
                 VStack(alignment: .leading, spacing: 5) {
-                    if let firstTagline = item.taglines?.first(where: \.isNotEmpty) {
+                    if let firstTagline {
                         Text(firstTagline)
                             .fontWeight(.bold)
                             .multilineTextAlignment(.leading)
                             .lineLimit(2)
                     }
 
-                    if let itemOverview = item.overview, itemOverview.isNotEmpty {
+                    if let overview {
                         PresentationContent {
                             Button {
                                 router.route(to: .itemOverview(item: item))
                             } label: {
-                                SeeMoreText(itemOverview)
+                                SeeMoreText(overview)
                                     .font(.footnote)
                                     .lineLimit(3)
                             }
                             .buttonStyle(.plain)
                         } largeView: {
-                            Text(itemOverview)
+                            Text(overview)
                                 .font(.footnote)
                                 .lineLimit(3)
                         }

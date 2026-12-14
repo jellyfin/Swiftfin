@@ -47,6 +47,14 @@ struct ItemEntry: Identifiable, Hashable {
         value ?? BaseItemDto(id: itemID)
     }
 
+    var overview: RichText? {
+        item.overview
+    }
+
+    var currentProgramOverview: RichText? {
+        item.currentProgram?.overview
+    }
+
     /// Metadata changes do not change the identity of an entry
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.id == rhs.id
