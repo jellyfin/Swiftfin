@@ -18,7 +18,7 @@ final class ItemRecord: Identifiable {
 
     nonisolated let id: String
     private var metadata: BaseItemDto?
-    private var currentProgram: ItemRecord?
+    private(set) var currentProgram: ItemRecord?
     /// Pending writes overlay confirmed data until each write finishes
     private var optimisticChanges: [(id: UUID, field: ItemUserDataField, value: Bool)] = []
 
@@ -29,7 +29,16 @@ final class ItemRecord: Identifiable {
     @ObservationIgnored
     private var programRevision: UInt64 = 0
     @ObservationIgnored
-    private var richOverviewCache: (source: String, value: AttributedString)?
+    private var cachedOverview: (source: String?, value: RichText?) = (nil, nil)
+
+    var overview: RichText? {
+        let source = metadata?.overview
+        if cachedOverview.source != source {
+            cachedOverview = (source, RichText(source))
+        }
+
+        return cachedOverview.value
+    }
 
     var value: BaseItemDto? {
         guard var value = metadata else { return nil }
@@ -55,19 +64,6 @@ final class ItemRecord: Identifiable {
         metadata?.userData
     }
 
-    func richOverview(for overview: String) -> AttributedString {
-        guard overview == metadata?.overview else { return overview.attributedString }
-
-        if let richOverviewCache, richOverviewCache.source == overview {
-            return richOverviewCache.value
-        }
-
-        let value = overview.attributedString
-        richOverviewCache = (overview, value)
-
-        return value
-    }
-
     func beginChange(
         id: UUID,
         field: ItemUserDataField,
@@ -83,7 +79,15 @@ final class ItemRecord: Identifiable {
     /// Accepts an initial snapshot for presentation-only records
     init(id: String, presentationValue: BaseItemDto? = nil) {
         self.id = id
-        self.metadata = presentationValue.map(Self.withoutPlaylistOccurrences)
+        if var item = presentationValue {
+            if let program = item.currentProgram {
+                currentProgram = ItemRecord(id: program.id ?? UUID().uuidString, presentationValue: program)
+                item.currentProgram = nil
+            }
+
+            item.playlistItemID = nil
+            metadata = item
+        }
     }
 
     @discardableResult
@@ -188,19 +192,11 @@ final class ItemRecord: Identifiable {
         metadataRevisions = .init()
         userDataRevisions = .init()
         programRevision = 0
-        richOverviewCache = nil
+        cachedOverview = (nil, nil)
         optimisticChanges.removeAll()
     }
 
     private func references(_ record: ItemRecord) -> Bool {
         self === record || currentProgram?.references(record) == true
-    }
-
-    /// Playlist positions belong to entries rather than shared records
-    private static func withoutPlaylistOccurrences(_ item: BaseItemDto) -> BaseItemDto {
-        var item = item
-        item.playlistItemID = nil
-        item.currentProgram = item.currentProgram.map(withoutPlaylistOccurrences)
-        return item
     }
 }

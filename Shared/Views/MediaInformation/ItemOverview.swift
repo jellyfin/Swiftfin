@@ -8,6 +8,7 @@
 
 import JellyfinAPI
 import SwiftUI
+@_spi(Advanced) import SwiftUIIntrospect
 
 struct ItemOverviewView: View {
 
@@ -21,39 +22,39 @@ struct ItemOverviewView: View {
     var item: BaseItemDto
 
     @ContentBuilder
-    private var content: some View {
-        VStack(alignment: viewLayout.value(standard: .leading, large: .center), spacing: 10) {
-            if let firstTagline = item.taglines?.first {
-                Text(firstTagline)
-                    .font(.title3)
-                    .fontWeight(.semibold)
-                    .multilineTextAlignment(.leading)
-            }
-
-            if let itemOverview = item.richOverview {
-                Text(itemOverview)
-                    .font(.body)
-                    .multilineTextAlignment(.leading)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .edgePadding()
-    }
-
-    @ContentBuilder
     var body: some View {
-        Group {
+        ScrollView {
+            VStack(alignment: viewLayout.value(standard: .leading, large: .center), spacing: 10) {
+                if let firstTagline = item.firstTagline {
+                    Text(firstTagline)
+                        .font(.title3)
+                        .fontWeight(.semibold)
+                        .multilineTextAlignment(.leading)
+                }
+
+                if let overview = $item.overview {
+                    Text(overview.attributedString)
+                        .font(.body)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .edgePadding()
             #if os(tvOS)
-            Marquee(axis: .vertical, resetType: .loop, speed: 50, fade: 0) {
-                content
-            }
-            #else
-            ScrollView {
-                content
-            }
-            .scrollIndicators(.hidden)
+            .focusable()
             #endif
         }
+        .scrollIndicators(.hidden)
+        #if os(tvOS)
+        .introspect(.scrollView, on: .tvOS(.v26...)) { scrollView in
+            // The Siri Remote can pan static text once the content has focus and accepts indirect touches.
+            let pan = scrollView.panGestureRecognizer
+            let remoteTouch = NSNumber(value: UITouch.TouchType.indirect.rawValue)
+            if !pan.allowedTouchTypes.contains(remoteTouch) {
+                pan.allowedTouchTypes.append(remoteTouch)
+            }
+        }
+        #endif
         .navigationTitle(item.displayTitle)
         .toolbarTitleDisplayMode(.inline)
         .navigationBarCloseButton {

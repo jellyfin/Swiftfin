@@ -10,39 +10,53 @@ import SwiftUI
 
 enum HTMLTag: String {
 
-    enum LineBreak: Comparable {
+    enum LineBreak: Int {
 
-        case line
+        case line = 1
         case paragraph
     }
 
     case a
+    case article
+    case aside
     case b
     case blockquote
     case br
     case cite
     case code
+    case dd
     case del
     case dfn
     case div
+    case dl
+    case dt
     case em
+    case figcaption
+    case figure
+    case footer
     case h1
     case h2
     case h3
     case h4
     case h5
     case h6
+    case head
+    case header
     case hr
     case i
     case ins
     case kbd
     case li
+    case main
+    case nav
     case ol
     case p
     case pre
     case s
     case samp
     case script
+    case section
+    case span
     case strike
     case strong
     case style
@@ -50,13 +64,13 @@ enum HTMLTag: String {
     case sup
     case table
     case td
+    case template
     case th
+    case title
     case tr
     case tt
     case u
     case ul
-
-    private static let hrefPattern = #/\shref\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s"']+))/#.ignoresCase()
 
     var intent: InlinePresentationIntent {
         switch self {
@@ -75,21 +89,24 @@ enum HTMLTag: String {
 
     var lineBreak: LineBreak? {
         switch self {
-        case .blockquote, .h1, .h2, .h3, .h4, .h5, .h6, .hr, .ol, .p, .pre, .table, .tr, .ul:
+        case .blockquote, .dl, .h1, .h2, .h3, .h4, .h5, .h6, .hr, .ol, .p, .pre, .table, .tr, .ul:
             .paragraph
-        case .br, .div, .li, .td, .th:
+        case .article, .aside, .br, .dd, .div, .dt, .figcaption, .figure, .footer, .header, .li, .main, .nav, .section, .td, .th:
             .line
         default:
             nil
         }
     }
 
-    var compactsLineBreaks: Bool {
-        self == .li
+    var isHidden: Bool {
+        isRawText || self == .head || self == .template
     }
 
-    var isHidden: Bool {
-        self == .script || self == .style
+    var isRawText: Bool {
+        switch self {
+        case .script, .style, .title: true
+        default: false
+        }
     }
 
     var isList: Bool {
@@ -100,21 +117,8 @@ enum HTMLTag: String {
         self == .br || self == .hr
     }
 
-    var preservesWhitespace: Bool {
-        self == .pre
-    }
-
-    func attributes(from source: Substring) -> AttributeContainer {
+    var attributes: AttributeContainer {
         switch self {
-        case .a:
-            source.firstMatch(of: Self.hrefPattern)
-                .flatMap { match in
-                    String(match.output.double ?? match.output.single ?? match.output.bare ?? "")
-                        .replacing("&amp;", with: "&")
-                        .url
-                }
-                .map { AttributeContainer().link($0) } ?? AttributeContainer()
-
         case .h1:
             AttributeContainer().font(Font.title)
 
@@ -144,19 +148,6 @@ enum HTMLTag: String {
 
         default:
             AttributeContainer()
-        }
-    }
-
-    func childMarker(index: Int, depth: Int) -> String? {
-        let indent = String(repeating: .space, count: depth * 4)
-
-        return switch self {
-        case .ol:
-            indent + "\(index)." + .space
-        case .ul:
-            indent + .bullet + .space
-        default:
-            nil
         }
     }
 }

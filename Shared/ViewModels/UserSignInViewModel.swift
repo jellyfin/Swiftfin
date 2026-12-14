@@ -283,10 +283,7 @@ final class UserSignInViewModel: ObservableObject {
         let request = Paths.getBrandingOptions
         let response = try await server.client.send(request)
 
-        guard let disclaimer = response.value.loginDisclaimer?.attributedString,
-              disclaimer.plainString.isNotEmpty else { return nil }
-
-        return disclaimer
+        return RichText(response.value.loginDisclaimer)?.attributedString
     }
 
     private func retrieveIsQuickConnectEnabled() async throws -> Bool {
