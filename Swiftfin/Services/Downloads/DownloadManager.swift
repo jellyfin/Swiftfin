@@ -39,12 +39,11 @@ final class DownloadManager: ObservableObject {
         }
 
         var directory: URL {
-            URL.applicationSupportDirectory
-                .appending(path: relativeDirectory, directoryHint: .isDirectory)
-        }
-
-        var relativeDirectory: String {
-            "Downloads/\(directoryName.uuidString)"
+            URL(
+                filePath: "Downloads/\(directoryName.uuidString)",
+                directoryHint: .isDirectory,
+                relativeTo: .applicationSupportDirectory
+            )
         }
 
         var completedBytes: Int64 {
