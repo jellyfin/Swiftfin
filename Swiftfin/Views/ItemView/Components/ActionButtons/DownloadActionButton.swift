@@ -6,24 +6,27 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import JellyfinAPI
 import SwiftUI
 
 extension ItemActionButtons {
 
     struct Download: View {
 
+        @AdaptiveLayout
+        private var viewLayout
+
+        @ViewContextContains(.isInMenu)
+        private var isInMenu
+
         @ObservedObject
         var manager: DownloadManager
 
-        @State
-        private var error: Error?
-
-        let item: BaseItemDto
+        @ObservedObject
+        var provider: ItemContentGroupProvider
 
         @ContentBuilder
         var body: some View {
-            if let itemID = item.id, manager.isAvailable(for: item) {
+            if let itemID = provider.item.id, manager.isAvailable(for: provider.item) {
                 let entry = manager.entry(for: itemID)
                 let state = entry?.state ?? .notDownloaded
 
@@ -38,7 +41,7 @@ extension ItemActionButtons {
                         }
                     }
                 } label: {
-                    if let entry, entry.state == .downloading {
+                    if let entry, state == .downloading, !isInMenu {
                         let progress = manager.progress
                         let fraction = progress?.fraction.map { (Double(entry.completedCount) + $0) / Double(entry.mediaIDs.count) }
                         let bytes = entry.completedBytes + (progress?.received ?? 0)
@@ -49,7 +52,9 @@ extension ItemActionButtons {
                         Label(L10n.download, systemImage: state.systemImage)
                     }
                 }
-                .errorMessage($error)
+                .if(!isInMenu && viewLayout.isLarge) { menu in
+                    menu.menuStyle(.button)
+                }
             }
         }
 
@@ -57,7 +62,7 @@ extension ItemActionButtons {
             do {
                 switch action {
                 case .download:
-                    try manager.enqueue(item)
+                    try manager.enqueue(provider.item)
                 case .pause:
                     try manager.pause(itemID)
                 case .resume, .retry:
@@ -66,7 +71,7 @@ extension ItemActionButtons {
                     try manager.delete(itemID)
                 }
             } catch {
-                self.error = error
+                provider.actionError = error
             }
         }
     }
