@@ -139,8 +139,8 @@ extension VideoPlayer.UIContainerViewController {
         direction: Direction,
         location: CGPoint,
         unitPoint: UnitPoint
-    ) -> (any _PanHandlingAction)? {
-        let newAction: (any _PanHandlingAction)? = {
+    ) -> any _PanHandlingAction? {
+        let newAction: any _PanHandlingAction? = {
             if viewState.isPresentingControls {
                 Self.SupplementPanHandlingAction
             } else if direction.isVertical {
@@ -185,7 +185,7 @@ extension VideoPlayer.UIContainerViewController {
     private func panActionForGestureAction(
         for gestureAction: PanGestureAction,
         direction: Direction
-    ) -> (any _PanHandlingAction)? {
+    ) -> any _PanHandlingAction? {
         let isLiveStream = viewState.mediaSession?.item.isLiveStream == true
 
         switch (gestureAction, isLiveStream) {
