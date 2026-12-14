@@ -70,8 +70,7 @@ struct DownloadItemDto: Codable, Poster {
 
     var mediaFile: URL {
         let extensionValue = item.mediaSources?.first?.container ?? item.container
-        let supportedCharacters = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
-        guard let extensionValue, !extensionValue.isEmpty, extensionValue.unicodeScalars.allSatisfy(supportedCharacters.contains) else {
+        guard let extensionValue, extensionValue.isNotEmpty, extensionValue.allSatisfy(String.alphanumeric.contains) else {
             return file(named: "media")
         }
 
