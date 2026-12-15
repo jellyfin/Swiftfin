@@ -29,7 +29,7 @@ final class PlaybackTemporaryFiles {
         configuration.urlCache = nil
         configuration.timeoutIntervalForRequest = 20
 
-        session = URLSession(configuration: configuration)
+        session = URLSession(configuration: configuration, delegate: CertificateSessionDelegate.shared, delegateQueue: nil)
     }
 
     isolated deinit {

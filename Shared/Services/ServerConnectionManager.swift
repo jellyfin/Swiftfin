@@ -85,7 +85,7 @@ final class ServerConnectionManager: ObservableObject {
                 accessToken: accessToken
             ),
             sessionConfiguration: sessionConfiguration,
-            sessionDelegate: URLSessionProxyDelegate(logger: NetworkLogger.swiftfin())
+            sessionDelegate: URLSessionProxyDelegate.swiftfin()
         )
 
         let response = try await client.send(Paths.getPublicSystemInfo)

@@ -44,12 +44,18 @@ final class UserSession {
 
     @MainActor
     private var cachedClient: JellyfinClient?
+    @MainActor
+    private var cachedClientCertificateGeneration = 0
 
     @MainActor
     var client: JellyfinClient {
         let url = server.effectiveServerURL
+        let certificateGeneration = ServerCertificateStore.shared.connectionGeneration
 
-        if let cachedClient, cachedClient.configuration.url == url {
+        // Changed certificates need new connections
+        if let cachedClient,
+           cachedClient.configuration.url == url,
+           cachedClientCertificateGeneration == certificateGeneration {
             return cachedClient
         }
 
@@ -58,10 +64,11 @@ final class UserSession {
         let client = JellyfinClient(
             configuration: .swiftfinConfiguration(url: url, accessToken: user.accessToken),
             sessionConfiguration: .swiftfin,
-            sessionDelegate: URLSessionProxyDelegate(logger: NetworkLogger.swiftfin())
+            sessionDelegate: URLSessionProxyDelegate.swiftfin()
         )
 
         cachedClient = client
+        cachedClientCertificateGeneration = certificateGeneration
 
         return client
     }

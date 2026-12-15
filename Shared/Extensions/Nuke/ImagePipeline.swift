@@ -70,10 +70,7 @@ extension ImagePipeline.Swiftfin {
         let dataLoader = DataLoader(
             configuration: .swiftfin
         )
-        dataLoader.delegate = URLSessionProxyDelegate(
-            logger: NetworkLogger.swiftfin(),
-            delegate: nil
-        )
+        dataLoader.delegate = URLSessionProxyDelegate.swiftfin()
         config.dataLoader = dataLoader
     }
 
@@ -85,15 +82,16 @@ extension ImagePipeline.Swiftfin {
         let dataLoader = DataLoader(
             configuration: .swiftfin
         )
-        dataLoader.delegate = URLSessionProxyDelegate(
-            logger: NetworkLogger.swiftfin(),
-            delegate: nil
-        )
+        dataLoader.delegate = URLSessionProxyDelegate.swiftfin()
         config.dataLoader = dataLoader
     }
 
     /// An `ImagePipeline` for images to prevent more important images from losing their cache.
-    static let other: ImagePipeline = ImagePipeline(configuration: .withURLCache)
+    static let other: ImagePipeline = {
+        let configuration = ImagePipeline.Configuration.withURLCache
+        (configuration.dataLoader as? DataLoader)?.delegate = URLSessionProxyDelegate.swiftfin()
+        return ImagePipeline(configuration: configuration)
+    }()
 }
 
 final class SwiftfinImagePipelineDelegate: ImagePipeline.Delegate {

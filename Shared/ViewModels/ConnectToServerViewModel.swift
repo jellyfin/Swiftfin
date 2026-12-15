@@ -73,7 +73,7 @@ final class ConnectToServerViewModel {
 
         let client = JellyfinClient(
             configuration: .swiftfinConfiguration(url: url),
-            sessionDelegate: URLSessionProxyDelegate(logger: NetworkLogger.swiftfin())
+            sessionDelegate: URLSessionProxyDelegate.swiftfin()
         )
 
         let response = try await client.send(Paths.getPublicSystemInfo)

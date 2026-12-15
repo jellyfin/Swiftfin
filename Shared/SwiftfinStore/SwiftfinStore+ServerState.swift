@@ -30,7 +30,7 @@ extension SwiftfinStore.State {
             JellyfinClient(
                 configuration: .swiftfinConfiguration(url: effectiveServerURL),
                 sessionConfiguration: .swiftfin,
-                sessionDelegate: URLSessionProxyDelegate(logger: NetworkLogger.swiftfin())
+                sessionDelegate: URLSessionProxyDelegate.swiftfin()
             )
         }
     }
