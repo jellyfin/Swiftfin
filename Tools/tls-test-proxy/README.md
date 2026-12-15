@@ -76,6 +76,28 @@ To check an expired client certificate, import `http://localhost:8930/client-exp
 
 On a real device, use the Mac's LAN address instead of `localhost`.
 
+## Automatic UI test
+
+`ui-test.sh` runs all the steps above in an iOS or tvOS simulator with XCUITest (`Tools/Screenshots/Tests/TLSCertificateTests.swift`). Start `jellyfin.sh` and `run.sh` first. The tests are:
+
+- `testBrokenCertificates`: the error messages of ports 8922, 8923 and 8924.
+- `testClientCertificate`: the CA and client certificate import on 8920 (with a wrong password first), then sign in.
+- `testImportFromFile` (iOS only): removes the client certificate and the CA of 8920 and imports them again with the system file picker. The script copies `ca.pem` and `client.p12` into the Documents folder of the app (On My iPhone › Swiftfin).
+- `testPlaybackWithAVPlayer` and `testPlaybackWithMPV`: both test videos with each player.
+- `testRemoveServer`: deletes the server, then checks that 8920 is not trusted again and has no certificates. Then it imports only `client-with-ca.p12` and trusts its CA, which is enough to connect. It signs out, so it runs last.
+
+All tests after `testClientCertificate` need the signed in app that it leaves behind.
+
+```sh
+Tools/tls-test-proxy/ui-test.sh                                # all tests, simulator "iPhone 17"
+Tools/tls-test-proxy/ui-test.sh "iPhone 17 Pro"                # another simulator, by name or id
+Tools/tls-test-proxy/ui-test.sh "Apple TV 4K (3rd generation)" # tvOS
+TEST=testClientCertificate ui-test.sh                          # some tests only, separated by spaces
+KEEP_APP=1 TEST=testPlaybackWithAVPlayer ui-test.sh            # again, without a fresh app
+```
+
+Unless `KEEP_APP` is set, the script removes the app and resets the simulator keychain first. The tests are skipped unless `TLS_TEST` is set, so screenshot runs do not need the proxy. On tvOS the test uses the remote: the focus moves with the arrows, text goes in with the full screen keyboard, and Menu leaves the player.
+
 ## How the app uses the certificates
 
 - **API calls, images, the websocket and trickplay** answer the TLS challenges in a URLSession delegate (`CertificateSessionDelegate`).

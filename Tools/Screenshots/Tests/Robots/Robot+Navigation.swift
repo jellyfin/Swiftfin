@@ -82,7 +82,7 @@ extension Robot {
         return self
     }
 
-    private func selectTab(_ name: String) {
+    func selectTab(_ name: String) {
         #if os(tvOS)
         let tab = button(name)
 
