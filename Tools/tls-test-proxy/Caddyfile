@@ -1,0 +1,64 @@
+# Local mTLS reverse proxy for testing custom CA and client certificate support (dev only, see README.md).
+# Run with ./run.sh, which sets the working directory and JELLYFIN_UPSTREAM.
+{
+	admin off
+	auto_https disable_redirects
+	# Clients connecting to an IP address send no SNI
+	default_sni localhost
+	skip_install_trust
+	servers {
+		# Clients connecting to an IP address send no SNI, allow them with client auth enabled
+		strict_sni_host insecure_off
+	}
+}
+
+# Custom CA and client certificate required
+https://:8920 {
+	tls certs/server.pem certs/server.key {
+		client_auth {
+			mode require_and_verify
+			trust_pool file certs/client-ca.pem certs/ca.pem
+		}
+	}
+	# Test media created by generate.sh
+	handle_path /tls-test/* {
+		root * certs/media
+		file_server
+	}
+	handle {
+		reverse_proxy {$JELLYFIN_UPSTREAM}
+	}
+	# Read by check-log.sh
+	log {
+		output file logs/8920.log
+	}
+}
+
+# Custom CA only
+https://:8921 {
+	tls certs/server.pem certs/server.key
+	reverse_proxy {$JELLYFIN_UPSTREAM}
+	log
+}
+
+# Broken server certificates from the same CA, to test the error messages of the app
+https://:8922 {
+	tls certs/server-expired.pem certs/server-expired.key
+	reverse_proxy {$JELLYFIN_UPSTREAM}
+}
+
+https://:8923 {
+	tls certs/server-wrong-host.pem certs/server-wrong-host.key
+	reverse_proxy {$JELLYFIN_UPSTREAM}
+}
+
+https://:8924 {
+	tls certs/server-too-long.pem certs/server-too-long.key
+	reverse_proxy {$JELLYFIN_UPSTREAM}
+}
+
+# The CA and the client certificate, for "Import from URL"
+http://:8930 {
+	root * certs/public
+	file_server browse
+}
