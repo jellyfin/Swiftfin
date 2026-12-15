@@ -202,6 +202,7 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
         case .boxSet, .person, .musicArtist:
             try await ItemTypeContentGroupProvider(
                 itemTypes: BaseItemKind.supportedCases
+                    .appending(.season, if: item.type == .boxSet)
                     .appending(.episode)
                     .appending(.person)
                     .appending(.tvChannel),
@@ -272,6 +273,13 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
             id: "special-features",
             library: SpecialFeaturesLibrary(itemID: itemID),
             posterDisplayType: .landscape,
+            posterSize: .small
+        )
+
+        PosterGroup(
+            id: "item-collections",
+            library: ItemCollectionsLibrary(itemID: itemID),
+            posterDisplayType: .portrait,
             posterSize: .small
         )
 

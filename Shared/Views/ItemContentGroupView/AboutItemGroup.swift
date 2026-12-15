@@ -92,24 +92,23 @@ struct AboutItemGroup: ContentGroup {
 
         @ContentBuilder
         private var descriptionCard: some View {
-            let subtitle = item.taglines?.first ?? item.parentTitle
-            let hasOverviewContent = item.taglines?.first?.isNotEmpty == true || item.overview?.isNotEmpty == true
+            let tagline = item.firstTagline
+            let overview = $item.overview?.plainText
 
             AboutCard(
                 title: item.displayTitle,
-                subtitle: subtitle
+                subtitle: tagline ?? item.parentTitle
             ) {
-                if hasOverviewContent {
-                    router.route(to: .itemOverview(item: item))
-                }
+                router.route(to: .itemOverview(item: item))
             } content: {
-                if let overview = item.overview, overview.isNotEmpty {
+                if let overview {
                     SeeMoreText(overview)
                         .font(.footnote)
                         .lineLimit(4)
                         .multilineTextAlignment(.leading)
                 }
             }
+            .disabled(tagline == nil && overview == nil)
             .aspectRatio(cardAspectRatio, contentMode: .fit)
         }
 

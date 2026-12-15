@@ -56,9 +56,9 @@ struct IdentifyItemResultView: View {
                 }
             }
 
-            if let overview = result.overview {
+            if let overview = RichText(result.overview) {
                 Section(L10n.overview) {
-                    Text(overview)
+                    Text(overview.attributedString)
                 }
             }
         }
