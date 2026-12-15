@@ -120,10 +120,26 @@ private struct JellyfinWebUIView: UIViewRepresentable {
 
         // `.zero` then resizes to fill container
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = context.coordinator
         webView.load(URLRequest(url: url))
 
         return webView
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    final class Coordinator: NSObject, WKNavigationDelegate {
+
+        /// Uses the certificates of the server, also for the resources and media of the page.
+        func webView(
+            _ webView: WKWebView,
+            respondTo challenge: URLAuthenticationChallenge
+        ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+            TLSChallengeHandler.answer(challenge)
+        }
+    }
 }
