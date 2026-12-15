@@ -47,5 +47,8 @@ extension SwiftfinApp {
         }
 
         ImagePipeline.shared = .Swiftfin.posters
+
+        // Certificate files of mpv are only needed during playback
+        MPVCertificateFiles.removeAll()
     }
 }

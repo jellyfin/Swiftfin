@@ -7,6 +7,7 @@
 //
 
 import Combine
+import FactoryKit
 import JellyfinAPI
 import Logging
 import MPVUI
@@ -19,7 +20,9 @@ final class MPVMediaPlayer {
     let displayTitle = MediaPlayerType.mpv.displayTitle
     let playbackProfile = PlaybackProfile.local(.mpv)
 
-    let player = MPVPlayer(configuration: .init(audio: .init(audioSession: .hostManaged)))
+    let player: MPVPlayer
+    /// mpv reads certificates from files, kept while the player exists.
+    private let certificateFiles: MPVCertificateFiles
     private let textSubtitles = TextSubtitlePresentation()
 
     @ObservationIgnored
@@ -69,6 +72,15 @@ final class MPVMediaPlayer {
     #endif
 
     init() {
+        let certificateFiles = MPVCertificateFiles(url: Container.shared.currentUserSession()?.client.configuration.url)
+        self.certificateFiles = certificateFiles
+        self.player = MPVPlayer(
+            configuration: .init(
+                additionalOptions: certificateFiles.options,
+                audio: .init(audioSession: .hostManaged)
+            )
+        )
+
         let logger = Logger.swiftfin()
 
         player.logHandler = { message in
