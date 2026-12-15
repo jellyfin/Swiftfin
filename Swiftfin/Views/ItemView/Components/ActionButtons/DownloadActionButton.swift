@@ -6,93 +6,108 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import JellyfinAPI
 import SwiftUI
 
 extension ItemActionButtons {
 
     struct Download: View {
 
+        @AdaptiveLayout
+        private var viewLayout
+
+        @ViewContextContains(.isInMenu)
+        private var isInMenu
+
         @ObservedObject
         var manager: DownloadManager
 
-        @State
-        private var error: Error?
-
-        let item: BaseItemDto
+        @ObservedObject
+        var provider: ItemContentGroupProvider
 
         @ContentBuilder
         var body: some View {
-            if let itemID = item.id, manager.isAvailable(for: item) {
+            if let itemID = provider.item.id, manager.isAvailable(for: provider.item) {
                 let entry = manager.entry(for: itemID)
+                let state = entry?.state ?? .notDownloaded
+                let showsProgress = state == .downloading && !isInMenu
 
                 Menu {
-                    switch entry?.state {
-                    case nil:
-                        Button(L10n.download, systemImage: "arrow.down") {
-                            perform { try manager.enqueue(item) }
-                        }
-
-                    case .queued, .downloading:
-                        Button(L10n.pause, systemImage: "pause") {
-                            perform { try manager.pause(itemID) }
-                        }
-
-                    case .paused:
-                        Button(L10n.resume, systemImage: "play") {
-                            perform { try manager.resume(itemID) }
-                        }
-
-                    case .failed:
-                        Button(L10n.retry, systemImage: "arrow.clockwise") {
-                            perform { try manager.resume(itemID) }
-                        }
-
-                    case .completed:
-                        EmptyView()
-                    }
-
-                    if let entry, entry.state != .downloading {
-                        Button(L10n.delete, systemImage: "trash", role: .destructive) {
-                            perform { try manager.delete(itemID) }
+                    ForEach(state.actions, id: \.self) { action in
+                        Button(
+                            action.displayTitle,
+                            systemImage: action.systemImage,
+                            role: action == .delete ? .destructive : nil
+                        ) {
+                            perform(action, itemID: itemID)
                         }
                     }
                 } label: {
-                    if let entry, entry.state == .downloading {
-                        let progress = manager.progress
-                        let fraction = progress?.fraction.map { (Double(entry.completedCount) + $0) / Double(entry.mediaIDs.count) }
-                        let bytes = entry.completedBytes + (progress?.received ?? 0)
-                        ProgressView(value: fraction)
-                            .accessibilityLabel(L10n.download)
-                            .accessibilityValue(bytes.formatted(.byteCount(style: .file)))
-                    } else {
-                        Label(L10n.download, systemImage: systemImage(for: entry?.state))
+                    Label {
+                        Text(L10n.download)
+                    } icon: {
+                        Image(systemName: state.systemImage)
+                            .opacity(showsProgress ? 0 : 1)
                     }
                 }
-                .errorMessage($error)
+                .overlay {
+                    if showsProgress, let entry {
+                        progressIndicator(for: entry)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityValue(accessibilityProgress(for: entry))
+                .if(!isInMenu && viewLayout.isLarge) { menu in
+                    menu.menuStyle(.button)
+                }
             }
         }
 
-        private func systemImage(for state: DownloadManager.Entry.State?) -> String {
-            switch state {
-            case .queued:
-                "clock"
-            case .paused:
-                "pause.circle"
-            case .failed:
-                "exclamationmark.circle"
-            case .completed:
-                "checkmark.circle"
-            case .downloading, nil:
-                "arrow.down.circle"
+        private func accessibilityProgress(for entry: DownloadManager.Entry?) -> String {
+            guard let entry, entry.state == .downloading else { return "" }
+
+            let bytes = entry.completedBytes + (manager.progress(for: entry.id)?.received ?? 0)
+            return bytes.formatted(.byteCount(style: .file))
+        }
+
+        @ContentBuilder
+        private func progressIndicator(for entry: DownloadManager.Entry) -> some View {
+            if let fraction = manager.progress(for: entry.id)?.fraction, entry.mediaIDs.isNotEmpty {
+                let progress = (Double(entry.completedCount) + fraction) / Double(entry.mediaIDs.count)
+                let size: CGFloat = viewLayout.value(standard: 20, large: 30)
+
+                Circle()
+                    .strokeBorder(.secondary.opacity(0.25), lineWidth: 2)
+                    .overlay {
+                        Circle()
+                            .trim(from: 0, to: progress)
+                            .stroke(.primary, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .padding(1)
+                    }
+                    .frame(width: size, height: size)
+                    .animation(.linear(duration: 0.15), value: progress)
+            } else {
+                ProgressView()
+                    .progressViewStyle(.circular)
+                    .controlSize(.small)
             }
         }
 
-        private func perform(_ action: () throws -> Void) {
+        private func perform(_ action: DownloadState.Action, itemID: String) {
             do {
-                try action()
+                switch action {
+                case .download:
+                    try manager.enqueue(provider.item)
+                case .pause:
+                    try manager.pause(itemID)
+                case .resume, .retry:
+                    try manager.resume(itemID)
+                case .delete:
+                    try manager.delete(itemID)
+                }
             } catch {
-                self.error = error
+                provider.actionError = error
             }
         }
     }

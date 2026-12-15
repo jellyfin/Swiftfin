@@ -18,19 +18,10 @@ final class DownloadManager: ObservableObject {
 
     struct Entry: Codable, Identifiable {
 
-        enum State: String, Codable {
-
-            case queued
-            case downloading
-            case paused
-            case failed
-            case completed
-        }
-
         let id: String
         let directoryName: UUID
         let createdAt: Date
-        var state: State = .queued
+        var state: DownloadState = .queued
         var items: [DownloadItemDto] = []
         var mediaIDs: [String] = []
 
@@ -39,12 +30,11 @@ final class DownloadManager: ObservableObject {
         }
 
         var directory: URL {
-            URL.applicationSupportDirectory
-                .appending(path: relativeDirectory, directoryHint: .isDirectory)
-        }
-
-        var relativeDirectory: String {
-            "Downloads/\(directoryName.uuidString)"
+            URL(
+                filePath: "Downloads/\(directoryName.uuidString)",
+                directoryHint: .isDirectory,
+                relativeTo: .applicationSupportDirectory
+            )
         }
 
         var completedBytes: Int64 {
@@ -58,7 +48,7 @@ final class DownloadManager: ObservableObject {
     @Published
     private(set) var entries: [Entry] = []
     @Published
-    private(set) var progress: DownloadTask.Progress?
+    private var progress: DownloadTask.Progress?
 
     private weak var userSession: UserSession?
     private var worker: Task<Void, Never>?
@@ -91,6 +81,10 @@ final class DownloadManager: ObservableObject {
 
     func entry(for itemID: String) -> Entry? {
         entries.first { $0.id == itemID }
+    }
+
+    func progress(for itemID: String) -> DownloadTask.Progress? {
+        activeID == itemID ? progress : nil
     }
 
     func isAvailable(for item: BaseItemDto) -> Bool {
@@ -305,7 +299,7 @@ final class DownloadManager: ObservableObject {
         }
     }
 
-    private func setState(_ state: Entry.State, for entry: Entry) throws {
+    private func setState(_ state: DownloadState, for entry: Entry) throws {
         var entry = entry
         entry.state = state
         try save(entry)

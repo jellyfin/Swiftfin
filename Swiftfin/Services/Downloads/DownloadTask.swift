@@ -71,10 +71,11 @@ final class DownloadTask {
                 session.downloadTask(with: request, completionHandler: completion)
             }
             self.task = task
-            observation = task.progress.observe(\.completedUnitCount, options: [.new]) { progress, _ in
+            observation = task.observe(\.countOfBytesReceived, options: [.new]) { task, _ in
+                let expected = task.countOfBytesExpectedToReceive
                 let update = Progress(
-                    received: progress.completedUnitCount,
-                    expected: progress.totalUnitCount > 0 ? progress.totalUnitCount : nil
+                    received: task.countOfBytesReceived,
+                    expected: expected > 0 ? expected : nil
                 )
                 Task { @MainActor in onProgress(update) }
             }

@@ -11,14 +11,45 @@ import JellyfinAPI
 
 struct DownloadItemDto: Codable, Poster {
 
+    private enum CodingKeys: String, CodingKey {
+
+        case id
+        case item
+        case directory
+        case parentIDs
+        case mediaSize
+    }
+
     let id: String
     let item: BaseItemDto
-    let directory: String
+    let directory: URL
     var parentIDs: Set<String>
     var mediaSize: Int64?
 
-    var directoryURL: URL {
-        URL.applicationSupportDirectory.appending(path: directory, directoryHint: .isDirectory)
+    init(id: String, item: BaseItemDto, directory: URL, parentIDs: Set<String>) {
+        self.id = id
+        self.item = item
+        self.directory = directory
+        self.parentIDs = parentIDs
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let relativePath = try values.decode(String.self, forKey: .directory)
+        id = try values.decode(String.self, forKey: .id)
+        item = try values.decode(BaseItemDto.self, forKey: .item)
+        directory = URL(filePath: relativePath, directoryHint: .isDirectory, relativeTo: .applicationSupportDirectory)
+        parentIDs = try values.decode(Set<String>.self, forKey: .parentIDs)
+        mediaSize = try values.decodeIfPresent(Int64.self, forKey: .mediaSize)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(id, forKey: .id)
+        try values.encode(item, forKey: .item)
+        try values.encode(directory.relativePath, forKey: .directory)
+        try values.encode(parentIDs, forKey: .parentIDs)
+        try values.encodeIfPresent(mediaSize, forKey: .mediaSize)
     }
 
     var displayTitle: String {
@@ -39,8 +70,7 @@ struct DownloadItemDto: Codable, Poster {
 
     var mediaFile: URL {
         let extensionValue = item.mediaSources?.first?.container ?? item.container
-        let supportedCharacters = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
-        guard let extensionValue, !extensionValue.isEmpty, extensionValue.unicodeScalars.allSatisfy(supportedCharacters.contains) else {
+        guard let extensionValue, extensionValue.isNotEmpty, extensionValue.allSatisfy(String.alphanumeric.contains) else {
             return file(named: "media")
         }
 
@@ -64,7 +94,7 @@ struct DownloadItemDto: Codable, Poster {
     }
 
     func file(named name: String) -> URL {
-        directoryURL.appending(component: name, directoryHint: .notDirectory)
+        directory.appending(component: name, directoryHint: .notDirectory)
     }
 }
 

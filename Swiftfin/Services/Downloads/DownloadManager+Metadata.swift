@@ -50,7 +50,7 @@ extension DownloadManager {
                     DownloadItemDto(
                         id: request.id,
                         item: item,
-                        directory: "\(entry.relativeDirectory)/\(item.downloadDirectory(id: request.id))",
+                        directory: entry.directory.appending(path: item.downloadDirectory(id: request.id), directoryHint: .isDirectory),
                         parentIDs: Set(item.downloadParentID.map { [$0] } ?? [])
                     )
                 )
@@ -144,7 +144,7 @@ extension DownloadManager {
     }
 
     func downloadArtwork(for item: DownloadItemDto, userSession: UserSession) async throws {
-        try FileManager.default.createDirectory(at: item.directoryURL, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: item.directory, withIntermediateDirectories: true)
 
         let artwork: [(ImageType, String?)] = [
             (.primary, item.item.imageTags?[ImageType.primary.rawValue]),
