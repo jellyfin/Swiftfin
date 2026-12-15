@@ -50,6 +50,8 @@ internal enum L10n {
   internal static let addRepository = L10n.tr("Localizable", "addRepository", fallback: "Add repository")
   /// Add server
   internal static let addServer = L10n.tr("Localizable", "addServer", fallback: "Add server")
+  /// Add server address
+  internal static let addServerAddress = L10n.tr("Localizable", "addServerAddress", fallback: "Add server address")
   /// Add to favorites
   internal static let addToFavorites = L10n.tr("Localizable", "addToFavorites", fallback: "Add to favorites")
   /// Add trigger
@@ -282,6 +284,14 @@ internal enum L10n {
   internal static let bugsAndFeatures = L10n.tr("Localizable", "bugsAndFeatures", fallback: "Bugs and features")
   /// Buttons
   internal static let buttons = L10n.tr("Localizable", "buttons", fallback: "Buttons")
+  /// CA certificates
+  internal static let caCertificates = L10n.tr("Localizable", "caCertificates", fallback: "CA certificates")
+  /// CA certificates: %d
+  internal static func caCertificatesCount(_ p1: Int) -> String {
+    return L10n.tr("Localizable", "caCertificatesCount", p1, fallback: "CA certificates: %d")
+  }
+  /// Trusted in addition to the system certificates, only for this address. The host name and the expiry date are still checked.
+  internal static let caCertificatesDescription = L10n.tr("Localizable", "caCertificatesDescription", fallback: "Trusted in addition to the system certificates, only for this address. The host name and the expiry date are still checked.")
   /// Cancel
   internal static let cancel = L10n.tr("Localizable", "cancel", fallback: "Cancel")
   /// Cancelling...
@@ -304,11 +314,23 @@ internal enum L10n {
   internal static let category = L10n.tr("Localizable", "category", fallback: "Category")
   /// Cellular
   internal static let cellular = L10n.tr("Localizable", "cellular", fallback: "Cellular")
+  /// Could not download the certificate: %@
+  internal static func certificateDownloadFailed(_ p1: Any) -> String {
+    return L10n.tr("Localizable", "certificateDownloadFailed", String(describing: p1), fallback: "Could not download the certificate: %@")
+  }
   /// The server certificate has expired.
   internal static let certificateExpired = L10n.tr("Localizable", "certificateExpired", fallback: "The server certificate has expired.")
+  /// Expired %@
+  internal static func certificateExpiredDate(_ p1: Any) -> String {
+    return L10n.tr("Localizable", "certificateExpiredDate", String(describing: p1), fallback: "Expired %@")
+  }
   /// The server certificate expired on %@.
   internal static func certificateExpiredOn(_ p1: Any) -> String {
     return L10n.tr("Localizable", "certificateExpiredOn", String(describing: p1), fallback: "The server certificate expired on %@.")
+  }
+  /// Expires %@
+  internal static func certificateExpiresDate(_ p1: Any) -> String {
+    return L10n.tr("Localizable", "certificateExpiresDate", String(describing: p1), fallback: "Expires %@")
   }
   /// The file does not contain a certificate.
   internal static let certificateFileHasNoCertificate = L10n.tr("Localizable", "certificateFileHasNoCertificate", fallback: "The file does not contain a certificate.")
@@ -318,6 +340,10 @@ internal enum L10n {
   internal static let certificateFileUnrecognized = L10n.tr("Localizable", "certificateFileUnrecognized", fallback: "The file is not a PEM, DER or PKCS#12 (.p12) certificate file.")
   /// The server certificate does not match the server address.
   internal static let certificateHostnameMismatch = L10n.tr("Localizable", "certificateHostnameMismatch", fallback: "The server certificate does not match the server address.")
+  /// Issued by %@
+  internal static func certificateIssuedBy(_ p1: Any) -> String {
+    return L10n.tr("Localizable", "certificateIssuedBy", String(describing: p1), fallback: "Issued by %@")
+  }
   /// The certificate could not be saved in the Keychain (error %d).
   internal static func certificateKeychainError(_ p1: Int) -> String {
     return L10n.tr("Localizable", "certificateKeychainError", p1, fallback: "The certificate could not be saved in the Keychain (error %d).")
@@ -328,10 +354,32 @@ internal enum L10n {
   internal static func certificateNotYetValidUntil(_ p1: Any) -> String {
     return L10n.tr("Localizable", "certificateNotYetValidUntil", String(describing: p1), fallback: "The server certificate is not valid until %@.")
   }
+  /// Certificate password
+  internal static let certificatePassword = L10n.tr("Localizable", "certificatePassword", fallback: "Certificate password")
+  /// Enter the password of the .p12 file.
+  internal static let certificatePasswordDescription = L10n.tr("Localizable", "certificatePasswordDescription", fallback: "Enter the password of the .p12 file.")
+  /// The password is wrong. Enter the password of the .p12 file again.
+  internal static let certificatePasswordRetry = L10n.tr("Localizable", "certificatePasswordRetry", fallback: "The password is wrong. Enter the password of the .p12 file again.")
   /// The server certificate was refused by the system: %@
   internal static func certificateRejectedBySystem(_ p1: Any) -> String {
     return L10n.tr("Localizable", "certificateRejectedBySystem", String(describing: p1), fallback: "The server certificate was refused by the system: %@")
   }
+  /// Certificates
+  internal static let certificates = L10n.tr("Localizable", "certificates", fallback: "Certificates")
+  /// Certificate saved.
+  internal static let certificateSaved = L10n.tr("Localizable", "certificateSaved", fallback: "Certificate saved.")
+  /// Certificate saved. The connection to the server works.
+  internal static let certificateSavedAndTested = L10n.tr("Localizable", "certificateSavedAndTested", fallback: "Certificate saved. The connection to the server works.")
+  /// Certificate saved, but the server could not be reached: %@
+  internal static func certificateSavedNotTested(_ p1: Any) -> String {
+    return L10n.tr("Localizable", "certificateSavedNotTested", String(describing: p1), fallback: "Certificate saved, but the server could not be reached: %@")
+  }
+  /// Add certificates before you connect if your server uses a private certificate authority or asks for a client certificate.
+  internal static let certificatesConnectDescription = L10n.tr("Localizable", "certificatesConnectDescription", fallback: "Add certificates before you connect if your server uses a private certificate authority or asks for a client certificate.")
+  /// Add a CA certificate for a server with a private certificate authority, or a client certificate (mTLS) for a server that asks for one.
+  internal static let certificatesDescription = L10n.tr("Localizable", "certificatesDescription", fallback: "Add a CA certificate for a server with a private certificate authority, or a client certificate (mTLS) for a server that asks for one.")
+  /// Certificates are used only for https addresses, for example jellyfin.example.com:8920.
+  internal static let certificatesHTTPSOnly = L10n.tr("Localizable", "certificatesHTTPSOnly", fallback: "Certificates are used only for https addresses, for example jellyfin.example.com:8920.")
   /// The server certificate is not trusted. Import the CA certificate of this server.
   internal static let certificateUntrusted = L10n.tr("Localizable", "certificateUntrusted", fallback: "The server certificate is not trusted. Import the CA certificate of this server.")
   /// The server certificate is not trusted. It was issued by %@. Import the CA certificate of this server.
@@ -364,6 +412,10 @@ internal enum L10n {
   internal static let clear = L10n.tr("Localizable", "clear", fallback: "Clear")
   /// Client
   internal static let client = L10n.tr("Localizable", "client", fallback: "Client")
+  /// Client certificate
+  internal static let clientCertificate = L10n.tr("Localizable", "clientCertificate", fallback: "Client certificate")
+  /// Sent when the server asks for a client certificate. It is stored in the keychain on this device only.
+  internal static let clientCertificateDescription = L10n.tr("Localizable", "clientCertificateDescription", fallback: "Sent when the server asks for a client certificate. It is stored in the keychain on this device only.")
   /// The client certificate expired on %@ and was rejected by the server.
   internal static func clientCertificateExpiredOn(_ p1: Any) -> String {
     return L10n.tr("Localizable", "clientCertificateExpiredOn", String(describing: p1), fallback: "The client certificate expired on %@ and was rejected by the server.")
@@ -912,6 +964,12 @@ internal enum L10n {
   internal static let imagesDescription = L10n.tr("Localizable", "imagesDescription", fallback: "Manage and customize the images associated with this media item. Select an image type to view, add, or replace images.")
   /// Image source
   internal static let imageSource = L10n.tr("Localizable", "imageSource", fallback: "Image source")
+  /// Import from file
+  internal static let importFromFile = L10n.tr("Localizable", "importFromFile", fallback: "Import from file")
+  /// Import from URL
+  internal static let importFromURL = L10n.tr("Localizable", "importFromURL", fallback: "Import from URL")
+  /// A CA certificate (PEM or DER) or a client certificate (.p12).
+  internal static let importFromURLDescription = L10n.tr("Localizable", "importFromURLDescription", fallback: "A CA certificate (PEM or DER) or a client certificate (.p12).")
   /// Inactive
   internal static let inactive = L10n.tr("Localizable", "inactive", fallback: "Inactive")
   /// Incorrect pin for %@
@@ -1232,6 +1290,10 @@ internal enum L10n {
   internal static let no = L10n.tr("Localizable", "no", fallback: "No")
   /// No activity
   internal static let noActivity = L10n.tr("Localizable", "noActivity", fallback: "No activity")
+  /// No certificates
+  internal static let noCertificates = L10n.tr("Localizable", "noCertificates", fallback: "No certificates")
+  /// No client certificate
+  internal static let noClientCertificate = L10n.tr("Localizable", "noClientCertificate", fallback: "No client certificate")
   /// No profiles defined. Playback issues may occur.
   internal static let noDeviceProfileWarning = L10n.tr("Localizable", "noDeviceProfileWarning", fallback: "No profiles defined. Playback issues may occur.")
   /// No episodes available
@@ -1602,6 +1664,8 @@ internal enum L10n {
   internal static let remoteControl = L10n.tr("Localizable", "remoteControl", fallback: "Remote control")
   /// Remove all
   internal static let removeAll = L10n.tr("Localizable", "removeAll", fallback: "Remove all")
+  /// Remove certificate
+  internal static let removeCertificate = L10n.tr("Localizable", "removeCertificate", fallback: "Remove certificate")
   /// Remove from favorites
   internal static let removeFromFavorites = L10n.tr("Localizable", "removeFromFavorites", fallback: "Remove from favorites")
   /// Remux
@@ -1766,6 +1830,8 @@ internal enum L10n {
   internal static let seriesSettings = L10n.tr("Localizable", "seriesSettings", fallback: "Series Settings")
   /// Server
   internal static let server = L10n.tr("Localizable", "server", fallback: "Server")
+  /// Host or URL
+  internal static let serverAddressPlaceholder = L10n.tr("Localizable", "serverAddressPlaceholder", fallback: "Host or URL")
   /// Server logs
   internal static let serverLogs = L10n.tr("Localizable", "serverLogs", fallback: "Server logs")
   /// Servers
@@ -2040,6 +2106,14 @@ internal enum L10n {
   internal static let triggerAlreadyExists = L10n.tr("Localizable", "triggerAlreadyExists", fallback: "Trigger already exists")
   /// Triggers
   internal static let triggers = L10n.tr("Localizable", "triggers", fallback: "Triggers")
+  /// Trust
+  internal static let trust = L10n.tr("Localizable", "trust", fallback: "Trust")
+  /// Trust CA certificates?
+  internal static let trustCACertificates = L10n.tr("Localizable", "trustCACertificates", fallback: "Trust CA certificates?")
+  /// The file also has these CA certificates: %@. Trust them for this address too? Only do this if the server certificate comes from one of them.
+  internal static func trustCACertificatesDescription(_ p1: Any) -> String {
+    return L10n.tr("Localizable", "trustCACertificatesDescription", String(describing: p1), fallback: "The file also has these CA certificates: %@. Trust them for this address too? Only do this if the server certificate comes from one of them.")
+  }
   /// TV
   internal static let tv = L10n.tr("Localizable", "tv", fallback: "TV")
   /// TV channel

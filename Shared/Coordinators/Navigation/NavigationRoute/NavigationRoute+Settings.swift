@@ -149,6 +149,18 @@ extension NavigationRoute {
         }
     }
 
+    static func serverCertificates(serverURLs: [URL] = []) -> NavigationRoute {
+        NavigationRoute(id: "serverCertificates") {
+            ServerCertificatesView(serverURLs: serverURLs)
+        }
+    }
+
+    static func endpointCertificates(endpoint: TLSEndpoint, testURL: URL? = nil) -> NavigationRoute {
+        NavigationRoute(id: "endpointCertificates-\(endpoint.key)") {
+            EndpointCertificatesView(endpoint: endpoint, testURL: testURL)
+        }
+    }
+
     @MainActor
     static func serverConnections(viewModel: ServerConnectionViewModel) -> NavigationRoute {
         NavigationRoute(

@@ -61,6 +61,10 @@ struct EditLocalServerView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+
+                ChevronButton(L10n.certificates) {
+                    router.route(to: .serverCertificates(serverURLs: viewModel.server.certificateURLs))
+                }
             } footer: {
                 if !viewModel.server.isVersionCompatible {
                     Label(

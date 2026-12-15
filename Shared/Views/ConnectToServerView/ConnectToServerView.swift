@@ -97,6 +97,9 @@ struct ConnectToServerView: View {
             .frame(maxHeight: 75)
             .disabled(url.isEmpty)
         }
+
+        ServerCertificatesSection(address: url)
+            .disabled(viewModel.state == .connecting)
     }
 
     // MARK: - Local Servers Section
