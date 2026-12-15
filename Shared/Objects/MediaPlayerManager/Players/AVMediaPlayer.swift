@@ -99,11 +99,18 @@ final class AVMediaPlayer: NSObject, MediaPlayer, MediaPlayerMetadataProviding {
         stop()
     }
 
+    /// AVPlayer cannot use imported certificates, so servers with certificates are played through the local proxy.
+    private static func playableURL(for url: URL) -> URL {
+        guard ServerCertificateStore.shared.hasConfiguration(for: url) else { return url }
+
+        return LoopbackProxy.shared.proxyURL(for: url) ?? url
+    }
+
     func load(_ item: MediaPlayerItem) {
         stop()
         loadedItem = item
 
-        let playerItem = AVPlayerItem(url: item.url)
+        let playerItem = AVPlayerItem(url: Self.playableURL(for: item.url))
 
         let output = AVPlayerItemLegibleOutput()
         output.suppressesPlayerRendering = false
