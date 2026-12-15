@@ -484,6 +484,19 @@ final class ServerCertificateStore: @unchecked Sendable {
         didChange(endpoint)
     }
 
+    /// Removes the CA certificates and the client certificate of each endpoint.
+    func remove(_ endpoints: some Sequence<TLSEndpoint>) {
+        for endpoint in endpoints where hasConfiguration(for: endpoint) {
+            lock.withLock {
+                setKeychainItem(nil, for: endpoint)
+                setStoredConfig(StoredConfig(nil), for: endpoint)
+                problems[endpoint] = nil
+            }
+
+            didChange(endpoint)
+        }
+    }
+
     // MARK: - Problems
 
     func report(_ problem: TLSProblem, for endpoint: TLSEndpoint) {

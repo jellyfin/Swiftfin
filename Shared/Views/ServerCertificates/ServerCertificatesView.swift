@@ -149,4 +149,8 @@ extension ServerState {
     var certificateURLs: [URL] {
         [effectiveServerURL] + serverConnections.map(\.url) + [currentURL]
     }
+
+    var certificateEndpoints: Set<TLSEndpoint> {
+        Set(certificateURLs.compactMap(TLSEndpoint.init(url:)))
+    }
 }

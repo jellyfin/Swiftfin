@@ -59,6 +59,7 @@ extension ServerState {
     /// Deletes the model that this state represents and
     /// all settings from `StoredValues`.
     func delete() throws {
+        let certificateEndpoints = certificateEndpoints
         let users = StoredValues[.User.users]
             .filter { $0.serverID == id }
 
@@ -79,6 +80,10 @@ extension ServerState {
         for user in users {
             UserDefaults.userSuite(id: user.id).removeAll()
         }
+
+        // Another server can use the same address
+        let usedEndpoints = servers.flatMap(\.certificateEndpoints)
+        ServerCertificateStore.shared.remove(certificateEndpoints.subtracting(usedEndpoints))
     }
 
     var effectiveServerURL: URL {
