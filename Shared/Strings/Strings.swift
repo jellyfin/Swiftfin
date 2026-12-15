@@ -964,6 +964,8 @@ internal enum L10n {
   internal static let imagesDescription = L10n.tr("Localizable", "imagesDescription", fallback: "Manage and customize the images associated with this media item. Select an image type to view, add, or replace images.")
   /// Image source
   internal static let imageSource = L10n.tr("Localizable", "imageSource", fallback: "Image source")
+  /// Import certificate
+  internal static let importCertificate = L10n.tr("Localizable", "importCertificate", fallback: "Import certificate")
   /// Import from file
   internal static let importFromFile = L10n.tr("Localizable", "importFromFile", fallback: "Import from file")
   /// Import from URL

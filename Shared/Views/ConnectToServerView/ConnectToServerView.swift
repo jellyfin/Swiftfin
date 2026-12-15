@@ -25,6 +25,8 @@ struct ConnectToServerView: View {
     @State
     private var url: String = ""
     @State
+    private var certificateFailure: TLSProblemError? = nil
+    @State
     private var viewModel = ConnectToServerViewModel()
 
     private let timer = Timer.publish(every: 12, on: .main, in: .common).autoconnect()
@@ -39,6 +41,10 @@ struct ConnectToServerView: View {
         case let .duplicateServer(server):
             UIDevice.feedback(.warning)
             duplicateServer = server
+
+        case let .error(error as TLSProblemError):
+            UIDevice.feedback(.error)
+            certificateFailure = error
 
         case .error:
             isURLFocused = true
@@ -178,6 +184,7 @@ struct ConnectToServerView: View {
                     router.dismiss()
                 }
             }
-            .errorAlert(viewModel.events)
+            .errorAlert(viewModel.events.filter { !($0.error is TLSProblemError) })
+            .certificateFailureAlert($certificateFailure)
     }
 }

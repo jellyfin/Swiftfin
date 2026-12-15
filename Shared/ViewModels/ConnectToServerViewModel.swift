@@ -76,7 +76,21 @@ final class ConnectToServerViewModel {
             sessionDelegate: URLSessionProxyDelegate.swiftfin()
         )
 
-        let response = try await client.send(Paths.getPublicSystemInfo)
+        let response: Response<PublicSystemInfo>
+
+        do {
+            response = try await client.send(Paths.getPublicSystemInfo)
+        } catch {
+            try Task.checkCancellation()
+
+            // Show why the TLS connection failed, so that a certificate can be imported
+            if let failure = ServerCertificateStore.shared.failure(for: error, url: url) {
+                throw failure
+            }
+
+            throw error
+        }
+
         try Task.checkCancellation()
 
         guard let name = response.value.serverName,
