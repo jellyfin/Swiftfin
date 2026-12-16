@@ -63,10 +63,21 @@ final class FolderMediaPlayerQueue: MediaPlayerQueue {
         self.mediaSession = mediaSession
         self.userSession = mediaSession.userSession
 
-        let observation = ObservationToken { [weak mediaSession] in
-            mediaSession?.playbackItem?.baseItem.id
-        } onChange: { [weak self] _ in
-            self?.updateCurrentIndex()
+        var previousItemID = mediaSession.playbackItem?.baseItem.id
+        updateCurrentIndex()
+
+        let observation = Task { [weak self, weak mediaSession] in
+            let itemIDs = ObservableValues { [weak mediaSession] in
+                mediaSession?.playbackItem?.baseItem.id
+            }
+
+            for await itemID in itemIDs {
+                guard !Task.isCancelled else { return }
+                guard itemID == mediaSession?.playbackItem?.baseItem.id, itemID != previousItemID else { continue }
+
+                previousItemID = itemID
+                self?.updateCurrentIndex()
+            }
         }
 
         startLoading()
