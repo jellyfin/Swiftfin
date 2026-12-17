@@ -14,6 +14,18 @@ import SwiftUI
 @Observable
 final class MediaPlayerItem {
 
+    enum Alert: Displayable {
+
+        case discSource
+
+        var displayTitle: String {
+            switch self {
+            case .discSource:
+                L10n.unsupportedPlayback
+            }
+        }
+    }
+
     typealias ThumbnailProvider = () async -> UIImage?
 
     let audioStreams: [MediaStream]
@@ -62,6 +74,16 @@ final class MediaPlayerItem {
     let temporaryFiles: PlaybackTemporaryFiles
     let thumbnailProvider: ThumbnailProvider?
     let url: URL
+
+    var alerts: [Alert] {
+        var alerts: [Alert] = []
+
+        if (mediaSource.videoType ?? baseItem.videoType)?.isDisc == true {
+            alerts.append(.discSource)
+        }
+
+        return alerts
+    }
 
     var effectiveSubtitleStreamIndex: Int {
         temporarySubtitleTracks?.primary ?? selectedSubtitleStreamIndex ?? -1

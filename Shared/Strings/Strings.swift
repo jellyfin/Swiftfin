@@ -628,8 +628,6 @@ internal enum L10n {
   internal static let displayOrder = L10n.tr("Localizable", "displayOrder", fallback: "Display order")
   /// Done
   internal static let done = L10n.tr("Localizable", "done", fallback: "Done")
-  /// Don't Show Again
-  internal static let dontShowAgain = L10n.tr("Localizable", "dontShowAgain", fallback: "Don\'t Show Again")
   /// Double touch
   internal static let doubleTouch = L10n.tr("Localizable", "doubleTouch", fallback: "Double touch")
   /// Download
@@ -1208,8 +1206,6 @@ internal enum L10n {
   internal static let noResults = L10n.tr("Localizable", "noResults", fallback: "No results")
   /// No runtime limit
   internal static let noRuntimeLimit = L10n.tr("Localizable", "noRuntimeLimit", fallback: "No runtime limit")
-  /// Notice
-  internal static let notice = L10n.tr("Localizable", "notice", fallback: "Notice")
   /// Not supported
   internal static let notSupported = L10n.tr("Localizable", "notSupported", fallback: "Not supported")
   /// Off

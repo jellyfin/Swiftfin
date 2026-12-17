@@ -85,6 +85,10 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                         Text(endsAtLabel)
                     }
                 }
+
+                ForEach(mediaSession.playbackItem?.alerts ?? [], id: \.self) { alert in
+                    Label(alert.displayTitle, systemImage: "exclamationmark.triangle")
+                }
             }
             .onChange(of: mediaSession.seconds, initial: true) { _, seconds in
                 let newLabel = makeEndsAtLabel(seconds: seconds)
