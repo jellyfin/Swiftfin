@@ -57,6 +57,10 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
             self._recordingViewModel = StateObject(wrappedValue: RecordingTimerViewModel(item: item))
         }
 
+        private var overview: String? {
+            ($item.overview ?? $item.currentProgramOverview)?.plainText
+        }
+
         @ContentBuilder
         private var accessoryView: some View {
             VStack(alignment: .leading) {
@@ -202,7 +206,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                         .foregroundStyle(.secondary)
                 }
 
-                if let overview = item.overview ?? item.currentProgram?.overview {
+                if let overview {
                     Text(overview)
                         .font(.subheadline)
                         .fontWeight(.regular)
@@ -256,7 +260,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                             .foregroundStyle(.secondary)
                     }
 
-                    if let overview = item.overview ?? item.currentProgram?.overview {
+                    if let overview {
                         Text(overview)
                             .font(.subheadline)
                             .fontWeight(.regular)

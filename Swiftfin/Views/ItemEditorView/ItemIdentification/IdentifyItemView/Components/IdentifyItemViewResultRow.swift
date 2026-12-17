@@ -34,8 +34,8 @@ extension IdentifyItemView {
                             .font(.headline)
                             .foregroundStyle(Color.primary)
 
-                        if let overview = result.overview {
-                            Text(overview)
+                        if let overview = RichText(result.overview) {
+                            Text(overview.plainText)
                                 .lineLimit(3)
                                 .font(.subheadline)
                                 .foregroundStyle(Color.secondary)
