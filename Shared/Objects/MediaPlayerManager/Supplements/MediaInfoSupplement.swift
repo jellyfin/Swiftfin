@@ -90,8 +90,8 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                     }
                 }
 
-                ForEach(mediaSession.playbackItem?.alerts ?? [], id: \.self) { alert in
-                    Label(alert.displayTitle, systemImage: "exclamationmark.triangle")
+                if (mediaSession.playbackItem?.mediaSource.videoType ?? item.videoType)?.isDisc == true {
+                    Label(L10n.unsupportedPlayback, systemImage: "exclamationmark.triangle")
                 }
             }
             .onChange(of: mediaSession.seconds, initial: true) { _, seconds in

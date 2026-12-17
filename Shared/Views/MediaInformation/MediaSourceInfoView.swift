@@ -38,6 +38,13 @@ struct MediaSourceInfoView: PresentationView {
     @ContentBuilder
     private var contentView: some View {
         Form {
+            if source.videoType?.isDisc == true {
+                Section {
+                    Label(L10n.unsupportedPlayback, systemImage: "exclamationmark.triangle")
+                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                }
+            }
+
             if let videoStreams = source.videoStreams,
                videoStreams.isNotEmpty {
                 Section(L10n.video) {
