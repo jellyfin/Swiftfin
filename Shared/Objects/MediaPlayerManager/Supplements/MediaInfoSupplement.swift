@@ -89,6 +89,12 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                         Text(endsAtLabel)
                     }
                 }
+
+                if (mediaSession.playbackItem?.mediaSource.videoType ?? item.videoType)?.isDisc == true {
+                    Label(L10n.discPlaybackWarning, systemImage: "exclamationmark.triangle.fill")
+                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                        .lineLimit(1)
+                }
             }
             .onChange(of: mediaSession.seconds, initial: true) { _, seconds in
                 let newLabel = makeEndsAtLabel(seconds: seconds)

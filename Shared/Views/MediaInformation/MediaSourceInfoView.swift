@@ -38,6 +38,19 @@ struct MediaSourceInfoView: PresentationView {
     @ContentBuilder
     private var contentView: some View {
         Form {
+            if source.videoType?.isDisc == true {
+                #if os(iOS)
+                ListTitleSection(
+                    L10n.notice,
+                    description: L10n.unsupportedPlayback
+                )
+                #else
+                Section(L10n.notice) {
+                    Text(L10n.unsupportedPlayback)
+                }
+                #endif
+            }
+
             if let videoStreams = source.videoStreams,
                videoStreams.isNotEmpty {
                 Section(L10n.video) {
