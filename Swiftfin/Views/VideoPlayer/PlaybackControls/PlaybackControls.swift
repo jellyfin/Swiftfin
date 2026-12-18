@@ -23,6 +23,9 @@ extension VideoPlayer {
         @Environment(MediaSession.self)
         private var mediaSession
 
+        @Toaster
+        private var toaster
+
         private var isScrubbing: Bool {
             viewState.isScrubbing
         }
@@ -80,17 +83,14 @@ extension VideoPlayer {
             } supplements: {
                 supplementContent
             } toast: {
-                if viewState.toastProxy.isPresenting {
+                if toaster.isPresenting {
                     OverlayToastContent()
-                        .environmentObject(viewState.toastProxy)
                         .transition(.offset(y: -20).combined(with: .opacity))
                 }
             }
             .modifier(VideoPlayer.KeyCommandsModifier())
-            .environmentObject(viewState.toastProxy)
             .animation(.linear(duration: 0.1), value: isScrubbing)
             .animation(.bouncy(duration: 0.25), value: viewState.presentation)
-            .animation(.easeInOut(duration: 0.2), value: viewState.toastProxy.isPresenting)
             .disabled(mediaSession.state == .error)
         }
     }
