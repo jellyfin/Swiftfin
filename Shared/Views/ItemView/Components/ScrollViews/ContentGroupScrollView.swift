@@ -22,18 +22,11 @@ extension ItemView {
         @AdaptiveLayout
         private var viewLayout
 
-        @EnvironmentObject
-        private var focusCoordinator: FocusCoordinator
-
         @ObservedObject
         var provider: ItemContentGroupProvider
 
         let groups: [any ContentGroup]
         let isEnhanced: Bool
-
-        private var isHeaderFocused: Bool {
-            focusCoordinator.lastFocusedIDs.contains(Component.header)
-        }
 
         private var backgroundImageItem: BaseItemDto {
             if provider.item.type == .person || provider.item.type == .musicArtist,
@@ -60,19 +53,8 @@ extension ItemView {
             }
             .accessibilityHidden(true)
             .overlay {
-                Rectangle()
-                    .fill(Material.regular)
-                    .mask(gradient: .linear) {
-                        if isHeaderFocused {
-                            (location: 0.3, opacity: 0)
-                        } else {
-                            (location: 0, opacity: 1)
-                        }
-
-                        (location: 1, opacity: 1)
-                    }
+                HeaderFocusMaterial()
             }
-            .animation(.linear(duration: 0.2), value: isHeaderFocused)
         }
 
         @ContentBuilder
@@ -106,6 +88,32 @@ extension ItemView {
                 .ignoresSafeArea(.container, edges: viewLayout.value(standard: [], large: isEnhanced ? .all : [.horizontal, .top]))
                 .scrollIndicators(.hidden)
             }
+        }
+    }
+
+    private struct HeaderFocusMaterial: View {
+
+        @EnvironmentObject
+        private var focusCoordinator: FocusCoordinator
+
+        private var isHeaderFocused: Bool {
+            focusCoordinator.lastFocusedIDs.contains(Component.header)
+        }
+
+        @ContentBuilder
+        var body: some View {
+            Rectangle()
+                .fill(Material.regular)
+                .mask(gradient: .linear) {
+                    if isHeaderFocused {
+                        (location: 0.3, opacity: 0)
+                    } else {
+                        (location: 0, opacity: 1)
+                    }
+
+                    (location: 1, opacity: 1)
+                }
+                .animation(.linear(duration: 0.2), value: isHeaderFocused)
         }
     }
 }
