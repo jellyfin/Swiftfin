@@ -30,30 +30,17 @@ extension VideoPlayer.PlaybackControls.Toolbar {
         @Environment(MediaSession.self)
         private var mediaSession
 
-        #if os(iOS)
-        @Default(.Experimental.chromecast)
-        private var isChromecastEnabled
-        #endif
-
         @FocusState
         private var focusedButton: String?
 
         private func resolvedActionButtons(_ rawButtons: [VideoPlayerActionButton]) -> [VideoPlayerActionButton] {
-            var filteredButtons = rawButtons
+            var filteredButtons = rawButtons.filter(\.isSupported)
 
-            #if os(iOS)
-            if !UIDevice.isPhone {
-                filteredButtons.removeAll(equalTo: .rotate)
-            }
-
-            if !isChromecastEnabled {
-                filteredButtons.removeAll(equalTo: .playbackDestination)
-            }
-            #elseif os(tvOS)
-            filteredButtons.removeAll(equalTo: .pictureInPicture)
-            #endif
             if mediaSession.isRemotePlayback {
                 filteredButtons.removeAll { $0 == .aspectFill || $0 == .pictureInPicture }
+                #if os(iOS)
+                filteredButtons.removeAll(equalTo: .rotate)
+                #endif
             }
 
             if mediaSession.playbackItem?.audioStreams.isEmpty == true {
@@ -164,7 +151,7 @@ extension VideoPlayer.PlaybackControls.Toolbar {
         @ContentBuilder
         private var compactView: some View {
             let barButtons = barActionButtons
-            let menuButtons = menuActionButtons.subtracting(barActionButtons)
+            let menuButtons = menuActionButtons.subtracting(barButtons)
 
             Menu {
                 ForEach(
@@ -189,17 +176,20 @@ extension VideoPlayer.PlaybackControls.Toolbar {
 
         @ContentBuilder
         private var regularView: some View {
+            let barButtons = barActionButtons
+            let menuButtons = menuActionButtons
+
             HStack(spacing: viewLayout.toolbarButtonSpacing) {
-                ForEach(barActionButtons) { button in
+                ForEach(barButtons) { button in
                     view(for: button)
                         .frame(width: viewLayout.toolbarButtonSize, height: viewLayout.toolbarButtonSize)
                         .coordinatedFocus(ViewState.Focus.action(button.rawValue), selection: $focusedButton)
                 }
 
-                if menuActionButtons.isNotEmpty {
+                if menuButtons.isNotEmpty {
                     Menu {
                         ForEach(
-                            menuActionButtons,
+                            menuButtons,
                             content: view(for:)
                         )
                         .withViewContext(.isInMenu)
@@ -212,7 +202,7 @@ extension VideoPlayer.PlaybackControls.Toolbar {
             }
             .defaultFocus(
                 $focusedButton,
-                ViewState.Focus.action(barActionButtons.first?.rawValue ?? "menu"),
+                ViewState.Focus.action(barButtons.first?.rawValue ?? "menu"),
                 priority: .userInitiated
             )
             .focusSection()

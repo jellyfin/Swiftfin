@@ -16,8 +16,8 @@ extension NavigationRoute {
         NavigationRoute(id: "actionBarButtonSelector") {
             OrderedSectionSelectorView(
                 selection: selectedButtonsBinding.map(
-                    getter: { $0.filter { VideoPlayerActionButton.supportedCases.contains($0) } },
-                    setter: { $0 + selectedButtonsBinding.wrappedValue.subtracting(VideoPlayerActionButton.supportedCases) }
+                    getter: { $0.filter(\.isSupported) },
+                    setter: { $0 + selectedButtonsBinding.wrappedValue.filter { !$0.isSupported } }
                 ),
                 sources: VideoPlayerActionButton.supportedCases
             )
@@ -29,8 +29,8 @@ extension NavigationRoute {
         NavigationRoute(id: "actionMenuButtonSelector") {
             OrderedSectionSelectorView(
                 selection: selectedButtonsBinding.map(
-                    getter: { $0.filter { VideoPlayerActionButton.supportedCases.contains($0) } },
-                    setter: { $0 + selectedButtonsBinding.wrappedValue.subtracting(VideoPlayerActionButton.supportedCases) }
+                    getter: { $0.filter(\.isSupported) },
+                    setter: { $0 + selectedButtonsBinding.wrappedValue.filter { !$0.isSupported } }
                 ),
                 sources: VideoPlayerActionButton.supportedCases
             )

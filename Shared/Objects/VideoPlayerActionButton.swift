@@ -9,7 +9,7 @@
 import Defaults
 import UIKit
 
-enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Identifiable, Storable, SystemImageable {
+enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Storable, SupportedCaseIterable, SystemImageable {
 
     case aspectFill
     case audio
@@ -24,12 +24,12 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
     case previousChapter
     case sleepTimer
     case subtitles
+    case subtitleOffset
     #if os(iOS)
     case gestureLock
     case playbackDestination
     case rotate
     #endif
-    case subtitleOffset
 
     var displayTitle: String {
         switch self {
@@ -59,6 +59,8 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
             L10n.sleepTimer
         case .subtitles:
             L10n.subtitles
+        case .subtitleOffset:
+            L10n.subtitleOffset
         #if os(iOS)
         case .gestureLock:
             L10n.gestureLock
@@ -67,8 +69,6 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
         case .rotate:
             L10n.rotate
         #endif
-        case .subtitleOffset:
-            L10n.subtitleOffset
         }
     }
 
@@ -110,11 +110,7 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
     }
     #else
     var systemImage: String {
-        let usesLiquidGlassSymbols = if #available(iOS 26.0, *) {
-            true
-        } else {
-            false
-        }
+        let usesLiquidGlassSymbols = UIDevice.supportsLiquidGlass
 
         return switch self {
         case .aspectFill: "arrow.up.left.and.arrow.down.right"
@@ -140,55 +136,43 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
     var secondarySystemImage: String {
         switch self {
         case .aspectFill: "arrow.down.right.and.arrow.up.left"
-
         case .audio: "speaker.wave.2"
-
-        case .autoPlay:
-            if #available(iOS 26.0, *) {
-                "stop"
-            } else {
-                "stop.circle"
-            }
-
+        case .autoPlay: UIDevice.supportsLiquidGlass ? "stop" : "stop.circle"
         case .gestureLock: "lock.open.fill"
-
         case .pictureInPicture: "pip.exit"
-
         case .sleepTimer: "moon.zzz.fill"
-
         case .subtitles: "captions.bubble"
-
-        default:
-            systemImage
+        default: systemImage
         }
     }
     #endif
 
-    static var supportedCases: [Self] {
+    var isSupported: Bool {
+        switch self {
         #if os(iOS)
-        allCases.filter {
-            ($0 != .playbackDestination || Defaults[.Experimental.chromecast]) && ($0 != .rotate || UIDevice.isPhone)
-        }
+        case .playbackDestination:
+            Defaults[.Experimental.chromecast]
+        case .rotate:
+            UIDevice.isPhone
         #elseif os(tvOS)
-        allCases.filter { $0 != .pictureInPicture }
-        #else
-        allCases
+        case .pictureInPicture:
+            false
         #endif
+        default:
+            true
+        }
     }
 
-    static let defaultBarActionButtons: [VideoPlayerActionButton] = {
-        var buttons: [VideoPlayerActionButton] = [
-            .aspectFill,
-            .autoPlay,
-            .playPreviousItem,
-            .playNextItem,
-        ]
-        #if os(iOS)
-        buttons.insert(.rotate, at: 0)
-        buttons.append(.playbackDestination)
-        #endif
-        return buttons
-    }()
+    static var supportedCases: [Self] {
+        allCases.filter(\.isSupported)
+    }
+
+    static let defaultBarActionButtons: [VideoPlayerActionButton] = [
+        .aspectFill,
+        .autoPlay,
+        .playPreviousItem,
+        .playNextItem,
+    ]
 
     static let defaultMenuActionButtons: [VideoPlayerActionButton] = [
         .audio,
@@ -199,5 +183,5 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
         .sleepTimer,
         .pictureInPicture,
         .playbackSettings,
-    ].filter { supportedCases.contains($0) }
+    ].filter(\.isSupported)
 }
