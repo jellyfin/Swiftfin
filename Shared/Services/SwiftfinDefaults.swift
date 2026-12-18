@@ -370,6 +370,10 @@ extension Defaults.Keys {
                 UserKey("customDeviceProfileAction", default: .add)
             }
 
+            static var optionalFeatures: Key<[OptionalPlayerFeatures]> {
+                UserKey("optionalFeatures", default: OptionalPlayerFeatures.allCases)
+            }
+
             static var rates: Key<[Double]> {
                 UserKey("videoPlayerPlaybackRates", default: [0.5, 1.0, 1.25, 1.5, 2.0])
             }

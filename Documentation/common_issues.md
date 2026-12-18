@@ -36,10 +36,9 @@ Purple casts, washed out color, or no tone mapping at all. Both players handle H
 - **MPV** uses native sample-buffer presentation. Dolby Vision support depends on the source profile, metadata, and device capabilities.
 - **AVPlayer** requires a compatible container and device-supported HDR format.
 
-Start by forcing the server to tone map and see if this resolves your issue. These settings can be enabled from:
+Start by turning off **Dolby Vision** or **HDR** so the server tone maps instead, and see if this resolves your issue. These settings can be found in:
 
-*Settings > Advanced > Video Player > Playback Quality > HDR > Force Dolby Vision to Transcode*
-*Settings > Advanced > Video Player > Playback Quality > HDR > Force HDR to Transcode*
+*Settings > Advanced > Video Player > Playback Quality > Features*
 
 Please see the notes in the [Players Documentation](players.md) before reporting, and include your file's media info from Jellyfin Web.
 

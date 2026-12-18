@@ -26,11 +26,8 @@ struct PlaybackQualitySettingsView: View {
     private var appMaximumBitrateTest
     @Default(.VideoPlayer.Playback.compatibilityMode)
     private var compatibilityMode
-
-    @StoredValue(.User.forceDVTranscode)
-    private var forceDVTranscode
-    @StoredValue(.User.forceHDRTranscode)
-    private var forceHDRTranscode
+    @Default(.VideoPlayer.Playback.optionalFeatures)
+    private var optionalFeatures
 
     @Router
     private var router
@@ -112,20 +109,17 @@ struct PlaybackQualitySettingsView: View {
             }
 
             Section {
-                Toggle(
-                    L10n.forceDVTranscode,
-                    isOn: $forceDVTranscode
-                )
-
-                Toggle(
-                    L10n.forceHDRTranscode,
-                    isOn: $forceHDRTranscode
-                )
+                ForEach(OptionalPlayerFeatures.allCases, id: \.self) { feature in
+                    Toggle(
+                        feature.displayTitle,
+                        isOn: $optionalFeatures.contains(feature)
+                    )
+                }
             } header: {
-                Text(L10n.hdr)
+                Text(L10n.features)
             } footer: {
                 VStack(alignment: .leading) {
-                    Text(L10n.forceDVHDRTranscodeMessage)
+                    Text(L10n.optionalPlayerFeaturesDescription)
 
                     if !UIDevice.PlaybackCapabilities.isDeviceHDRCapable {
                         Label(L10n.deviceHDRWarning, systemImage: "exclamationmark.circle.fill")

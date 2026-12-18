@@ -29,7 +29,7 @@ Swiftfin offers two player engines: **MPV** and **AVPlayer**. MPV is the default
 
 **Notes:**
 
-- [1] Tone mapping is performed by your Jellyfin server when a source can't be presented on your device, or when forced with **Force HDR to Transcode** or **Force Dolby Vision to Transcode**.
+- [1] Tone mapping is performed by your Jellyfin server when a source can't be presented on your device, or when **HDR** or **Dolby Vision** is turned off under [Optional Features](#optional-features).
 - [2] MPV can be used with system screen mirroring, but does not hand video off to AirPlay receivers.
 - [3] MPV uses software decoding for formats your device can't decode in hardware (for example VC-1 or VP9), which uses more power.
 
@@ -59,17 +59,19 @@ Swiftfin offers two player engines: **MPV** and **AVPlayer**. MPV is the default
 | [AC3](https://en.wikipedia.org/wiki/Dolby_Digital)                      | ✅   | ✅        |
 | [ALAC](https://en.wikipedia.org/wiki/Apple_Lossless_Audio_Codec)        | ✅   | ✅        |
 | [DTS](https://en.wikipedia.org/wiki/DTS_(company)#DTS_Digital_Surround) | ✅   | ❌        |
-| [DTS-HD](https://en.wikipedia.org/wiki/DTS-HD_Master_Audio)             | ✅   | ❌        |
+| [DTS-HD](https://en.wikipedia.org/wiki/DTS-HD_Master_Audio)             | 🔶 [2] | ❌        |
 | [EAC3](https://en.wikipedia.org/wiki/Dolby_Digital_Plus)                | ✅   | ✅        |
 | [FLAC](https://en.wikipedia.org/wiki/FLAC)                              | ✅   | ✅        |
 | [MP3](https://en.wikipedia.org/wiki/MP3)                                | ✅   | 🔶 [1]    |
 | [Opus](https://en.wikipedia.org/wiki/Opus_(audio_format))               | ✅   | ❌        |
 | [PCM](https://en.wikipedia.org/wiki/Pulse-code_modulation)              | ✅   | 🔶 [1]    |
-| [TrueHD](https://en.wikipedia.org/wiki/Dolby_TrueHD)                    | ✅   | ❌        |
+| [TrueHD](https://en.wikipedia.org/wiki/Dolby_TrueHD)                    | ✅ [3] | ❌        |
 
 **Notes:**
 
 - [1] AVPlayer has limited support for these formats. MP3 and PCM are supported in MOV files (PCM is also supported in AVI, WAV, AIFF, and CAF), and MP3 is supported as a standalone audio file.
+- [2] MPV only direct plays DTS, DTS-ES, and DTS 96/24. Any other DTS variant, such as DTS-HD Master Audio, DTS-HD High Resolution, or DTS:X, is converted by the server while the video can still play directly.
+- [3] TrueHD can be turned off under [Optional Features](#optional-features) for devices that cannot decode it fast enough.
 - Unsupported codecs will require transcoding to play.
 
 ---
@@ -137,7 +139,22 @@ Swiftfin offers two player engines: **MPV** and **AVPlayer**. MPV is the default
 - [3] AVPlayer plays the base layer only and ignores the enhancement layer.
 - [4] HDR10+ plays as HDR10 and dynamic metadata is ignored.
 - Actual HDR output depends on your display. Unsupported video ranges will require tone mapping.
-- If HDR or Dolby Vision looks wrong, try **Force HDR to Transcode** or **Force Dolby Vision to Transcode**.
+- If HDR or Dolby Vision looks wrong, turn off **HDR** or **Dolby Vision** under [Optional Features](#optional-features).
+
+---
+
+## Optional Features
+
+Some formats can be turned off in **Settings > Advanced > Video Player > Playback Quality > Features**. All features are on by default. When a feature is off, your Jellyfin server converts that format before playback instead of sending it to the player directly.
+
+| Feature      | When turned off                                                     |
+| ------------ | ------------------------------------------------------------------- |
+| Dolby Vision | Dolby Vision is tone mapped by the server.                          |
+| HDR          | HDR10, HDR10+, HLG, and Dolby Vision are tone mapped by the server. |
+| TrueHD       | TrueHD audio is converted by the server.                            |
+
+- These settings are saved per user.
+- Turn a feature off if that format stutters, stalls, or looks wrong on your device.
 
 ---
 

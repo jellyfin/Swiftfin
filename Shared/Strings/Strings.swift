@@ -754,6 +754,8 @@ internal enum L10n {
   internal static let favorited = L10n.tr("Localizable", "favorited", fallback: "Favorited")
   /// Favorites
   internal static let favorites = L10n.tr("Localizable", "favorites", fallback: "Favorites")
+  /// Features
+  internal static let features = L10n.tr("Localizable", "features", fallback: "Features")
   /// Featurette
   internal static let featurette = L10n.tr("Localizable", "featurette", fallback: "Featurette")
   /// File
@@ -768,12 +770,6 @@ internal enum L10n {
   internal static let folders = L10n.tr("Localizable", "folders", fallback: "Folders")
   /// Forced
   internal static let forced = L10n.tr("Localizable", "forced", fallback: "Forced")
-  /// Forces HDR to transcode from the server instead of allowing the player to tone map it.
-  internal static let forceDVHDRTranscodeMessage = L10n.tr("Localizable", "forceDVHDRTranscodeMessage", fallback: "Forces HDR to transcode from the server instead of allowing the player to tone map it.")
-  /// Force Dolby Vision to transcode
-  internal static let forceDVTranscode = L10n.tr("Localizable", "forceDVTranscode", fallback: "Force Dolby Vision to transcode")
-  /// Force HDR to transcode
-  internal static let forceHDRTranscode = L10n.tr("Localizable", "forceHDRTranscode", fallback: "Force HDR to transcode")
   /// Force remote media transcoding
   internal static let forceRemoteTranscoding = L10n.tr("Localizable", "forceRemoteTranscoding", fallback: "Force remote media transcoding")
   /// Force subtitle burn-in
@@ -1232,6 +1228,8 @@ internal enum L10n {
   internal static let openInSafari = L10n.tr("Localizable", "openInSafari", fallback: "Open in Safari")
   /// Open library
   internal static let openLibrary = L10n.tr("Localizable", "openLibrary", fallback: "Open library")
+  /// Disabled features are transcoded by the server instead of played directly.
+  internal static let optionalPlayerFeaturesDescription = L10n.tr("Localizable", "optionalPlayerFeaturesDescription", fallback: "Disabled features are transcoded by the server instead of played directly.")
   /// Options
   internal static let options = L10n.tr("Localizable", "options", fallback: "Options")
   /// Orange
