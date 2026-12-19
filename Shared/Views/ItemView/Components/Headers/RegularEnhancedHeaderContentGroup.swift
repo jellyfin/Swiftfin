@@ -36,6 +36,11 @@ extension ItemView {
             @StoredValue(.User.itemViewAttributes)
             private var attributes
 
+            #if os(iOS)
+            @Environment(\.browseFoldContentSize)
+            private var browseFoldContentSize
+            #endif
+
             private let headerAspectRatio = 2.0
 
             private var artworkWidth: CGFloat {
@@ -44,7 +49,14 @@ extension ItemView {
             }
 
             private var artworkHeight: CGFloat {
-                artworkWidth / headerAspectRatio
+                let ideal = artworkWidth / headerAspectRatio
+                #if os(iOS)
+                if let browseFoldContentSize {
+                    // Keep Play and the title within reach in the shallow upper pane.
+                    return min(ideal, browseFoldContentSize.height * 0.48)
+                }
+                #endif
+                return ideal
             }
 
             private var detailsLayout: AnyLayout {

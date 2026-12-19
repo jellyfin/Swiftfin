@@ -36,6 +36,11 @@ extension ItemView {
             @StoredValue(.User.itemViewAttributes)
             private var attributes
 
+            #if os(iOS)
+            @Environment(\.browseFoldContentSize)
+            private var browseFoldContentSize
+            #endif
+
             private let headerAspectRatio = 1.6
 
             private var artworkLayout: ViewLayout {
@@ -44,6 +49,16 @@ extension ItemView {
                 }
 
                 return viewLayout.resolving(size: navigation.sizeIncludingSafeArea)
+            }
+
+            private var artworkHeight: CGFloat {
+                let ideal = artworkLayout.size.width / headerAspectRatio
+                #if os(iOS)
+                if let browseFoldContentSize {
+                    return min(ideal, browseFoldContentSize.height * 0.48)
+                }
+                #endif
+                return ideal
             }
 
             private var materialInsets: EdgeInsets {
@@ -99,7 +114,7 @@ extension ItemView {
                 VStack(alignment: .center, spacing: 10) {
                     ZStack(alignment: .bottom) {
                         Color.clear
-                            .frame(height: max(0, artworkLayout.size.width - 2 * artworkLayout.edgePadding) / headerAspectRatio)
+                            .frame(height: max(0, artworkHeight - 2 * artworkLayout.edgePadding / headerAspectRatio))
 
                         logo
                     }
@@ -176,7 +191,7 @@ extension ItemView {
                             }
                             .frame(
                                 width: artworkLayout.size.width,
-                                height: artworkLayout.size.width / headerAspectRatio
+                                height: artworkHeight
                             )
                             .clipped()
                             .accessibilityHidden(true)
