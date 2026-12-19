@@ -63,6 +63,8 @@ struct VideoPlayerSettingsView: View {
     #if os(iOS)
     @Default(.VideoPlayer.Transition.automaticPictureInPicture)
     private var automaticPictureInPicture
+    @Default(.VideoPlayer.startInLandscape)
+    private var startInLandscape
     #endif
 
     // MARK: - Timestamp Defaults
@@ -142,6 +144,10 @@ struct VideoPlayerSettingsView: View {
 
             #if os(iOS)
             Toggle(L10n.automaticPictureInPicture, isOn: $automaticPictureInPicture)
+
+            if UIDevice.isPhone {
+                Toggle(L10n.startInLandscape, isOn: $startInLandscape)
+            }
             #endif
         }
     }

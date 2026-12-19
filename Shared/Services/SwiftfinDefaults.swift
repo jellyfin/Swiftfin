@@ -283,6 +283,10 @@ extension Defaults.Keys {
             UserKey("sleepTimerAction", default: .pause)
         }
 
+        static var startInLandscape: Key<Bool> {
+            UserKey("videoPlayerStartInLandscape", default: false)
+        }
+
         static var supplements: Key<[VideoPlayerSupplementType]> {
             UserKey(
                 "videoPlayerSupplements",
