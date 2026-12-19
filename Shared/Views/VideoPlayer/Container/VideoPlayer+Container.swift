@@ -125,23 +125,36 @@ extension VideoPlayer {
         }
         #endif
 
-        private var tabletopRegion: CGRect? {
-            (view as? LayoutView)?.tabletopRegion
+        /// Where the video and the controls go on a Duo half open as a
+        /// laptop or a book; `.none` everywhere else, fully open included.
+        private var foldLayout: VideoPlayerFoldLayout {
+            (view as? LayoutView)?.foldLayout ?? .none
         }
 
-        private var playbackControlsTopInset: CGFloat {
-            tabletopRegion.map { $0.maxY - view.bounds.minY } ?? 0
+        /// How far the controls sit in from each of the view's edges.
+        private var playbackControlsInsets: UIEdgeInsets {
+            let insets = VideoPlayerFoldLayout.insets(of: foldLayout.controlsFrame, in: view.bounds)
+            return UIEdgeInsets(top: insets.top, left: insets.left, bottom: insets.bottom, right: insets.right)
         }
 
         private var playbackControlsSafeAreaInsets: UIEdgeInsets {
-            var insets = view.safeAreaInsets
-            insets.top = max(0, insets.top - playbackControlsTopInset)
-            return insets
+            let controls = playbackControlsInsets
+            let safeArea = view.safeAreaInsets
+            return UIEdgeInsets(
+                top: max(0, safeArea.top - controls.top),
+                left: max(0, safeArea.left - controls.left),
+                bottom: max(0, safeArea.bottom - controls.bottom),
+                right: max(0, safeArea.right - controls.right)
+            )
         }
 
         private var viewLayout: ViewLayout {
-            ViewLayout(
-                size: CGSize(width: view.bounds.width, height: view.bounds.height - playbackControlsTopInset),
+            let controls = playbackControlsInsets
+            return ViewLayout(
+                size: CGSize(
+                    width: view.bounds.width - controls.left - controls.right,
+                    height: view.bounds.height - controls.top - controls.bottom
+                ),
                 traits: traitCollection
             )
         }
@@ -473,11 +486,16 @@ extension VideoPlayer {
         }
 
         func playerLocation(fromControls point: CGPoint) -> CGPoint {
-            guard viewState.isTabletop, playbackControlsView.bounds.height > 0 else {
+            guard viewState.isTabletop else {
                 return playerView.convert(point, from: playbackControlsView)
             }
 
-            return CGPoint(x: point.x, y: point.y * playerView.bounds.height / playbackControlsView.bounds.height)
+            // Split at the fold, the controls stand for the video beside them.
+            return VideoPlayerFoldLayout.videoPoint(
+                fromControls: point,
+                controlsSize: playbackControlsView.bounds.size,
+                videoSize: playerView.bounds.size
+            )
         }
 
         private var playbackControlsView: UIView {
@@ -535,6 +553,11 @@ extension VideoPlayer {
         private var playerCompactBottomAnchor: NSLayoutConstraint?
         private var playerRegularBottomAnchor: NSLayoutConstraint?
         private var playbackControlsTopAnchor: NSLayoutConstraint?
+        private var playbackControlsLeadingAnchor: NSLayoutConstraint?
+        private var playbackControlsTrailingAnchor: NSLayoutConstraint?
+        private var playbackControlsBottomAnchor: NSLayoutConstraint?
+        private var playerLeadingAnchor: NSLayoutConstraint?
+        private var playerTrailingAnchor: NSLayoutConstraint?
         #if os(tvOS)
         private var supplementHeightAnchor: NSLayoutConstraint?
         private var supplementBottomAnchor: NSLayoutConstraint?
@@ -611,7 +634,7 @@ extension VideoPlayer {
 
         private var isDismissing = false
         private var didInitiallyAppear: Bool = false
-        private var lastSupplementLayout: (layout: ViewLayout, safeAreaInsets: UIEdgeInsets, tabletop: CGRect?)?
+        private var lastSupplementLayout: (layout: ViewLayout, safeAreaInsets: UIEdgeInsets, fold: VideoPlayerFoldLayout)?
 
         #if os(tvOS)
         let onPressEvent = OnPressEvent()
@@ -892,9 +915,16 @@ extension VideoPlayer {
             playerCompactBottomAnchor = bottomAnchor
             playerRegularBottomAnchor = playerView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
 
+            // Left and right, not leading and trailing: the fold's halves are
+            // the screen's, whatever the layout direction.
+            let leadingAnchor = playerView.leftAnchor.constraint(equalTo: view.leftAnchor)
+            let trailingAnchor = playerView.rightAnchor.constraint(equalTo: view.rightAnchor)
+            playerLeadingAnchor = leadingAnchor
+            playerTrailingAnchor = trailingAnchor
+
             NSLayoutConstraint.activate([
-                playerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                playerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                leadingAnchor,
+                trailingAnchor,
                 playerView.topAnchor.constraint(equalTo: view.topAnchor),
             ])
 
@@ -961,13 +991,19 @@ extension VideoPlayer {
             ])
             #else
             let topAnchor = playbackControlsView.topAnchor.constraint(equalTo: view.topAnchor)
+            let leadingAnchor = playbackControlsView.leftAnchor.constraint(equalTo: view.leftAnchor)
+            let trailingAnchor = playbackControlsView.rightAnchor.constraint(equalTo: view.rightAnchor)
+            let bottomAnchor = playbackControlsView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
             playbackControlsTopAnchor = topAnchor
+            playbackControlsLeadingAnchor = leadingAnchor
+            playbackControlsTrailingAnchor = trailingAnchor
+            playbackControlsBottomAnchor = bottomAnchor
 
             NSLayoutConstraint.activate([
-                playbackControlsView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                playbackControlsView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                leadingAnchor,
+                trailingAnchor,
                 topAnchor,
-                playbackControlsView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+                bottomAnchor,
             ])
             #endif
 
@@ -985,14 +1021,16 @@ extension VideoPlayer {
             updateSystemSafeArea()
             let layout = viewLayout
             let safeAreaInsets = playbackControlsSafeAreaInsets
-            let tabletop = tabletopRegion
+            let fold = foldLayout
             guard playerCompactBottomAnchor != nil,
                   lastSupplementLayout?.layout != layout || lastSupplementLayout?.safeAreaInsets != safeAreaInsets ||
-                  lastSupplementLayout?.tabletop != tabletop
+                  lastSupplementLayout?.fold != fold
             else { return }
 
             #if os(iOS)
-            if lastSupplementLayout?.tabletop != tabletop {
+            // Only the gestures in flight reset as the posture changes: the
+            // same player and controls views move, so playback carries on.
+            if lastSupplementLayout?.fold != fold {
                 viewState.cancelTapGesture()
                 viewState.cancelScrub()
                 viewState.resetZoom()
@@ -1001,7 +1039,7 @@ extension VideoPlayer {
             }
             #endif
 
-            lastSupplementLayout = (layout, safeAreaInsets, tabletop)
+            lastSupplementLayout = (layout, safeAreaInsets, fold)
             if viewState.layoutSize != layout.size {
                 viewState.layoutSize = layout.size
             }
@@ -1031,10 +1069,10 @@ extension VideoPlayer {
         }
 
         private func adjustConstraints(isCompact: Bool) {
-            let tabletop = tabletopRegion
-            let isCompact = isCompact && tabletop == nil
+            let fold = foldLayout
+            let isCompact = isCompact && !fold.isSplit
             viewState.isCompact = isCompact
-            viewState.isTabletop = tabletop != nil
+            viewState.isTabletop = fold.isSplit
 
             guard let playerCompactBottomAnchor
             else { return }
@@ -1049,10 +1087,17 @@ extension VideoPlayer {
                 playerRegularBottomAnchor?.isActive = true
             }
 
-            playerRegularBottomAnchor?.constant = tabletop.map { $0.minY - view.bounds.maxY } ?? 0
-            playbackControlsTopAnchor?.constant = playbackControlsTopInset
-            playerView.clipsToBounds = tabletop != nil
-            playbackControlsView.clipsToBounds = tabletop != nil
+            let video = VideoPlayerFoldLayout.insets(of: fold.videoFrame, in: view.bounds)
+            let controls = playbackControlsInsets
+            playerLeadingAnchor?.constant = video.left
+            playerTrailingAnchor?.constant = -video.right
+            playerRegularBottomAnchor?.constant = -video.bottom
+            playbackControlsTopAnchor?.constant = controls.top
+            playbackControlsLeadingAnchor?.constant = controls.left
+            playbackControlsTrailingAnchor?.constant = -controls.right
+            playbackControlsBottomAnchor?.constant = -controls.bottom
+            playerView.clipsToBounds = fold.isSplit
+            playbackControlsView.clipsToBounds = fold.isSplit
 
             supplementOffset = viewState
                 .isPresentingSupplement ? -presentedOffset : -dismissedSupplementContainerOffset

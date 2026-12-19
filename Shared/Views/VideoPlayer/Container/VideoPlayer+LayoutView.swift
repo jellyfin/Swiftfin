@@ -12,32 +12,38 @@ extension VideoPlayer {
 
     final class LayoutView: UIView {
 
-        private var divisionFrames: [CGRect] = [] {
+        /// The active division regions crossing this view (half open).
+        private var divisions: [VideoPlayerFoldLayout.Division] = [] {
             didSet {
-                if divisionFrames != oldValue {
+                if divisions != oldValue {
                     setNeedsLayout()
                 }
             }
         }
 
-        var tabletopRegion: CGRect? {
-            divisionFrames
-                .map { bounds.intersection($0) }
-                .first {
-                    !$0.isEmpty && $0.width > $0.height &&
-                        $0.minX == bounds.minX && $0.maxX == bounds.maxX &&
-                        $0.minY > bounds.minY && $0.maxY < bounds.maxY
-                }
+        var foldLayout: VideoPlayerFoldLayout {
+            VideoPlayerFoldLayout.make(bounds: bounds, divisions: divisions)
+        }
+
+        private func readDivisions() {
+            #if os(iOS)
+            if #available(iOS 27.1, *) {
+                // Without `.includeInactive` iOS returns only active regions:
+                // fully open, the list empties and the player spans the view.
+                divisions = reservedRegions(kind: .division)
+                    .map { VideoPlayerFoldLayout.Division(frame: $0.frame, isActive: true) }
+            }
+            #endif
         }
 
         override func updateConstraints() {
-            #if os(iOS)
-            if #available(iOS 27.1, *) {
-                divisionFrames = reservedRegions(kind: .division).map(\.frame)
-            }
-            #endif
-
+            readDivisions()
             super.updateConstraints()
+        }
+
+        override func layoutSubviews() {
+            readDivisions()
+            super.layoutSubviews()
         }
     }
 }
