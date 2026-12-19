@@ -147,6 +147,12 @@ final class Robot {
             sleep(3)
         }
 
+        XCTContext.runActivity(named: name) { activity in
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            activity.add(shot)
+        }
         snapshot(name, timeWaitingForIdle: waitForIdle ? 20 : 0)
         return self
     }
