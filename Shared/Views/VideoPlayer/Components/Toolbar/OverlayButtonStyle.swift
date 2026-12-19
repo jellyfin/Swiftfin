@@ -125,8 +125,9 @@ extension VideoPlayer.PlaybackControls {
         @ContentBuilder
         private func label(_ configuration: Configuration) -> some View {
             configuration.label
-                .foregroundStyle(isEnabled ? isFocused ? AnyShapeStyle(Color.black) : AnyShapeStyle(HierarchicalShapeStyle.primary) :
-                    AnyShapeStyle(Color.gray)
+                .foregroundStyle(
+                    isEnabled ? isFocused ? AnyShapeStyle(Color.black) : AnyShapeStyle(HierarchicalShapeStyle.primary) :
+                        AnyShapeStyle(Color.gray)
                 )
                 .labelStyle(.iconOnly)
                 .if(sizing == .toolbar) { label in
