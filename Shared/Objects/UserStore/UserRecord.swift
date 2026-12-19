@@ -14,6 +14,7 @@ final class UserRecord: Identifiable {
 
     nonisolated let id: String
     private(set) var value: UserDto?
+    var pendingAutoPlay: Bool?
 
     @ObservationIgnored
     private var revision: UInt64 = 0
@@ -37,6 +38,7 @@ final class UserRecord: Identifiable {
     }
 
     func invalidate() {
+        pendingAutoPlay = nil
         value = nil
     }
 }

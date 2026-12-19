@@ -34,6 +34,7 @@ extension VideoPlayer {
         private var supplementContent: some View {
             VideoPlayer.UIContainerViewController.SupplementContainerView()
                 .frame(height: viewState.supplementHeight)
+                .animation(nil, value: viewState.supplementHeight)
                 .frame(
                     height: max(0, viewState.supplementVisibleHeight - viewState.systemInsets.bottom),
                     alignment: .top
@@ -61,8 +62,12 @@ extension VideoPlayer {
                 PlaybackButtons()
                     .isVisible(viewState.visibleElements.contains(.playbackButtons))
                     .enabled(viewState.visibleElements.contains(.playbackButtons))
+                    .allowsHitTesting(viewState.visibleElements.contains(.playbackButtons))
             } progress: {
                 PlaybackProgress()
+                    .animation(nil, value: viewState.layoutSize.width)
+                    .animation(nil, value: viewState.systemInsets.leading)
+                    .animation(nil, value: viewState.systemInsets.trailing)
                     .isVisible(viewState.isPresentingProgress)
                     .enabled(viewState.isPresentingProgress)
                     .frame(maxWidth: .infinity, alignment: .leading)

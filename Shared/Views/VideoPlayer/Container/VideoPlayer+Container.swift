@@ -770,15 +770,16 @@ extension VideoPlayer {
             guard !isPanning, let playerCompactBottomAnchor
             else { return }
 
-            let presentedOffset = supplementContainerOffset()
+            supplementHeight = supplementContainerOffset()
+            view.layoutIfNeeded()
+
+            let offset = didPresent ? -supplementHeight : -dismissedSupplementContainerOffset
             #if os(iOS)
             withAnimation(.spring(response: viewState.isCompact ? 0.75 : 0.6, dampingFraction: 0.8)) {
-                supplementHeight = presentedOffset
-                supplementOffset = didPresent ? -presentedOffset : -dismissedSupplementContainerOffset
+                supplementOffset = offset
             }
             #else
-            supplementHeight = presentedOffset
-            supplementOffset = didPresent ? -presentedOffset : -dismissedSupplementContainerOffset
+            supplementOffset = offset
             #endif
 
             playerCompactBottomAnchor.constant = compactPlayerAnchorOffset

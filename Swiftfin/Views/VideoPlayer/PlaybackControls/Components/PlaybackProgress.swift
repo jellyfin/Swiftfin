@@ -27,6 +27,7 @@ extension VideoPlayer.PlaybackControls {
             func makeBody(configuration: SliderContainerStyleConfiguration) -> some View {
                 CapsuleSliderStyle()
                     .makeBody(configuration: configuration)
+                    .animation(.linear(duration: 0.05), value: configuration.value)
                     .background {
                         // Glass must not composite or clip the expanding progress fill.
                         Color.clear
@@ -188,7 +189,6 @@ extension VideoPlayer.PlaybackControls {
                     .easeInOut(duration: 1.1)
                 }
             }
-            .animation(.linear(duration: 0.05), value: scrubbedSeconds)
             .frame(height: 10)
             .disabled(!mediaSession.canSeek)
         }

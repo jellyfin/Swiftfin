@@ -59,22 +59,23 @@ extension PlaybackAdjustmentSupplement: VideoPlayerSupplement {
             )
             .frame(maxWidth: viewLayout.isLarge ? 1200 : 700)
             .frame(maxWidth: .infinity)
-            .edgePadding(.horizontal)
-            .padding(.vertical, viewLayout.isLarge ? 24 : 12)
-            .padding(.leading, viewState.supplementInsets.leading)
-            .padding(.trailing, viewState.supplementInsets.trailing)
-            .scrollIfLargerThanContainer()
-            .padding(.bottom, viewState.supplementInsets.bottom)
+            .padding(viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets))
         }
 
         @ContentBuilder
         var standardView: some View {
-            content
+            ScrollView {
+                content
+            }
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
         }
 
         @ContentBuilder
         var largeView: some View {
-            content
+            standardView
                 .focusSection()
         }
     }
