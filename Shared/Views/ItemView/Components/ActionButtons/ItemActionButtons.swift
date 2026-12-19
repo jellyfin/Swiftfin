@@ -91,7 +91,8 @@ struct ItemActionButtons: View {
     private static func isAvailable(
         _ button: ItemActionButton,
         for provider: ItemContentGroupProvider,
-        enabledTrailers: TrailerSelection
+        enabledTrailers: TrailerSelection,
+        isDownloadsEnabled: Bool
     ) -> Bool {
         switch button {
         case .played:
@@ -115,17 +116,9 @@ struct ItemActionButtons: View {
         #if os(iOS)
         case .editMetadata:
             provider.item.canEditMetadata
+        case .download:
+            isDownloadsEnabled && provider.userSession?.downloadManager.isAvailable(for: provider.item) == true
         #endif
-        }
-    }
-
-    private static func availableButtons(
-        _ buttons: [ItemActionButton],
-        for provider: ItemContentGroupProvider,
-        enabledTrailers: TrailerSelection
-    ) -> [ItemActionButton] {
-        buttons.filter {
-            isAvailable($0, for: provider, enabledTrailers: enabledTrailers)
         }
     }
 
@@ -133,10 +126,15 @@ struct ItemActionButtons: View {
         bar: [ItemActionButton],
         menu: [ItemActionButton],
         for provider: ItemContentGroupProvider,
-        enabledTrailers: TrailerSelection
+        enabledTrailers: TrailerSelection,
+        isDownloadsEnabled: Bool
     ) -> (visible: [ItemActionButton], overflow: [ItemActionButton], menu: [ItemActionButton]) {
-        let bar = availableButtons(bar, for: provider, enabledTrailers: enabledTrailers)
-        let menu = availableButtons(menu, for: provider, enabledTrailers: enabledTrailers)
+        func isAvailable(_ button: ItemActionButton) -> Bool {
+            Self.isAvailable(button, for: provider, enabledTrailers: enabledTrailers, isDownloadsEnabled: isDownloadsEnabled)
+        }
+
+        let bar = bar.filter(isAvailable)
+        let menu = menu.filter(isAvailable)
 
         let hasBarMenu = ViewLayout.platformDefault.isLarge && (menu.isNotEmpty || bar.count > maximumButtons)
         let visible = Array(bar.prefix(hasBarMenu ? maximumButtons - 1 : maximumButtons))
@@ -150,7 +148,7 @@ struct ItemActionButtons: View {
     }
 
     @ContentBuilder
-    static func view(for button: ItemActionButton) -> some View {
+    static func view(for button: ItemActionButton, provider: ItemContentGroupProvider) -> some View {
         Group {
             switch button {
             case .played:
@@ -174,6 +172,10 @@ struct ItemActionButtons: View {
             #if os(iOS)
             case .editMetadata:
                 Edit()
+            case .download:
+                if let manager = provider.userSession?.downloadManager {
+                    Download(manager: manager, provider: provider)
+                }
             #endif
             }
         }
@@ -188,7 +190,7 @@ struct ItemActionButtons: View {
         if buttons.isNotEmpty || hasBarMenu {
             HStack(alignment: .center, spacing: viewLayout.value(standard: 8, large: 24)) {
                 ForEach(buttons) { button in
-                    Self.view(for: button)
+                    Self.view(for: button, provider: provider)
                         .labelStyle(ItemActionButtonLabelStyle(activeColor: button.activeColor))
                         .coordinatedFocus(button.id, selection: focusedButton)
                 }
@@ -238,6 +240,8 @@ extension ItemActionButtons {
         private var barActionButtons
         @Default(.Customization.itemMenuActionButtons)
         private var menuActionButtons
+        @Default(.Experimental.downloads)
+        private var isDownloadsEnabled
 
         func resolvedButtons(
             for provider: ItemContentGroupProvider
@@ -246,7 +250,8 @@ extension ItemActionButtons {
                 bar: barActionButtons,
                 menu: menuActionButtons,
                 for: provider,
-                enabledTrailers: enabledTrailers
+                enabledTrailers: enabledTrailers,
+                isDownloadsEnabled: isDownloadsEnabled
             )
         }
     }
@@ -262,19 +267,17 @@ extension ItemActionButtons {
         @ContentBuilder
         var body: some View {
             Group {
-                ForEach(
-                    buttons,
-                    content: ItemActionButtons.view(for:)
-                )
+                ForEach(buttons) { button in
+                    ItemActionButtons.view(for: button, provider: provider)
+                }
 
                 if buttons.isNotEmpty, menuButtons.isNotEmpty {
                     Divider()
                 }
 
-                ForEach(
-                    menuButtons,
-                    content: ItemActionButtons.view(for:)
-                )
+                ForEach(menuButtons) { button in
+                    ItemActionButtons.view(for: button, provider: provider)
+                }
             }
             .environmentObject(provider)
             .withViewContext(.isInMenu)
