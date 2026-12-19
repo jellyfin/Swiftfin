@@ -14,7 +14,7 @@ struct RemoteImageProvidersLibrary: PagingLibrary {
     let parent: TitledLibraryParent
 
     init(itemID: String) {
-        self.parent = .init(displayTitle: "Providers", id: itemID)
+        self.parent = .init(title: "Providers", id: itemID)
     }
 
     func retrievePage(

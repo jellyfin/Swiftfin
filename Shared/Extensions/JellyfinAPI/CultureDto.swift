@@ -8,23 +8,22 @@
 
 import Foundation
 import JellyfinAPI
+import SwiftUI
 
 extension CultureDto: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         if let twoLetterISOLanguageName,
            let name = Locale.current.localizedString(forLanguageCode: twoLetterISOLanguageName) {
-            return name
+            name
+        } else if let threeLetterISOLanguageNames,
+                  let name = threeLetterISOLanguageNames
+                    .compactMap({ Locale.current.localizedString(forLanguageCode: $0) })
+                    .first {
+            name
+        } else {
+            displayName ?? L10n.unknown
         }
-
-        if let threeLetterISOLanguageNames,
-           let displayName = threeLetterISOLanguageNames
-            .compactMap({ Locale.current.localizedString(forLanguageCode: $0) })
-            .first {
-            return displayName
-        }
-
-        return displayName ?? L10n.unknown
     }
 }
 

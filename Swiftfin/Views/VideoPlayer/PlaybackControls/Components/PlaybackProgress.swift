@@ -193,17 +193,6 @@ extension VideoPlayer.PlaybackControls {
             .disabled(!mediaSession.canSeek)
         }
 
-        private var accessibilityValue: String {
-            guard let runtime = mediaSession.item.runtime, runtime > .zero else {
-                return announcedSeconds.formatted(.spokenRuntime)
-            }
-
-            return L10n.playbackPositionOfTotal(
-                announcedSeconds.formatted(.spokenRuntime),
-                runtime.formatted(.spokenRuntime)
-            )
-        }
-
         private func accessibilityAdjust(_ direction: AccessibilityAdjustmentDirection) {
             let interval: Duration = switch direction {
             case .increment: jumpForwardInterval.rawValue
@@ -227,7 +216,7 @@ extension VideoPlayer.PlaybackControls {
                         .trackingSize($sliderSize)
                         .accessibilityElement()
                         .accessibilityLabel(L10n.playbackPosition)
-                        .accessibilityValue(accessibilityValue)
+                        .accessibilityValue(Text(announcedSeconds, format: .playbackPosition(total: mediaSession.item.runtime)))
                         .accessibilityAdjustableAction(accessibilityAdjust)
                         .accessibilityFocused($isAccessibilityFocused)
                         .contentShape(.accessibility, Rectangle().inset(by: -15))

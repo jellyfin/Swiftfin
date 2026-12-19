@@ -60,6 +60,10 @@ extension VideoPlayer.PlaybackControls {
             viewState.scrubbedSeconds
         }
 
+        private func remainingTime(in runtime: Duration, at position: Duration) -> Duration {
+            max(.zero, runtime - position)
+        }
+
         @ContentBuilder
         private var playbackStatusIndicator: some View {
             if mediaSession.activity == .loading || mediaSession.playbackState.isBuffering {
@@ -115,7 +119,7 @@ extension VideoPlayer.PlaybackControls {
                 if includesDetail {
                     Group {
                         if let runtime = mediaSession.item.runtime {
-                            Text(runtime - viewState.playbackSeconds, format: .runtime)
+                            Text(remainingTime(in: runtime, at: viewState.playbackSeconds), format: .runtime)
                         } else {
                             Text(verbatim: .emptyRuntime)
                         }
@@ -130,7 +134,7 @@ extension VideoPlayer.PlaybackControls {
                 if let runtime = mediaSession.item.runtime {
                     switch trailingTimestampType {
                     case .timeLeft:
-                        Text(.zero - (runtime - scrubbedSeconds), format: .runtime)
+                        Text(.zero - remainingTime(in: runtime, at: scrubbedSeconds), format: .runtime)
                             .accessibilityIdentifier("playbackRemainingTime")
 
                     case .totalTime:
@@ -149,12 +153,12 @@ extension VideoPlayer.PlaybackControls {
             }
         }
 
-        private var trailingAccessibilityValue: String {
-            guard let runtime = mediaSession.item.runtime else { return L10n.unknown }
+        private var trailingAccessibilityValue: Text {
+            guard let runtime = mediaSession.item.runtime else { return Text(L10n.unknown) }
 
             return switch trailingTimestampType {
-            case .timeLeft: (runtime - scrubbedSeconds).formatted(.spokenRuntime)
-            case .totalTime: runtime.formatted(.spokenRuntime)
+            case .timeLeft: Text(remainingTime(in: runtime, at: scrubbedSeconds), format: .runtime)
+            case .totalTime: Text(runtime, format: .runtime)
             }
         }
 
@@ -173,7 +177,7 @@ extension VideoPlayer.PlaybackControls {
                 }
                 .foregroundStyle(.primary, .secondary)
                 .accessibilityLabel(L10n.timeElapsed)
-                .accessibilityValue(scrubbedSeconds.formatted(.spokenRuntime))
+                .accessibilityValue(Text(scrubbedSeconds, format: .runtime))
                 .accessibilityHint(L10n.trailingTimestampAccessibilityHint)
 
                 Spacer()
@@ -203,10 +207,15 @@ extension VideoPlayer.PlaybackControls {
         var largeView: some View {
             ZStack {
                 if let runtime = mediaSession.item.runtime {
-                    Text(.zero - (runtime - scrubbedSeconds), format: .runtime)
+                    let remaining = remainingTime(in: runtime, at: scrubbedSeconds)
+                    Text(.zero - remaining, format: .runtime)
+                        .accessibilityLabel(L10n.timeLeft)
+                        .accessibilityValue(Text(remaining, format: .runtime))
                         .accessibilityIdentifier("playbackRemainingTime")
                 } else {
                     Text(verbatim: .emptyRuntime)
+                        .accessibilityLabel(L10n.timeLeft)
+                        .accessibilityValue(L10n.unknown)
                 }
             }
             .opacity(shouldHideTrailingTimestamp ? 0 : 1)

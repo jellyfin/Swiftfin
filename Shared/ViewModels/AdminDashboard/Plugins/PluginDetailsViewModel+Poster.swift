@@ -19,8 +19,8 @@ extension PluginDetailsViewModel: @MainActor Poster {
         hasher.combine(ObjectIdentifier(self))
     }
 
-    var displayTitle: String {
-        plugin.displayTitle
+    var displayText: Text {
+        plugin.displayText
     }
 
     var preferredPosterDisplayType: PosterDisplayType {

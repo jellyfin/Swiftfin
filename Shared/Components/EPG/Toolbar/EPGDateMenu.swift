@@ -26,7 +26,7 @@ struct EPGDateMenu: View {
         Menu(L10n.date, systemImage: "calendar") {
             Picker(L10n.date, selection: selection) {
                 ForEach(viewModel.availableDates, id: \.self) { date in
-                    Text(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                    Text(date, format: .guideDate())
                         .tag(date)
                 }
             }

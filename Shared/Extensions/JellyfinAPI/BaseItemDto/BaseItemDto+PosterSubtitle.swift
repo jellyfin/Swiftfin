@@ -15,7 +15,7 @@ extension BaseItemDto {
         let value: String? = if let extraType {
             extraType.displayTitle
         } else if type == .person {
-            subtitle
+            people?.first?.displayRole
         } else {
             posterSubtitleValue(for: field)
         }
@@ -44,12 +44,12 @@ extension BaseItemDto {
         case .communityRating:
             guard let rating = communityRating, rating.isFinite, (0 ... 10).contains(rating) else { return nil }
 
-            return "★ \(rating.formatted(.number.precision(.fractionLength(0 ... 1))))"
+            return rating.formatted(.communityRating.poster)
 
         case .criticRating:
             guard let rating = criticRating, rating.isFinite, (0 ... 100).contains(rating) else { return nil }
 
-            return L10n.posterCriticScore(rating.formatted(.number.precision(.fractionLength(0))))
+            return rating.formatted(.criticRating.poster)
 
         case .quality:
             return posterQualityLabel

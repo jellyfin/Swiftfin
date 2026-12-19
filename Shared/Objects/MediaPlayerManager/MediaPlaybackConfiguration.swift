@@ -7,7 +7,6 @@
 //
 
 import Defaults
-import Foundation
 import JellyfinAPI
 
 /// The playback options carried from a request through resolution and the lifetime of its item.

@@ -6,8 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
 enum PlaybackResolution: Int, CaseIterable, Displayable, Storable {
 
@@ -21,14 +21,12 @@ enum PlaybackResolution: Int, CaseIterable, Displayable, Storable {
     case p240 = 240
 
     // swiftlint:disable:next hard_coded_display_string
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .max:
-            return L10n.maximum
+            L10n.maximum
         default:
-            guard rawValue > 0 else { return L10n.unknown }
-
-            return "\(rawValue.description)p"
+            rawValue > 0 ? "\(rawValue.description)p" : L10n.unknown
         }
     }
 

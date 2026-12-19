@@ -34,10 +34,7 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                 let hasVersionSection = versions.count > 1
                 let hasBitrateSection = bitrates.isNotEmpty
 
-                Menu(
-                    VideoPlayerActionButton.playbackSettings.displayTitle,
-                    systemImage: VideoPlayerActionButton.playbackSettings.systemImage
-                ) {
+                Menu(VideoPlayerActionButton.playbackSettings) {
                     if hasVersionSection {
                         Picker(
                             selection: Binding(
@@ -55,12 +52,12 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                             )
                         ) {
                             ForEach(versions) { version in
-                                Text(version.displayTitle)
+                                version.displayText
                                     .tag(version.id)
                             }
                         } label: {
                             Text(L10n.version)
-                            Text(playbackItem.mediaSource.displayTitle)
+                            playbackItem.mediaSource.displayText
                         }
                         .pickerStyle(.menu)
                     }
@@ -77,12 +74,12 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                             )
                         ) {
                             ForEach(bitrates, id: \.rawValue) { bitrate in
-                                Text(bitrate.displayTitle)
+                                bitrate.displayText
                                     .tag(bitrate)
                             }
                         } label: {
                             Text(L10n.playbackQuality)
-                            Text(playbackItem.configuration.requestedBitrate.displayTitle)
+                            playbackItem.configuration.requestedBitrate.displayText
                         }
                         .pickerStyle(.menu)
                     }
@@ -99,12 +96,12 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                             )
                         ) {
                             ForEach(PlaybackResolution.allCases, id: \.rawValue) { resolution in
-                                Text(resolution.displayTitle)
+                                resolution.displayText
                                     .tag(resolution)
                             }
                         } label: {
                             Text(L10n.resolution)
-                            Text(playbackItem.configuration.maxResolution.displayTitle)
+                            playbackItem.configuration.maxResolution.displayText
                         }
                         .pickerStyle(.menu)
                     }

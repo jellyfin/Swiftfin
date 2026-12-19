@@ -12,7 +12,6 @@ import SwiftUI
 @MainActor
 struct MediaChaptersSupplement {
 
-    let displayTitle: String = L10n.chapters
     let id: String
     let chapters: [ChapterInfo.FullInfo]
 
@@ -39,6 +38,10 @@ struct MediaChaptersSupplement {
 }
 
 extension MediaChaptersSupplement: VideoPlayerSupplement {
+
+    nonisolated var displayText: Text {
+        L10n.chapters
+    }
 
     @ContentBuilder
     var body: some View {

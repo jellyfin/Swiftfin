@@ -92,7 +92,7 @@ struct PluginsView: View {
                         .tag(PluginCategory?.none)
 
                     ForEach(viewModel.categories, id: \.self) { category in
-                        Text(category.displayTitle)
+                        category.displayText
                             .tag(PluginCategory?.some(category))
                     }
                 }

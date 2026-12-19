@@ -14,12 +14,15 @@ import SwiftUI
 @MainActor
 struct MediaPeopleSupplement {
 
-    let displayTitle: String = L10n.people
     let id: String = "People"
     let people: [BaseItemPerson]
 }
 
 extension MediaPeopleSupplement: VideoPlayerSupplement {
+
+    nonisolated var displayText: Text {
+        L10n.people
+    }
 
     @ContentBuilder
     var body: some View {
@@ -110,7 +113,7 @@ extension MediaPeopleSupplement: VideoPlayerSupplement {
         @ContentBuilder
         var body: some View {
             VStack(alignment: .leading, spacing: 5) {
-                Text(person.displayTitle)
+                person.displayText
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .lineLimit(1)

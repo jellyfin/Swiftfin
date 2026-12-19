@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
 
 /// Aliased so the name `ItemFilter` can be repurposed.
@@ -15,17 +14,6 @@ import JellyfinAPI
 typealias ItemTrait = JellyfinAPI.ItemFilter
 
 extension ItemTrait: ItemFilter {
-
-    var value: String {
-        rawValue
-    }
-
-    init(from anyFilter: AnyItemFilter) {
-        self.init(rawValue: anyFilter.value)!
-    }
-}
-
-extension ItemTrait: Displayable {
 
     var displayTitle: String {
         switch self {

@@ -6,12 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum ItemViewType: String, CaseIterable, Displayable, Storable {
 
     case enhanced
     case simple
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .enhanced:
             L10n.enhanced

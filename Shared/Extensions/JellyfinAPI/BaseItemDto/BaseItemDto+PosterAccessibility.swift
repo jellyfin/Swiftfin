@@ -16,7 +16,7 @@ extension BaseItemDto {
         var details = [posterAccessibilitySubtitle(using: configuration.subtitleField)]
 
         if let runtime = playbackItem.runtime {
-            details.append(L10n.posterAccessibilityRuntime(PosterAccessibility.duration(runtime)))
+            details.append(L10n.posterAccessibilityRuntime(runtime.formatted(.runtime.accessibilityFormat)))
         }
 
         details.append(contentsOf: playbackItem.posterAccessibilityPlaybackState)
@@ -30,9 +30,8 @@ extension BaseItemDto {
         }
 
         return PosterAccessibility(
-            label: PosterAccessibility
-                .joined(posterAccessibilityTitleComponents + (currentProgram?.posterAccessibilityTitleComponents ?? [])),
-            value: PosterAccessibility.joined(details)
+            labels: posterAccessibilityTitleComponents + (currentProgram?.posterAccessibilityTitleComponents ?? []),
+            values: details
         )
     }
 
@@ -42,25 +41,18 @@ extension BaseItemDto {
         if type == .episode || type == .season {
             components.append(seriesName)
 
-            let seasonNumber = type == .season ? indexNumber : parentIndexNumber
-            if let seasonNumber {
-                components.append(L10n.posterAccessibilitySeason(seasonNumber.formatted()))
-            }
-
-            if type == .episode, let indexNumber {
-                let number = if let indexNumberEnd, indexNumberEnd > indexNumber {
-                    L10n.posterAccessibilityEpisodeRange(indexNumber.formatted(), indexNumberEnd.formatted())
-                } else {
-                    L10n.episodeNumber(indexNumber.formatted())
-                }
-                components.append(number)
-            }
+            let locator = EpisodeLocator(
+                season: type == .season ? indexNumber : parentIndexNumber,
+                episode: type == .episode ? indexNumber : nil,
+                end: indexNumberEnd
+            )
+            components.append(contentsOf: EpisodeLocatorFormatStyle.episodeLocator.accessibilityComponents(locator))
         }
 
         components.append(displayTitle)
 
         if type == .person {
-            components.append(subtitle)
+            components.append(people?.first?.displayRole)
         }
 
         if isPosterAccessibilityProgram {
@@ -91,13 +83,12 @@ extension BaseItemDto {
         case .communityRating:
             guard let communityRating else { return nil }
 
-            return L10n.posterAccessibilityCommunityRating(communityRating.formatted(.number.precision(.fractionLength(0 ... 1))))
+            return communityRating.formatted(.communityRating.poster.accessibilityFormat)
 
         case .criticRating:
             guard let criticRating else { return nil }
 
-            let rating = (criticRating / 100).formatted(.percent.precision(.fractionLength(0)))
-            return L10n.posterAccessibilityDetail(field.displayTitle, rating)
+            return criticRating.formatted(.criticRating.poster.accessibilityFormat)
 
         default:
             return L10n.posterAccessibilityDetail(field.displayTitle, subtitle)
@@ -115,7 +106,7 @@ extension BaseItemDto {
                 let remaining = Duration.seconds(max(0, endDate.timeIntervalSince(now)))
                 return [
                     L10n.live,
-                    L10n.posterAccessibilityRemaining(PosterAccessibility.duration(remaining))
+                    L10n.posterAccessibilityRemaining(remaining.formatted(.runtime.accessibilityFormat))
                 ]
             }
             if isUnaired {
@@ -145,7 +136,7 @@ extension BaseItemDto {
 
             if let runTimeTicks, runTimeTicks > 0, position > 0 {
                 let remaining = Duration.ticks(max(0, runTimeTicks - position))
-                state.append(L10n.posterAccessibilityRemaining(PosterAccessibility.duration(remaining)))
+                state.append(L10n.posterAccessibilityRemaining(remaining.formatted(.runtime.accessibilityFormat)))
             }
         } else if let isPlayed = userData?.isPlayed {
             state.append(isPlayed ? L10n.played : L10n.unplayed)

@@ -7,7 +7,6 @@
 //
 
 import Combine
-import Foundation
 import JellyfinAPI
 import OrderedCollections
 import SwiftUI
@@ -65,8 +64,9 @@ final class DevicesViewModel: ViewModel {
             return
         }
 
-        let sortedDevices = Array(devices.sorted(using: \.dateLastActivity)
-            .reversed()
+        let sortedDevices = Array(
+            devices.sorted(using: \.dateLastActivity)
+                .reversed()
         )
 
         self.devices = sortedDevices

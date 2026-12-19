@@ -14,7 +14,7 @@ enum ActiveSessionFilter: String, CaseIterable, SystemImageable, Displayable, St
     case active
     case inactive
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .all:
             L10n.all

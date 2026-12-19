@@ -77,14 +77,14 @@ struct ItemLibrary: MediaLibrary, SearchablePagingLibrary, WithRandomElementLibr
                     )
                 ) {
                     ForEach(groupings.elements) { grouping in
-                        Text(grouping.displayTitle)
+                        grouping.displayText
                             .tag(grouping as BaseItemDto.Grouping?)
                     }
                 } label: {
                     Text(L10n.grouping)
 
                     if let grouping = environment.wrappedValue.grouping {
-                        Text(grouping.displayTitle)
+                        grouping.displayText
                     }
                 }
                 .pickerStyle(.menu)

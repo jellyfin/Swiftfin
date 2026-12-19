@@ -7,6 +7,7 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 enum PosterSubtitleField: String, CaseIterable, Displayable, Storable {
 
@@ -22,6 +23,10 @@ enum PosterSubtitleField: String, CaseIterable, Displayable, Storable {
 
     /// Fetch these with poster collections so changing labels needs no per-item requests.
     static let itemFields: [ItemFields] = [.mediaStreams, .genres, .studios]
+
+    var displayText: Text {
+        displayTitle
+    }
 
     var displayTitle: String {
         switch self {

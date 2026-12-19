@@ -95,24 +95,15 @@ struct ListRowMenu<Content: View, Subtitle: View>: View {
 
 // MARK: - Initializers
 
-extension ListRowMenu where Subtitle == Text? {
+extension ListRowMenu where Subtitle == Text {
 
     init(
-        _ title: some WithText,
+        _ title: some Displayable,
+        subtitle: any Displayable? = nil,
         @ContentBuilder content: @escaping () -> Content
     ) {
-        self.title = title.textBody
-        self.subtitle = nil
-        self.content = content
-    }
-
-    init(
-        _ title: some WithText,
-        subtitle: some WithText?,
-        @ContentBuilder content: @escaping () -> Content
-    ) {
-        self.title = title.textBody
-        self.subtitle = subtitle?.textBody
+        self.title = title.displayText
+        self.subtitle = subtitle?.displayText
         self.content = content
     }
 }
@@ -120,33 +111,25 @@ extension ListRowMenu where Subtitle == Text? {
 extension ListRowMenu {
 
     init(
-        _ title: some WithText,
+        _ title: some Displayable,
         @ContentBuilder subtitle: @escaping () -> Subtitle,
         @ContentBuilder content: @escaping () -> Content
     ) {
-        self.title = title.textBody
+        self.title = title.displayText
         self.subtitle = subtitle()
         self.content = content
     }
 }
 
-extension ListRowMenu where Subtitle == Text, Content == AnyView {
+extension ListRowMenu where Subtitle == Text {
 
     init<SelectionValue>(
-        _ title: some WithText,
+        _ title: some Displayable,
         selection: Binding<SelectionValue>
     ) where SelectionValue: CaseIterable & Displayable & Hashable,
-        SelectionValue.AllCases: RandomAccessCollection {
-        self.title = title.textBody
-        self.subtitle = Text(selection.wrappedValue.displayTitle)
-
-        self.content = {
-            Picker(selection: selection) {
-                _CaseIterablePickerContent<SelectionValue>()
-            } label: {
-                title.textBody
-            }
-            .eraseToAnyView()
+        Content == Picker<Text, SelectionValue, _CaseIterablePickerContent<SelectionValue>> {
+        self.init(title, subtitle: selection.wrappedValue) {
+            Picker(title, selection: selection)
         }
     }
 }

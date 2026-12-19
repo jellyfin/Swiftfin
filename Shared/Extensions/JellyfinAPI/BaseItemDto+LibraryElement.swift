@@ -142,7 +142,7 @@ private struct BaseItemDtoLibraryListElement: View {
     private func currentProgramView(_ program: BaseItemDto) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if program.id != item.id {
-                Text(program.displayTitle)
+                program.displayText
                     .font(.subheadline)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -158,12 +158,10 @@ private struct BaseItemDtoLibraryListElement: View {
             if let start = program.startDate, let end = program.endDate {
                 DotHStack {
                     if !Calendar.current.isDateInToday(start) {
-                        Text(start, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                        Text(start, format: .guideDate())
                     }
 
-                    Text(start, style: .time)
-
-                    Text(end, style: .time)
+                    Text(.init(start: start, end: end), format: .programTimeRange)
 
                     if program.isRecording && program.isAiring {
                         Text(L10n.recording)
@@ -179,8 +177,8 @@ private struct BaseItemDtoLibraryListElement: View {
     @ContentBuilder
     private var accessoryView: some View {
         DotHStack {
-            if item.type == .episode, let seasonEpisodeLocator = item.seasonEpisodeLabel {
-                Text(seasonEpisodeLocator)
+            if item.type == .episode, let locator = item.seasonEpisodeLocator {
+                locator.displayText
             } else if let premiereYear = item.premiereDateYear {
                 Text(premiereYear)
             }
@@ -212,7 +210,7 @@ private struct BaseItemDtoLibraryListElement: View {
         } content: {
             HStack {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(item.displayTitle)
+                    item.displayText
                         .font(.callout)
                         .fontWeight(.semibold)
                         .foregroundStyle(

@@ -60,7 +60,7 @@ struct EditItemElementView<Editor: ItemComponentEditor>: View {
     @ContentBuilder
     private var contentView: some View {
         List {
-            InsetGroupedListHeader(viewModel.editor.displayTitle, description: viewModel.editor.description)
+            InsetGroupedListHeader(viewModel.editor, description: viewModel.editor.description)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .padding(.vertical, 24)
@@ -109,7 +109,7 @@ struct EditItemElementView<Editor: ItemComponentEditor>: View {
     @ContentBuilder
     var body: some View {
         contentView
-            .navigationTitle(viewModel.editor.displayTitle)
+            .navigationTitle(viewModel.editor.displayText)
             .toolbarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(isEditing || isReordering)
             .toolbar {

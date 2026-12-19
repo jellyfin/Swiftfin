@@ -137,7 +137,7 @@ extension VideoPlayer.PlaybackControls {
             .foregroundStyle(.primary)
             .accessibilityIdentifier(isForward ? "jumpForwardButton" : "jumpBackwardButton")
             .accessibilityLabel(isForward ? L10n.jumpForward : L10n.jumpBackward)
-            .accessibilityValue(interval.rawValue.formatted(Duration.UnitsFormatStyle(allowedUnits: [.seconds], width: .wide)))
+            .accessibilityValue(Text(interval.rawValue, format: .units(allowed: [.seconds])))
         }
     }
 }

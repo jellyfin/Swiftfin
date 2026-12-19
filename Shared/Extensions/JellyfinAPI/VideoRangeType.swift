@@ -6,13 +6,13 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
 extension VideoRangeType: Displayable {
 
     // swiftlint:disable:next hard_coded_display_string
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .unknown:
             L10n.unknown

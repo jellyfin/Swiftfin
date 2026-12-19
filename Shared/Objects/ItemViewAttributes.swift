@@ -6,6 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum ItemViewAttribute: String, CaseIterable, Displayable, Storable {
 
     case ratingCritics
@@ -15,7 +17,7 @@ enum ItemViewAttribute: String, CaseIterable, Displayable, Storable {
     case audioChannels
     case subtitles
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .ratingCritics:
             L10n.criticRating

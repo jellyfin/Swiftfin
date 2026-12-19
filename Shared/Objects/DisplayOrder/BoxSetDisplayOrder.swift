@@ -6,9 +6,9 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
-enum BoxSetDisplayOrder: String, CaseIterable, Identifiable {
+enum BoxSetDisplayOrder: String, CaseIterable, Displayable, Identifiable {
 
     case dateModified = "DateModified"
     case sortName = "SortName"
@@ -18,7 +18,7 @@ enum BoxSetDisplayOrder: String, CaseIterable, Identifiable {
         rawValue
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .dateModified:
             L10n.dateModified

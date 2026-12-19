@@ -6,6 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum VideoCodec: String, CaseIterable, Codable, Displayable, Storable {
 
     case av1
@@ -34,7 +36,7 @@ enum VideoCodec: String, CaseIterable, Codable, Displayable, Storable {
     case wmv2
     case wmv3
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .av1:
             L10n.av1

@@ -12,8 +12,8 @@ import SwiftUI
 extension GeneralCommandType: Displayable, SystemImageable {
 
     // swiftlint:disable:next hard_coded_display_string
-    var displayTitle: String {
-        rawValue.reduce(into: .empty) { result, character in
+    var displayText: Text {
+        rawValue.reduce(into: String.empty) { result, character in
             if character.isUppercase, let last = result.last, !last.isUppercase {
                 result.append(.space)
             }

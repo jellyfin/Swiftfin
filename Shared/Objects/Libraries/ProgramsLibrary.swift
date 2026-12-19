@@ -16,7 +16,7 @@ struct ProgramsLibrary: BaseItemKindLibrary {
 
     init(section: ProgramSection) {
         self.parent = .init(
-            displayTitle: section.displayTitle,
+            title: section,
             id: "programs-\(section.rawValue)"
         )
         self.section = section

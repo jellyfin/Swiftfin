@@ -92,7 +92,7 @@ extension VideoPlayer.UIContainerViewController {
                     SelectionTrack(
                         viewState.supplements,
                         id: \.id,
-                        title: \.displayTitle,
+                        title: \.displayText,
                         selection: viewState.selectedSupplementID,
                         focus: $focusedElement,
                         spacing: viewLayout.supplementButtonSpacing

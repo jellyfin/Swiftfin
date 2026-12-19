@@ -6,8 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
-
 struct ItemYear: Codable, ExpressibleByIntegerLiteral, Hashable, ItemFilter {
 
     let value: String

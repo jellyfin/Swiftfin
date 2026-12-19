@@ -89,17 +89,17 @@ extension VideoPlayer.PlaybackControls.Toolbar {
         @SharedBaseItem
         var item: BaseItemDto
 
-        private var _titleSubtitle: (title: String, subtitle: String?) {
+        private var _titleSubtitle: (title: Text, subtitle: EpisodeLocator?) {
             if item.type == .episode, let parentTitle = item.parentTitle {
-                return (title: parentTitle, subtitle: item.seasonEpisodeLabel)
+                return (title: parentTitle, subtitle: item.seasonEpisodeLocator)
             }
 
-            return (title: item.displayTitle, subtitle: nil)
+            return (title: item.displayText, subtitle: nil)
         }
 
         @ContentBuilder
-        private func _subtitle(_ subtitle: String) -> some View {
-            Text(subtitle)
+        private func _subtitle(_ subtitle: EpisodeLocator) -> some View {
+            subtitle.displayText
                 .font(viewLayout.value(standard: .subheadline, large: .caption))
                 .fontWeight(.medium)
                 .foregroundStyle(.white)
@@ -108,7 +108,7 @@ extension VideoPlayer.PlaybackControls.Toolbar {
 
         @ContentBuilder
         var standardView: some View {
-            Text(_titleSubtitle.title)
+            _titleSubtitle.title
                 .fontWeight(.semibold)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -126,12 +126,12 @@ extension VideoPlayer.PlaybackControls.Toolbar {
         var largeView: some View {
             VStack(alignment: .leading) {
                 if let subtitle = _titleSubtitle.subtitle {
-                    Text(subtitle)
+                    subtitle.displayText
                         .font(.callout)
                         .fontWeight(.medium)
                 }
 
-                Text(_titleSubtitle.title)
+                _titleSubtitle.title
                     .font(.title2)
                     .fontWeight(.semibold)
             }

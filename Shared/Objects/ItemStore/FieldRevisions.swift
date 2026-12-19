@@ -6,8 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
-
 /// Tracks field revisions so older partial responses cannot overwrite newer values
 struct FieldRevisions {
 

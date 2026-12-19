@@ -15,7 +15,7 @@ struct LocalTrailerLibrary: BaseItemKindLibrary {
     let parent: TitledLibraryParent
 
     init(parentID: String) {
-        self.parent = .init(displayTitle: "", id: parentID)
+        self.parent = .init(title: "", id: parentID)
     }
 
     func retrievePage(

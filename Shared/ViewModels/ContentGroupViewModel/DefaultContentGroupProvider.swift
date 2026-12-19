@@ -11,14 +11,18 @@ import Defaults
 import FactoryKit
 import Foundation
 import JellyfinAPI
+import SwiftUI
 
 struct DefaultContentGroupProvider: ContentGroupProvider {
 
     @Injected(\.currentUserSession)
     var userSession: UserSession?
 
-    let displayTitle: String = L10n.home
     let id: String = "default-content-group-provider"
+
+    var displayText: Text {
+        L10n.home
+    }
 
     var refreshRequests: AnyPublisher<ContentGroupRefreshRequest, Never> {
         userSession?.userLibraryChanges
@@ -63,7 +67,7 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
             library: ResumeItemsLibrary(mediaTypes: [.video]),
             posterDisplayType: .landscape,
             posterSize: .medium,
-            _viewContext: .isInResume
+            environment: .init(viewContext: .isInResume)
         )
         #endif
 

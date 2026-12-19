@@ -6,8 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
-
 extension Optional where Wrapped: Collection {
 
     var isNilOrEmpty: Bool {

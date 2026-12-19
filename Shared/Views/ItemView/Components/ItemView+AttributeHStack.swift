@@ -51,14 +51,15 @@ extension ItemView {
         private func CriticRating() -> some View {
             if let criticRating = item.criticRating {
                 Label {
-                    // swiftlint:disable:next hard_coded_display_string
-                    Text("\(criticRating, specifier: "%.0f")")
+                    Text(criticRating, format: .criticRating)
                 } icon: {
                     if criticRating >= 60 {
                         Image(.tomatoFresh)
                             .symbolRenderingMode(.hierarchical)
+                            .accessibilityHidden(true)
                     } else {
                         Image(.tomatoRotten)
+                            .accessibilityHidden(true)
                     }
                 }
                 .labelStyle(.attributeBadgeOutline)
@@ -69,10 +70,10 @@ extension ItemView {
         private func CommunityRating() -> some View {
             if let communityRating = item.communityRating {
                 Label {
-                    // swiftlint:disable:next hard_coded_display_string
-                    Text("\(communityRating, specifier: "%.01f")")
+                    Text(communityRating, format: .communityRating)
                 } icon: {
                     Image(systemName: "star.fill")
+                        .accessibilityHidden(true)
                 }
                 .labelStyle(.attributeBadgeOutline)
             }

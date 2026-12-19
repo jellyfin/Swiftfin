@@ -6,8 +6,10 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-/// A type that is displayed with a title
+import SwiftUI
+
 protocol Displayable {
 
-    var displayTitle: String { get }
+    @TextBuilder
+    var displayText: Text { get }
 }

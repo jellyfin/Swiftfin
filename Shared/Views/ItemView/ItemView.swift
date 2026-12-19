@@ -152,7 +152,7 @@ struct ItemView: View {
         .animation(.linear(duration: 0.2), value: viewModel.state)
         .animation(.linear(duration: 0.2), value: viewModel.background.states)
         .toolbarTitleDisplayMode(.inline)
-        .navigationTitle(provider.item.displayTitle)
+        .navigationTitle(provider.item.displayText)
         .refreshable {
             await viewModel.background.refresh()
         }

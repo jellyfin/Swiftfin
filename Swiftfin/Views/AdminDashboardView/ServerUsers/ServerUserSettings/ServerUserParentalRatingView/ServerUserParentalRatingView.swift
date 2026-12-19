@@ -110,11 +110,12 @@ struct ServerUserParentalRatingView: View {
         Section {
             ForEach(UnratedItem.allCases.sorted(using: \.displayTitle), id: \.self) { item in
                 Toggle(
-                    item.displayTitle,
                     isOn: $tempPolicy.blockUnratedItems
                         .coalesce([])
                         .contains(item)
-                )
+                ) {
+                    item.displayText
+                }
             }
         } header: {
             Text(L10n.blockUnratedItems)

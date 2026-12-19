@@ -38,8 +38,10 @@ struct SearchView: View {
     private var suggestionsView: some View {
         VStack(spacing: 20) {
             ForEach(viewModel.suggestions) { item in
-                Button(item.displayTitle) {
+                Button {
                     viewModel.query = item.displayTitle
+                } label: {
+                    item.displayText
                 }
                 #if os(tvOS)
                 .buttonStyle(.plain)

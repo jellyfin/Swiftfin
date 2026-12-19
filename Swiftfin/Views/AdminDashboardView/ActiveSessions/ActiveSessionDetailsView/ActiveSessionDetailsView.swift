@@ -122,19 +122,19 @@ struct ActiveSessionDetailsView: View {
 
             Section(L10n.source) {
                 if let videoStream {
-                    ChevronButton(videoStream.displayTitle ?? .emptyDash, systemName: "film") {
+                    ChevronButton(videoStream.titleText ?? Text(verbatim: .emptyDash), systemName: "film") {
                         router.route(to: .mediaStreamInfo(mediaStream: videoStream))
                     }
                 }
 
                 if let audioStream {
-                    ChevronButton(audioStream.displayTitle ?? .emptyDash, systemName: "speaker.wave.2") {
+                    ChevronButton(audioStream.titleText ?? Text(verbatim: .emptyDash), systemName: "speaker.wave.2") {
                         router.route(to: .mediaStreamInfo(mediaStream: audioStream))
                     }
                 }
 
                 if let subtitleStream {
-                    ChevronButton(subtitleStream.displayTitle ?? .emptyDash, systemName: "captions.bubble") {
+                    ChevronButton(subtitleStream.titleText ?? Text(verbatim: .emptyDash), systemName: "captions.bubble") {
                         router.route(to: .mediaStreamInfo(mediaStream: subtitleStream))
                     }
                 }
@@ -172,7 +172,7 @@ struct ActiveSessionDetailsView: View {
             if let transcodeReasons = session.transcodingInfo?.transcodeReasons, transcodeReasons.isNotEmpty {
                 Section(L10n.transcodeReasons) {
                     ForEach(transcodeReasons, id: \.self) { reason in
-                        Label(reason.displayTitle, systemImage: reason.systemImage)
+                        Label(reason)
                             .foregroundStyle(.primary)
                     }
                 }

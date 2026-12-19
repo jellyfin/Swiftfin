@@ -6,8 +6,11 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Defaults
 import Foundation
 import JellyfinAPI
+
+extension UserDto: @retroactive Defaults.Serializable, Storable {}
 
 extension UserDto {
 

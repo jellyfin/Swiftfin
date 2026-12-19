@@ -85,7 +85,7 @@ struct CinematicSelectionContentGroup: ContentGroup {
                         EmptyView()
                     }
                     .failure {
-                        Text(item.displayTitle)
+                        item.displayText
                             .fixedSize(horizontal: false, vertical: true)
                             .font(.largeTitle)
                             .fontWeight(.semibold)

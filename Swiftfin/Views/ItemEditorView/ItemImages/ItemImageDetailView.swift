@@ -52,10 +52,9 @@ struct ItemImageDetailView: View {
 
             Section(L10n.details) {
                 if let width = imageInfo.width, let height = imageInfo.height {
-                    LabeledContent(
-                        L10n.dimensions,
-                        value: "\(width) x \(height)"
-                    )
+                    LabeledContent(L10n.dimensions) {
+                        Text(.init(width: width, height: height), format: .pixelDimensions)
+                    }
                 }
 
                 if let index = imageInfo.imageIndex {

@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import JellyfinAPI
 import SwiftUI
 
@@ -51,7 +50,7 @@ extension EditAccessScheduleView {
             HStack {
                 VStack(alignment: .leading) {
                     if let dayOfWeek = schedule.dayOfWeek {
-                        Text(dayOfWeek.displayTitle)
+                        dayOfWeek.displayText
                             .fontWeight(.semibold)
                     }
 

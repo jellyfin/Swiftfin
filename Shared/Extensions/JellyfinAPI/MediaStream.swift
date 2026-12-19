@@ -9,10 +9,23 @@
 import CoreTransferable
 import Foundation
 import JellyfinAPI
+import SwiftUI
+
+extension MediaStream: Displayable {
+
+    var displayText: Text {
+        displayTitle ?? L10n.unknown
+    }
+
+    var titleText: Text? {
+        displayTitle?.displayText
+    }
+}
 
 extension MediaStream {
 
     typealias Property = (label: String, value: String)
+    typealias MetadataProperty = (label: String, value: any Displayable)
 
     static let none: MediaStream = .init(displayTitle: L10n.none, index: -1)
 
@@ -47,8 +60,8 @@ extension MediaStream {
 
     // MARK: Property groups
 
-    @ArrayBuilder<Property>
-    var metadataProperties: [Property] {
+    @ArrayBuilder<MetadataProperty>
+    var metadataProperties: [MetadataProperty] {
         if let value = type {
             (label: L10n.type, value: value.rawValue)
         }
@@ -90,7 +103,7 @@ extension MediaStream {
         }
 
         if let value = bitRate {
-            (label: L10n.bitrate, value: value.description)
+            (label: L10n.bitrate, value: Text(value, format: .rawBitRate))
         }
 
         if let value = bitDepth {
@@ -110,7 +123,7 @@ extension MediaStream {
         }
 
         if let value = sampleRate {
-            (label: L10n.sampleRate, value: value.description)
+            (label: L10n.sampleRate, value: Text(value, format: .rawSampleRate))
         }
 
         if let value = isDefault {
@@ -134,7 +147,7 @@ extension MediaStream {
         }
 
         if let value = aspectRatio {
-            (label: L10n.aspectRatio, value: value)
+            (label: L10n.aspectRatio, value: Text(.init(value), format: .aspectRatio))
         }
 
         if let value = index {

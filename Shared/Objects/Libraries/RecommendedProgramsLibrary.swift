@@ -11,7 +11,7 @@ import JellyfinAPI
 struct RecommendedProgramsLibrary: BaseItemKindLibrary {
 
     let libraryItemTypes: [BaseItemKind] = [.program]
-    let parent: TitledLibraryParent = .init(displayTitle: L10n.onNow, id: "programs-recommended")
+    let parent: TitledLibraryParent = .init(title: L10n.onNow, id: "programs-recommended")
 
     func retrievePage(
         environment: Empty,

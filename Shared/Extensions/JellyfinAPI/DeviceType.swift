@@ -33,7 +33,7 @@ enum DeviceType: String, Displayable, Codable, CaseIterable {
 
     // MARK: - Display Title
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .android:
             L10n.android

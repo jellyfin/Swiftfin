@@ -6,7 +6,9 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-enum AspectRatios: Identifiable, Displayable, CaseIterable {
+import Foundation
+
+enum AspectRatios: CaseIterable {
 
     case free
     case oneToOne
@@ -16,58 +18,34 @@ enum AspectRatios: Identifiable, Displayable, CaseIterable {
     case sixteenToNine
     case twentyFourToSeven
 
-    var id: String {
-        displayTitle
-    }
+    var label: AspectRatioFormatStyle.Value {
+        guard let dimensions else { return .verbatim(L10n.custom) }
 
-    // swiftlint:disable:next hard_coded_display_string
-    var displayTitle: String {
-        guard let width, let height else { return L10n.custom }
-
-        return "\(width):\(height)"
+        return .ratio(Decimal(dimensions.width), Decimal(dimensions.height))
     }
 
     var ratio: Double? {
-        guard let width, let height else { return nil }
+        guard let dimensions else { return nil }
 
-        return Double(width) / Double(height)
+        return Double(dimensions.width) / Double(dimensions.height)
     }
 
-    private var width: Int? {
+    private var dimensions: (width: Int, height: Int)? {
         switch self {
         case .free:
             nil
         case .oneToOne:
-            1
+            (1, 1)
         case .twoToThree:
-            2
+            (2, 3)
         case .threeToTwo:
-            3
+            (3, 2)
         case .fourToThree:
-            4
+            (4, 3)
         case .sixteenToNine:
-            16
+            (16, 9)
         case .twentyFourToSeven:
-            24
-        }
-    }
-
-    private var height: Int? {
-        switch self {
-        case .free:
-            nil
-        case .oneToOne:
-            1
-        case .twoToThree:
-            3
-        case .threeToTwo:
-            2
-        case .fourToThree:
-            3
-        case .sixteenToNine:
-            9
-        case .twentyFourToSeven:
-            7
+            (24, 7)
         }
     }
 }

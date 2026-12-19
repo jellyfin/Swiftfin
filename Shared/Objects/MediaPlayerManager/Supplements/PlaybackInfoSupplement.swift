@@ -7,7 +7,6 @@
 //
 
 import Combine
-import Defaults
 import FactoryKit
 import JellyfinAPI
 import SwiftUI
@@ -15,7 +14,6 @@ import SwiftUI
 @MainActor
 struct PlaybackInfoSupplement {
 
-    let displayTitle: String = L10n.session
     let itemID: String
     let presentationStyle: VideoPlayerSupplementPresentationStyle = .expanded
 
@@ -25,6 +23,10 @@ struct PlaybackInfoSupplement {
 }
 
 extension PlaybackInfoSupplement: VideoPlayerSupplement {
+
+    nonisolated var displayText: Text {
+        L10n.session
+    }
 
     @ContentBuilder
     var body: some View {
@@ -75,12 +77,16 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
 
             if let playbackItem = mediaSession.playbackItem {
                 if let stream = playbackItem.subtitleStreams.first(property: \.index, equalTo: playbackItem.selectedSubtitleStreamIndex) {
-                    LabeledContent(L10n.primarySubtitles, value: stream.displayTitle ?? L10n.unknown)
+                    LabeledContent(L10n.primarySubtitles) {
+                        stream.displayText
+                    }
                 }
 
                 if let stream = playbackItem.subtitleStreams
                     .first(property: \.index, equalTo: playbackItem.selectedSecondarySubtitleStreamIndex) {
-                    LabeledContent(L10n.secondarySubtitles, value: stream.displayTitle ?? L10n.unknown)
+                    LabeledContent(L10n.secondarySubtitles) {
+                        stream.displayText
+                    }
                 }
             }
 
@@ -105,7 +111,9 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
                     .fontWeight(.semibold)
                     .padding(.vertical, 4)
 
-                LabeledContent(L10n.videoResolution, value: height.description.multiply(by: width.description))
+                LabeledContent(L10n.videoResolution) {
+                    Text(.init(width: width, height: height), format: .pixelDimensions)
+                }
             }
         }
 
@@ -158,11 +166,13 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
                 }
 
                 if let size = mediaSource?.size {
-                    LabeledContent(L10n.size, value: Int64(size).formatted(.byteCount(style: .file)))
+                    LabeledContent(L10n.size, value: Int64(size), format: .byteCount(style: .file))
                 }
 
                 if let bitrate = mediaSource?.bitrate {
-                    LabeledContent(L10n.bitrate, value: bitrate.formatted(.bitRate))
+                    LabeledContent(L10n.bitrate) {
+                        Text(bitrate, format: .bitRate)
+                    }
                 }
 
                 if let codec = videoStream?.codec {
@@ -171,7 +181,9 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
                 }
 
                 if let bitRate = videoStream?.bitRate {
-                    LabeledContent(L10n.videoBitRate, value: bitRate.formatted(.bitRate))
+                    LabeledContent(L10n.videoBitRate) {
+                        Text(bitRate, format: .bitRate)
+                    }
                 }
 
                 if let videoRangeType = videoStream?.videoRangeType {
@@ -183,7 +195,9 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
                 }
 
                 if let bitRate = audioStream?.bitRate {
-                    LabeledContent(L10n.audioBitrate, value: bitRate.formatted(.bitRate))
+                    LabeledContent(L10n.audioBitrate) {
+                        Text(bitRate, format: .bitRate)
+                    }
                 }
 
                 if let channels = audioStream?.channels {
@@ -191,7 +205,9 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
                 }
 
                 if let sampleRate = audioStream?.sampleRate {
-                    LabeledContent(L10n.audioSampleRate, value: "\(sampleRate) Hz")
+                    LabeledContent(L10n.audioSampleRate) {
+                        Text(Measurement(value: Double(sampleRate), unit: UnitFrequency.hertz), format: .sampleRate)
+                    }
                 }
             }
         }
@@ -205,7 +221,7 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
                     .padding(.vertical, 4)
 
                 ForEach(transcodeReasons, id: \.self) { reason in
-                    Text(reason.displayTitle)
+                    reason.displayText
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

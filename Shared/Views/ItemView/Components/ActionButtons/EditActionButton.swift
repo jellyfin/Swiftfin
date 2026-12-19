@@ -20,10 +20,7 @@ extension ItemActionButtons {
 
         @ContentBuilder
         var body: some View {
-            Button(
-                ItemActionButton.editMetadata.displayTitle,
-                systemImage: ItemActionButton.editMetadata.systemImage
-            ) {
+            Button(ItemActionButton.editMetadata) {
                 router.route(to: .itemEditor(viewModel: .init(item: provider.item)))
             }
         }

@@ -208,7 +208,7 @@ struct EditServerConnectionView: View {
             Section {
                 Picker(L10n.network, selection: $draft.interface) {
                     ForEach(ServerConnection.Interface.allCases, id: \.self) { interface in
-                        Text(interface.displayTitle)
+                        interface.displayText
                             .tag(interface)
                     }
                 }

@@ -14,7 +14,7 @@ struct ItemCollectionsLibrary: BaseItemKindLibrary {
 
     let itemID: String
     let libraryItemTypes: [BaseItemKind] = [.boxSet]
-    let parent: TitledLibraryParent = .init(displayTitle: L10n.collections, id: "item-collections")
+    let parent: TitledLibraryParent = .init(title: L10n.collections, id: "item-collections")
 
     func retrievePage(
         environment: Empty,

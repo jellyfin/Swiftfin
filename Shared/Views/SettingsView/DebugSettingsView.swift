@@ -41,34 +41,34 @@ struct DebugSettingsView: View {
 
             Section("Video Codec Support") {
                 LabeledContent(
-                    VideoCodec.av1.displayTitle,
+                    VideoCodec.av1,
                     value: UIDevice.PlaybackCapabilities.supportsAV1 ? L10n.yes : L10n.no
                 )
 
                 LabeledContent(
-                    VideoCodec.hevc.displayTitle,
+                    VideoCodec.hevc,
                     value: UIDevice.PlaybackCapabilities.supportsHEVC ? L10n.yes : L10n.no
                 )
 
                 LabeledContent(
-                    VideoCodec.vp9.displayTitle,
+                    VideoCodec.vp9,
                     value: UIDevice.PlaybackCapabilities.supportsVP9 ? L10n.yes : L10n.no
                 )
             }
 
             Section("Video Range Support") {
                 LabeledContent(
-                    VideoRangeType.hdr10Plus.displayTitle,
+                    VideoRangeType.hdr10Plus,
                     value: UIDevice.PlaybackCapabilities.supportsHDR10 ? L10n.yes : L10n.no
                 )
 
                 LabeledContent(
-                    VideoRangeType.hlg.displayTitle,
+                    VideoRangeType.hlg,
                     value: UIDevice.PlaybackCapabilities.supportsHLG ? L10n.yes : L10n.no
                 )
 
                 LabeledContent(
-                    VideoRangeType.dovi.displayTitle,
+                    VideoRangeType.dovi,
                     value: UIDevice.PlaybackCapabilities.supportsDolbyVision ? L10n.yes : L10n.no
                 )
             }

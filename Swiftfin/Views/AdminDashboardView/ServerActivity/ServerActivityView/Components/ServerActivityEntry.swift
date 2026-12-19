@@ -69,7 +69,7 @@ extension ServerActivityView {
 
                     Group {
                         if let eventDate = viewModel.log.date {
-                            Text(eventDate.formatted(date: .abbreviated, time: .standard))
+                            Text(eventDate, format: Date.FormatStyle(date: .abbreviated, time: .standard))
                         } else {
                             Text(String.emptyRuntime)
                         }
