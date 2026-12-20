@@ -22,6 +22,8 @@ struct SupplementActionButtonStyle: PrimitiveButtonStyle {
         configuration.label
             .foregroundStyle(configuration.role == .destructive ? .white : .black)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipShape(.capsule)
+            .contentShape(.capsule)
     }
 
     @ContentBuilder
@@ -30,12 +32,9 @@ struct SupplementActionButtonStyle: PrimitiveButtonStyle {
             configuration.trigger()
         } label: {
             baseLabel(configuration)
-                .background {
-                    RoundedRectangle(cornerRadius: 7)
-                        .fill(configuration.role == .destructive ? .red : .white)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 7))
+                .background(configuration.role == .destructive ? Color.red : Color.white, in: .capsule)
         }
+        .buttonBorderShape(.capsule)
         .buttonStyle(.card)
     }
 
@@ -50,7 +49,7 @@ struct SupplementActionButtonStyle: PrimitiveButtonStyle {
                     .regular
                         .tint(configuration.role == .destructive ? .red : .white)
                         .interactive(),
-                    in: Capsule()
+                    in: .capsule
                 )
         }
         .buttonBorderShape(.capsule)

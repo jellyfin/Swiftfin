@@ -33,6 +33,9 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
 
     private struct OverlayView: PresentationView {
 
+        @AdaptiveLayout
+        private var viewLayout
+
         @Environment(VideoPlayer.ViewState.self)
         private var viewState
         @Environment(MediaSession.self)
@@ -220,9 +223,6 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
             }
             .onFirstAppear { viewModel.observe(itemID: itemID) }
             .labeledContentStyle(.playbackInfo)
-            .padding(.leading, viewState.supplementInsets.leading)
-            .padding(.trailing, viewState.supplementInsets.trailing)
-            .padding(.bottom, viewState.systemInsets.bottom)
         }
 
         @ContentBuilder
@@ -238,7 +238,7 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
-            .edgePadding()
+            .padding(viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets))
         }
 
         @ContentBuilder
@@ -260,7 +260,7 @@ extension PlaybackInfoSupplement: VideoPlayerSupplement {
                 }
             }
             .scrollIndicators(.hidden)
-            .edgePadding()
+            .padding(viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets))
         }
 
         @ContentBuilder

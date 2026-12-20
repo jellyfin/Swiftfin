@@ -502,7 +502,7 @@ final class MediaSession {
               state == .preparing || state == .playback,
               !isSeeking,
               !item.isLiveStream else { return }
-        guard let queue, userSession.userData.configuration?.enableNextEpisodeAutoPlay == true else {
+        guard let queue, userSession.isAutoPlayEnabled else {
             stop()
             return
         }
@@ -521,7 +521,7 @@ final class MediaSession {
                 let next = try await queue.next()
                 guard !Task.isCancelled, let self, resolutionID == id, state != .stopped else { return }
 
-                if let next, userSession.userData.configuration?.enableNextEpisodeAutoPlay == true {
+                if let next, userSession.isAutoPlayEnabled {
                     playNewItem(intent: next)
                 } else {
                     stop()

@@ -45,6 +45,7 @@ struct SupplementTabView<Content: View>: PlatformViewControllerRepresentable {
         private var hosts: [String: HostingController<HostingEnvironmentView<Content>>] = [:]
         private var ids: [String] = []
         private var pageController: UIPageViewController?
+        private weak var presentedHost: UIViewController?
         private var requestedID: String?
         private var selectionRevision = 0
         private var swipeSelection: (id: String?, revision: Int)?
@@ -83,6 +84,8 @@ struct SupplementTabView<Content: View>: PlatformViewControllerRepresentable {
                     let host = HostingController(content: HostingEnvironmentView(content: content(supplement), environment: environment))
                     host.disableSafeArea = true
                     host.view.backgroundColor = .clear
+                    host.view.alpha = 0
+                    host.view.clipsToBounds = true
                     hosts[supplement.id] = host
                 }
             }
@@ -110,17 +113,11 @@ struct SupplementTabView<Content: View>: PlatformViewControllerRepresentable {
             page.dataSource = self
             page.delegate = self
             page.view.backgroundColor = .clear
-            page.view.translatesAutoresizingMaskIntoConstraints = false
+
             container.addChild(page)
+            page.view.frame = container.view.bounds
+            page.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             container.view.addSubview(page.view)
-
-            NSLayoutConstraint.activate([
-                page.view.leadingAnchor.constraint(equalTo: container.view.leadingAnchor),
-                page.view.trailingAnchor.constraint(equalTo: container.view.trailingAnchor),
-                page.view.topAnchor.constraint(equalTo: container.view.topAnchor),
-                page.view.bottomAnchor.constraint(equalTo: container.view.bottomAnchor),
-            ])
-
             page.didMove(toParent: container)
             pageController = page
 
@@ -130,6 +127,7 @@ struct SupplementTabView<Content: View>: PlatformViewControllerRepresentable {
         private func removePageController() {
             guard let page = pageController else { return }
 
+            presentContent(of: nil)
             pageController = nil
             page.delegate = nil
             page.dataSource = nil
@@ -169,20 +167,38 @@ struct SupplementTabView<Content: View>: PlatformViewControllerRepresentable {
                 removePageController()
                 return
             }
-            guard swipeSelection == nil,
-                  let page = makePageController(),
-                  page.viewControllers?.first !== target else { return }
+            guard swipeSelection == nil, let page = makePageController() else { return }
 
-            let direction = direction(from: page.viewControllers?.first, to: targetID)
+            if page.viewControllers?.first !== target {
+                // Resizing between regular and expanded supplements can leave an animated
+                // page scroll behind the selection. Install explicit selections synchronously
+                // and reserve interactive paging for user swipes.
+                let direction = direction(from: page.viewControllers?.first, to: targetID)
+                UIView.performWithoutAnimation {
+                    page.setViewControllers([target], direction: direction, animated: false)
+                    page.view.layoutIfNeeded()
+                }
+            }
 
-            // Resizing between regular and expanded supplements can leave an animated
-            // page scroll behind the selection. Install explicit selections synchronously
-            // and reserve interactive paging for user swipes.
-            page.setViewControllers(
-                [target],
-                direction: direction,
-                animated: false
-            )
+            presentContent(of: target)
+        }
+
+        private func presentContent(of host: UIViewController?) {
+            guard presentedHost !== host else { return }
+
+            presentedHost?.view.layer.removeAnimation(forKey: "opacity")
+            presentedHost?.view.alpha = 0
+            presentedHost = host
+
+            guard let host else { return }
+
+            UIView.animate(
+                withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2,
+                delay: 0,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) {
+                host.view.alpha = 1
+            }
         }
 
         private func direction(
