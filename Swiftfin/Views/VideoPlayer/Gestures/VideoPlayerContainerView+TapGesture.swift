@@ -9,10 +9,6 @@
 import Defaults
 import SwiftUI
 
-// TODO: multitap refinements
-//       - don't increment jump progress if hit ends
-//       - verify if ending media
-
 extension VideoPlayer.UIContainerViewController {
 
     func checkGestureLock() -> Bool {
@@ -29,6 +25,7 @@ extension VideoPlayer.UIContainerViewController {
     }
 
     func handleTapGesture(
+        doubleTouchGesture: DoubleTouchGestureAction,
         location: CGPoint,
         unitPoint: UnitPoint,
         count: Int
@@ -43,10 +40,7 @@ extension VideoPlayer.UIContainerViewController {
         }
 
         if count == 2 {
-            handleDoubleTouchGesture(
-                location: location,
-                unitPoint: unitPoint
-            )
+            handleDoubleTouchGesture(doubleTouchGesture)
         }
     }
 
@@ -54,82 +48,27 @@ extension VideoPlayer.UIContainerViewController {
         location: CGPoint,
         unitPoint: UnitPoint
     ) {
-        let action = Defaults[.VideoPlayer.Gesture.multiTapGesture]
-        let canMultiTap = action != .none && viewState.mediaSession?.canSeek == true
-
-        guard canMultiTap else {
+        guard Defaults[.VideoPlayer.Gesture.multiTapGesture] == .jump,
+              let mediaSession = viewState.mediaSession,
+              mediaSession.can(.seek) else {
             viewState.cancelTapGesture()
             performSingleTapGesture()
             return
         }
 
-        let jumpProgressObserver = viewState.jumpProgressObserver
         let width = unitPoint.x > 0 ? location.x / unitPoint.x : view.bounds.width
-        var isMultiTap = false
+        let isLeft = location.x < width / 2 - (viewState.isCompact ? 20 : 50)
+        let now = ContinuousClock.now
 
-        switch action {
-        case .none:
-            ()
-        case .jump:
-            if canMultiTap, let lastTapLocation = viewState.lastTapLocation {
-                let (isSameSide, isLeftSide) = pointsAreSameSide(
-                    lastTapLocation,
-                    location,
-                    width: width,
-                    midPadding: viewState.isCompact ? 20 : 50
-                )
-
-                if isSameSide {
-                    guard viewState.mediaSession?.canSeek == true else { return }
-
-                    isMultiTap = true
-                    viewState.hideControls()
-
-                    if isLeftSide {
-                        let interval = Defaults[.VideoPlayer.jumpBackwardInterval]
-                        viewState.mediaSession?.seek(by: .zero - (interval.rawValue))
-
-                        viewState.toastProxy.present(
-                            Text(
-                                interval.rawValue * (jumpProgressObserver.jumps),
-                                format: .minuteSecondsNarrow
-                            ),
-                            systemName: "gobackward"
-                        )
-                    } else {
-                        let interval = Defaults[.VideoPlayer.jumpForwardInterval]
-                        viewState.mediaSession?.seek(by: interval.rawValue)
-
-                        viewState.toastProxy.present(
-                            Text(
-                                interval.rawValue * (jumpProgressObserver.jumps),
-                                format: .minuteSecondsNarrow
-                            ),
-                            systemName: "goforward"
-                        )
-                    }
-                }
-            }
-        }
-
-        // Respond to the first tap immediately and keep controls hidden during subsequent seek taps.
-        if !isMultiTap {
+        if let lastTap = viewState.lastTap, lastTap.isLeft == isLeft, now - lastTap.time < .milliseconds(350) {
+            viewState.showProgress(keepingControls: false)
+            let interval = Defaults[isLeft ? .VideoPlayer.jumpBackwardInterval : .VideoPlayer.jumpForwardInterval]
+            mediaSession.seek(by: isLeft ? .zero - interval.rawValue : interval.rawValue)
+        } else {
             performSingleTapGesture()
         }
 
-        let side = side(
-            of: location,
-            width: width,
-            midPadding: viewState.isCompact ? 20 : 50
-        )
-
-        viewState.lastTapLocation = location
-
-        if side {
-            jumpProgressObserver.jumpBackward(interval: 0.35)
-        } else {
-            jumpProgressObserver.jumpForward(interval: 0.35)
-        }
+        viewState.lastTap = (isLeft, now)
     }
 
     private func performSingleTapGesture() {
@@ -144,43 +83,14 @@ extension VideoPlayer.UIContainerViewController {
         }
     }
 
-    private func side(
-        of point: CGPoint,
-        width: CGFloat,
-        midPadding: CGFloat = 50
-    ) -> Bool {
-        let midX = width / 2
-        let leftSide = midX - midPadding
-
-        return point.x < leftSide
-    }
-
-    private func pointsAreSameSide(
-        _ p1: CGPoint,
-        _ p2: CGPoint,
-        width: CGFloat,
-        midPadding: CGFloat = 50
-    ) -> (isSameSide: Bool, isLeftSide: Bool) {
-        let p1Side = side(of: p1, width: width, midPadding: midPadding)
-        let p2Side = side(of: p2, width: width, midPadding: midPadding)
-
-        return (p1Side == p2Side, p1Side)
-    }
-
-    private func handleDoubleTouchGesture(
-        location: CGPoint,
-        unitPoint: UnitPoint
-    ) {
+    private func handleDoubleTouchGesture(_ action: DoubleTouchGestureAction) {
         viewState.cancelTapGesture()
-        let action = Defaults[.VideoPlayer.Gesture.doubleTouchGesture]
 
         switch action {
         case .none:
             ()
 
         case .aspectFill:
-            guard checkGestureLock() else { return }
-
             viewState.toggleAspectFillBehavior()
 
         case .gestureLock:
@@ -201,13 +111,12 @@ extension VideoPlayer.UIContainerViewController {
             }
 
         case .pausePlay:
-            guard checkGestureLock() else { return }
-
             viewState.mediaSession?.togglePlayPause()
         }
     }
 
     func handleLongPressGesture(
+        action: LongPressGestureAction,
         location: CGPoint,
         unitPoint: UnitPoint,
         state: UILongPressGestureRecognizer.State
@@ -229,8 +138,6 @@ extension VideoPlayer.UIContainerViewController {
             return
         }
 
-        let action = Defaults[.VideoPlayer.Gesture.longPressAction]
-
         switch action {
         case .none:
             ()
@@ -246,29 +153,18 @@ extension VideoPlayer.UIContainerViewController {
             )
 
         case .playbackSpeed:
-            guard viewState.mediaSession?.item.isLiveStream == false else { return }
-
             switch state {
             case .began:
-                guard viewState.mediaSession?.canControlPlayback == true else { return }
-
-                viewState.originalPlaybackRate = viewState.mediaSession?.rate
-
                 let multiplier = Defaults[.VideoPlayer.Gesture.longPressSpeedMultiplier]
-
-                viewState.mediaSession?.rate = multiplier.rawValue
+                guard let mediaSession = viewState.mediaSession, viewState.beginSpeedBoost(multiplier.rawValue) else { return }
 
                 viewState.toastProxy.present(
-                    multiplier.displayText,
+                    Text(mediaSession.effectiveRate, format: .playbackRate),
                     systemName: "forward.fill"
                 )
 
             case .ended, .cancelled:
-                guard let originalRate = viewState.originalPlaybackRate else { return }
-
-                viewState.mediaSession?.rate = originalRate
-
-                viewState.originalPlaybackRate = nil
+                guard let originalRate = viewState.mediaSession?.endSpeedBoost() else { return }
 
                 viewState.toastProxy.present(
                     Text(originalRate, format: .playbackRate),

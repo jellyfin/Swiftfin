@@ -17,6 +17,13 @@ extension VideoPlayer.UIContainerViewController {
         @Environment(MediaSession.self)
         private var mediaSession
 
+        #if os(iOS)
+        @Environment(\.panAction)
+        private var panAction
+        @Environment(\.tapGestureAction)
+        private var tapGestureAction
+        #endif
+
         @AdaptiveLayout
         private var viewLayout
 
@@ -66,6 +73,8 @@ extension VideoPlayer.UIContainerViewController {
             #if os(iOS)
             .background {
                 GestureView()
+                    .environment(\.panAction, panAction)
+                    .environment(\.tapGestureAction, tapGestureAction)
                     .environment(\.panGestureDirection, .vertical)
             }
             #endif
@@ -119,11 +128,11 @@ extension VideoPlayer.UIContainerViewController {
                     priority: .userInitiated
                 )
                 .focusSection()
-                .onMoveCommand { direction in
-                    if direction == .up, viewState.isPresentingSupplement {
+                .onMoveCommand(perform: viewState.isPresentingSupplement ? { direction in
+                    if direction == .up {
                         viewState.selectedSupplementID = nil
                     }
-                }
+                } : nil)
             #else
                 .padding(.leading, max(viewState.supplementInsets.leading, viewLayout.edgePadding))
                 .padding(.trailing, max(viewState.supplementInsets.trailing, viewLayout.edgePadding))
@@ -173,7 +182,7 @@ extension VideoPlayer.UIContainerViewController {
                 }
                 .isVisible(viewState.visibleElements.contains(.supplements))
                 .enabled(viewState.visibleElements.contains(.supplements))
-                .padding(.top, viewLayout.edgeInsets.bottom / (viewLayout.isLarge ? 2 : 1))
+                .padding(.top, viewState.isPresentingSupplement ? viewLayout.supplementContentSpacing : viewLayout.supplementButtonSpacing)
                 .animation(.linear(duration: 0.25), value: viewState.isPresentingControls)
                 .animation(.linear(duration: 0.1), value: viewState.isScrubbing)
                 .animation(.bouncy(duration: 0.25, extraBounce: 0.1), value: viewState.supplements.map(\.id))
@@ -203,34 +212,6 @@ extension VideoPlayer.UIContainerViewController {
 
                 viewState.selectedSupplementID = id
             }
-            #endif
-            #if os(iOS)
-            .environment(
-                \.panAction,
-                .init(
-                    action: {
-                        viewState.containerView?.handlePanGesture(
-                            translation: $0,
-                            velocity: $1,
-                            location: $2,
-                            unitPoint: $3,
-                            state: $4
-                        )
-                    }
-                )
-            )
-            .environment(
-                \.tapGestureAction,
-                .init(
-                    action: {
-                        viewState.containerView?.handleTapGesture(
-                            location: $0,
-                            unitPoint: $1,
-                            count: $2
-                        )
-                    }
-                )
-            )
             #endif
         }
     }

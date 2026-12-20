@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import SwiftUI
 
 extension VideoPlayer {
@@ -15,28 +14,10 @@ extension VideoPlayer {
 
         typealias ViewState = VideoPlayer.ViewState
 
-        @Default(.VideoPlayer.jumpBackwardInterval)
-        var jumpBackwardInterval
-        @Default(.VideoPlayer.jumpForwardInterval)
-        var jumpForwardInterval
-
         @Environment(ViewState.self)
-        var viewState
+        private var viewState
         @Environment(MediaSession.self)
-        var mediaSession
-
-        @EnvironmentObject
-        private var focusCoordinator: FocusCoordinator
-
-        @State
-        var seekingPress: UIPress.PressType?
-        @State
-        var speedBoostTimer: Timer?
-        @State
-        var isSpeedBoosting: Bool = false
-
-        @Toaster
-        var toaster: ToastProxy
+        private var mediaSession
 
         @ContentBuilder
         var body: some View {
@@ -69,31 +50,6 @@ extension VideoPlayer {
                 }
             } message: {
                 Text(L10n.closePlayerWarning)
-            }
-            .onReceive(viewState.containerView?.onPressEvent ?? .init()) { press in
-                handlePressEvent(press)
-            }
-            .onDisappear {
-                stopSpeedBoost()
-                viewState.cancelScrub()
-            }
-            .onChange(of: mediaSession.playbackItem.map(ObjectIdentifier.init), initial: true) { _, _ in
-                stopSpeedBoost()
-                seekingPress = nil
-                viewState.jumpProgressObserver.reset()
-            }
-            .onReceive(
-                focusCoordinator.$focusedIDs
-                    .map { $0.contains(ViewState.Focus.progress) }
-                    .removeDuplicates()
-                    .dropFirst()
-            ) { isFocused in
-                guard !isFocused else { return }
-
-                viewState.cancelScrub()
-
-                stopSpeedBoost()
-                seekingPress = nil
             }
         }
     }

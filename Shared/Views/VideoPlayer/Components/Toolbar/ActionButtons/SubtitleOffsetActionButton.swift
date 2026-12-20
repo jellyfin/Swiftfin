@@ -40,7 +40,7 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
         @ContentBuilder
         var body: some View {
-            if mediaSession.playbackItem?.supportsSecondarySubtitles == true {
+            if let item = mediaSession.playbackItem, mediaSession.can(.useSecondarySubtitles), item.secondarySubtitleStreams.isNotEmpty {
                 Menu(L10n.subtitleOffset, systemImage: VideoPlayerActionButton.subtitleOffset.systemImage) {
                     primaryOffsetButton
 

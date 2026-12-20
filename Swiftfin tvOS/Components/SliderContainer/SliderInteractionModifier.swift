@@ -10,7 +10,7 @@ import SwiftUI
 
 struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
 
-    let value: Binding<Value>
+    let binding: () -> Binding<Value>
     let total: Value
     let isScrollingEnabled: Bool
     let onEditingChanged: (Bool) -> Void
@@ -19,7 +19,7 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
     @ContentBuilder
     func body(content: Content) -> some View {
         SliderContainerRepresentable(
-            value: value,
+            binding: binding,
             total: total,
             isScrollingEnabled: isScrollingEnabled,
             onEditingChanged: onEditingChanged,
@@ -34,7 +34,7 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
 
 private struct SliderContainerRepresentable<Value: BinaryFloatingPoint>: PlatformViewRepresentable {
 
-    let value: Binding<Value>
+    let binding: () -> Binding<Value>
     let total: Value
     let isScrollingEnabled: Bool
     let onEditingChanged: (Bool) -> Void
@@ -42,7 +42,7 @@ private struct SliderContainerRepresentable<Value: BinaryFloatingPoint>: Platfor
 
     func makeUIView(context: Context) -> UISliderContainer<Value> {
         UISliderContainer(
-            value: value,
+            binding: binding,
             total: total,
             isScrollingEnabled: isScrollingEnabled,
             onEditingChanged: onEditingChanged,
@@ -56,7 +56,7 @@ private struct SliderContainerRepresentable<Value: BinaryFloatingPoint>: Platfor
 
     func updateUIView(_ uiView: UISliderContainer<Value>, context: Context) {
         uiView.update(
-            value: value,
+            binding: binding,
             total: total,
             isScrollingEnabled: isScrollingEnabled,
             onEditingChanged: onEditingChanged,

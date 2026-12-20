@@ -117,23 +117,10 @@ struct CapsuleButtonStyle: ButtonStyle {
         isHighlighted ? AnyShapeStyle(highlightTint.overlayColor) : AnyShapeStyle(HierarchicalShapeStyle.primary)
     }
 
-    private var highlightOpacity: Double {
-        guard isHighlighted else { return 0 }
+    private var glassTint: Color? {
+        guard isHighlighted else { return nil }
 
-        return isFocused || isSelectionActive ? 1 : 0.8
-    }
-
-    @ContentBuilder
-    private var background: some View {
-        // Keep the glass configuration stable as focus and selection change.
-        Color.clear
-            .backport
-            .glassEffect(.regular.interactive(isEnabled), in: .capsule)
-            .overlay {
-                Capsule()
-                    .fill(highlightTint)
-                    .opacity(highlightOpacity)
-            }
+        return highlightTint.opacity(isFocused || isSelectionActive ? 1 : 0.8)
     }
 
     private func opacity(isPressed: Bool) -> Double {
@@ -141,7 +128,7 @@ struct CapsuleButtonStyle: ButtonStyle {
             return 0.5
         }
 
-        if isPressed {
+        if isPressed, !UIDevice.supportsLiquidGlass {
             return 0.6
         }
 
@@ -158,9 +145,8 @@ struct CapsuleButtonStyle: ButtonStyle {
             .padding(.horizontal, metrics.horizontalPadding)
             .padding(.vertical, metrics.verticalPadding)
             .frame(minHeight: metrics.minimumHeight)
-            .clipShape(.capsule)
-            .background { background }
-            .contentShape(.capsule)
+            .backport
+            .glassEffect(.regular.tint(glassTint).interactive(isEnabled), in: .capsule)
             .scaleEffect(isEnabled && isFocused ? 1.05 : 1)
             .opacity(opacity(isPressed: configuration.isPressed))
             .shadow(color: isEnabled && isFocused ? .black.opacity(0.5) : .clear, radius: 10)

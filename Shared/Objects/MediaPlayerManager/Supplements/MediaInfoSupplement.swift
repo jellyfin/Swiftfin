@@ -158,7 +158,8 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
         @ContentBuilder
         private var fromBeginningButton: some View {
             Button {
-                mediaSession.seek(to: .zero)
+                guard mediaSession.seek(to: .zero) else { return }
+
                 mediaSession.setPlaybackRequestStatus(status: .playing)
                 viewState.selectedSupplementID = nil
             } label: {
@@ -213,11 +214,11 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                if !item.isLiveStream {
+                if mediaSession.can(.seek) {
                     fromBeginningButton
                         .frame(maxWidth: .infinity)
                         .padding(.top, viewLayout.supplementCardInset)
-                } else if item.canBeRecorded {
+                } else if item.isLiveStream, item.canBeRecorded {
                     recordButtons
                         .frame(maxWidth: .infinity)
                         .padding(.top, viewLayout.supplementCardInset)
@@ -272,7 +273,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                if !item.isLiveStream {
+                if mediaSession.can(.seek) {
                     AlternateLayoutView {
                         Label(L10n.fromBeginning, systemImage: "play.fill")
                             .font(.subheadline)
@@ -282,7 +283,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                     } content: {
                         fromBeginningButton
                     }
-                } else if item.canBeRecorded {
+                } else if item.isLiveStream, item.canBeRecorded {
                     recordButtons
                 }
             }
@@ -298,7 +299,10 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                 .clipShape(cardShape)
                 .padding(viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets))
                 .frame(maxWidth: .infinity, alignment: .topLeading)
-                .focusable(item.isLiveStream && (!item.canBeRecorded || !recordingViewModel.canManageRecordings))
+                .focusable(
+                    !mediaSession.can(.seek)
+                        && (!item.isLiveStream || !item.canBeRecorded || !recordingViewModel.canManageRecordings)
+                )
                 .focusSection()
                 .task(id: item.currentProgram?.id) {
                     await recordingViewModel.refresh()

@@ -16,6 +16,8 @@ extension EnvironmentValues {
 
 struct TapAction {
 
+    var allowsDoubleTouch = true
+
     let action: (
         _ location: CGPoint,
         _ unitPoint: UnitPoint,

@@ -18,14 +18,6 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
         @Environment(MediaSession.self)
         private var mediaSession
 
-        static func isAvailable(for item: MediaPlayerItem?) -> Bool {
-            guard let item else { return false }
-
-            return item.baseItem.mediaType == .video
-                || (item.baseItem.mediaSources?.count ?? 0) > 1
-                || item.mediaSource.supportedBitrates.isNotEmpty
-        }
-
         @ContentBuilder
         var body: some View {
             if let playbackItem = mediaSession.playbackItem {

@@ -13,12 +13,6 @@ extension VideoPlayer.PlaybackControls {
 
     struct SplitTimeStamp: PresentationView {
 
-        @AdaptiveLayout
-        private var viewLayout
-
-        @Default(.VideoPlayer.Overlay.trailingTimestampType)
-        private var trailingTimestampType
-
         @Environment(ViewState.self)
         private var viewState
         @Environment(MediaSession.self)
@@ -29,186 +23,168 @@ extension VideoPlayer.PlaybackControls {
         @State
         private var leadingTimestampSize: CGSize = .zero
         @State
+        private var elapsedTimeSize: CGSize = .zero
+        @State
         private var trailingTimestampSize: CGSize = .zero
 
-        private let statusIndicatorSize: CGFloat = 22
+        let positionAnimation: PlaybackPositionAnimation
 
-        private var scrubbedProgress: Double {
-            guard let runtime = mediaSession.item.runtime, runtime > .zero else { return 0 }
-
-            return scrubbedSeconds / runtime
+        private func previewXOffset(at progress: Double) -> CGFloat {
+            let offset = contentSize.width * progress - elapsedTimeSize.width / 2
+            return clamp(offset, min: 0, max: max(0, contentSize.width - elapsedTimeSize.width))
         }
 
-        private var previewXOffset: CGFloat {
-            let p = contentSize.width * scrubbedProgress - (leadingTimestampSize.width / 2)
+        private struct Timestamps {
 
-            return clamp(p, min: 0, max: contentSize.width - leadingTimestampSize.width)
-        }
+            let elapsed: Duration
+            let remaining: Duration?
 
-        private var shouldHideTrailingTimestamp: Bool {
-            let leadingTimestampMaxX = previewXOffset + leadingTimestampSize.width
-            let trailingTimestampMinX = contentSize.width - trailingTimestampSize.width
+            init(position: Duration, runtime: Duration?) {
+                elapsed = Self.displayTime(position)
+                remaining = runtime.map { Self.displayTime(max(.zero, $0 - position)) }
+            }
 
-            return leadingTimestampMaxX >= trailingTimestampMinX
-        }
-
-        private var isScrubbing: Bool {
-            viewState.isScrubbing
-        }
-
-        private var scrubbedSeconds: Duration {
-            viewState.scrubbedSeconds
-        }
-
-        private func remainingTime(in runtime: Duration, at position: Duration) -> Duration {
-            max(.zero, runtime - position)
-        }
-
-        @ContentBuilder
-        private var playbackStatusIndicator: some View {
-            if mediaSession.activity == .loading || mediaSession.playbackState.isBuffering {
-                ProgressView()
-                    .progressViewStyle(.circular)
-                    .tint(.primary)
-                    .visualEffect { content, geometry in
-                        content.scaleEffect(statusIndicatorSize / max(geometry.size.width, 1))
-                    }
-                    .frame(width: statusIndicatorSize, height: statusIndicatorSize)
-                    .accessibilityLabel(mediaSession.activity == .loading ? L10n.playerLoading : L10n.playerBuffering)
-            } else if mediaSession.playbackRequestStatus == .paused {
-                Image(systemName: "pause.circle")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: statusIndicatorSize, height: statusIndicatorSize)
-                    .accessibilityLabel(L10n.pause)
+            private static func displayTime(_ time: Duration) -> Duration {
+                let seconds = time.components.seconds
+                let fraction = time - .seconds(seconds)
+                let half = Duration.milliseconds(500)
+                let roundsUp = fraction > half || (fraction == half && !seconds.isMultiple(of: 2))
+                let rounded = Duration.seconds(roundsUp ? seconds + 1 : seconds)
+                return time < .hours(1) && rounded == .hours(1) ? time : rounded
             }
         }
 
-        @ContentBuilder
-        private func timestampLabel(alignment: Alignment, @ContentBuilder content: @escaping (Bool) -> some View) -> some View {
-            AlternateLayoutView(alignment: alignment) {
-                content(isScrubbing)
-            } content: {
-                content(true)
-                    .fixedSize(horizontal: !isScrubbing, vertical: false)
-            }
-        }
+        private struct LoadingIndicator: View {
 
-        @ContentBuilder
-        private func leadingTimestamp(includesDetail: Bool) -> some View {
-            HStack(spacing: 2) {
-                Text(scrubbedSeconds, format: .runtime)
-                    .accessibilityIdentifier("playbackElapsedTime")
+            @Environment(MediaSession.self)
+            private var mediaSession
 
-                if includesDetail {
-                    Group {
-                        // swiftlint:disable:next hard_coded_display_string
-                        Text("/")
+            private let spinnerSize: CGFloat = 24
 
-                        Text(viewState.playbackSeconds, format: .runtime)
-                    }
-                    .foregroundStyle(.secondary)
-                    .isVisible(isScrubbing)
-                }
-            }
-        }
-
-        @ContentBuilder
-        private func trailingTimestamp(includesDetail: Bool) -> some View {
-            HStack(spacing: 2) {
-                if includesDetail {
-                    Group {
-                        if let runtime = mediaSession.item.runtime {
-                            Text(remainingTime(in: runtime, at: viewState.playbackSeconds), format: .runtime)
-                        } else {
-                            Text(verbatim: .emptyRuntime)
+            @ContentBuilder
+            var body: some View {
+                if !mediaSession.isRewinding,
+                   mediaSession.speedBoostRate == nil,
+                   mediaSession.activity == .loading || mediaSession.playbackState.isBuffering {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .tint(.primary)
+                        .visualEffect { content, geometry in
+                            content.scaleEffect(spinnerSize / max(geometry.size.width, 1))
                         }
-
-                        // swiftlint:disable:next hard_coded_display_string
-                        Text("/")
-                    }
-                    .foregroundStyle(.secondary)
-                    .isVisible(isScrubbing)
-                }
-
-                if let runtime = mediaSession.item.runtime {
-                    switch trailingTimestampType {
-                    case .timeLeft:
-                        Text(.zero - remainingTime(in: runtime, at: scrubbedSeconds), format: .runtime)
-                            .accessibilityIdentifier("playbackRemainingTime")
-
-                    case .totalTime:
-                        Text(runtime, format: .runtime)
-                    }
-                } else {
-                    Text(verbatim: .emptyRuntime)
+                        .frame(width: 30, height: 30)
+                        .accessibilityLabel(mediaSession.activity == .loading ? L10n.playerLoading : L10n.playerBuffering)
                 }
             }
         }
 
-        private var trailingAccessibilityLabel: String {
-            switch trailingTimestampType {
-            case .timeLeft: L10n.timeLeft
-            case .totalTime: L10n.totalTime
+        private struct TimestampButtons: View {
+
+            @Default(.VideoPlayer.Overlay.trailingTimestampType)
+            private var trailingTimestampType
+
+            let position: Timestamps
+            let playback: Timestamps?
+            let runtime: Duration?
+
+            private func toggleTrailingTimestamp() {
+                trailingTimestampType = trailingTimestampType == .timeLeft ? .totalTime : .timeLeft
             }
-        }
 
-        private var trailingAccessibilityValue: Text {
-            guard let runtime = mediaSession.item.runtime else { return Text(L10n.unknown) }
+            private var trailingTime: Duration? {
+                trailingTimestampType == .timeLeft ? position.remaining : runtime
+            }
 
-            return switch trailingTimestampType {
-            case .timeLeft: Text(remainingTime(in: runtime, at: scrubbedSeconds), format: .runtime)
-            case .totalTime: Text(runtime, format: .runtime)
+            @ContentBuilder
+            var body: some View {
+                HStack {
+                    Button(action: toggleTrailingTimestamp) {
+                        HStack(spacing: 2) {
+                            Text(position.elapsed, format: .runtime)
+                                .accessibilityIdentifier("playbackElapsedTime")
+
+                            if let playback {
+                                Group {
+                                    // swiftlint:disable:next hard_coded_display_string
+                                    Text("/")
+                                    Text(playback.elapsed, format: .runtime)
+                                }
+                                .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .foregroundStyle(.primary, .secondary)
+                    .accessibilityLabel(L10n.timeElapsed)
+                    .accessibilityValue(Text(position.elapsed, format: .runtime))
+                    .accessibilityHint(L10n.trailingTimestampAccessibilityHint)
+
+                    Spacer()
+
+                    Button(action: toggleTrailingTimestamp) {
+                        HStack(spacing: 2) {
+                            if let playback {
+                                Group {
+                                    if let remaining = playback.remaining {
+                                        Text(remaining, format: .runtime)
+                                    } else {
+                                        Text(verbatim: .emptyRuntime)
+                                    }
+
+                                    // swiftlint:disable:next hard_coded_display_string
+                                    Text("/")
+                                }
+                                .foregroundStyle(.secondary)
+                            }
+
+                            if let trailingTime {
+                                switch trailingTimestampType {
+                                case .timeLeft:
+                                    Text(.zero - trailingTime, format: .runtime)
+                                        .accessibilityIdentifier("playbackRemainingTime")
+
+                                case .totalTime:
+                                    Text(trailingTime, format: .runtime)
+                                }
+                            } else {
+                                Text(verbatim: .emptyRuntime)
+                            }
+                        }
+                    }
+                    .foregroundStyle(.primary, .secondary)
+                    .accessibilityLabel(trailingTimestampType.displayText)
+                    .accessibilityValue(trailingTime.map { Text($0, format: .runtime) } ?? Text(L10n.unknown))
+                    .accessibilityHint(L10n.trailingTimestampAccessibilityHint)
+                }
+                .font(.caption2)
+                .monospacedDigit()
+                .lineLimit(1)
+                .foregroundStyle(playback == nil ? .secondary : .primary, .secondary)
             }
         }
 
         @ContentBuilder
         var standardView: some View {
-            HStack {
-                Button {
-                    switch trailingTimestampType {
-                    case .timeLeft:
-                        trailingTimestampType = .totalTime
-                    case .totalTime:
-                        trailingTimestampType = .timeLeft
-                    }
-                } label: {
-                    timestampLabel(alignment: .leading, content: leadingTimestamp)
-                }
-                .foregroundStyle(.primary, .secondary)
-                .accessibilityLabel(L10n.timeElapsed)
-                .accessibilityValue(Text(scrubbedSeconds, format: .runtime))
-                .accessibilityHint(L10n.trailingTimestampAccessibilityHint)
+            let runtime = mediaSession.itemRuntime
 
-                Spacer()
-
-                Button {
-                    switch trailingTimestampType {
-                    case .timeLeft:
-                        trailingTimestampType = .totalTime
-                    case .totalTime:
-                        trailingTimestampType = .timeLeft
-                    }
-                } label: {
-                    timestampLabel(alignment: .trailing, content: trailingTimestamp)
-                }
-                .foregroundStyle(.primary, .secondary)
-                .accessibilityLabel(trailingAccessibilityLabel)
-                .accessibilityValue(trailingAccessibilityValue)
-                .accessibilityHint(L10n.trailingTimestampAccessibilityHint)
-            }
-            .font(.caption2)
-            .monospacedDigit()
-            .lineLimit(1)
-            .foregroundStyle(isScrubbing ? .primary : .secondary, .secondary)
+            TimestampButtons(
+                position: Timestamps(position: viewState.scrubbedSeconds, runtime: runtime),
+                playback: viewState.isScrubbing ? Timestamps(position: viewState.playbackSeconds, runtime: runtime) : nil,
+                runtime: runtime
+            )
         }
 
         @ContentBuilder
         var largeView: some View {
+            let position = viewState.scrubbedSeconds
+            let runtime = mediaSession.itemRuntime
+            let timestamps = Timestamps(position: position, runtime: runtime)
+            let progress = if let runtime, runtime > .zero { position / runtime } else { 0.0 }
+            let offset = previewXOffset(at: progress)
+            let shouldHideTrailingTimestamp = offset + leadingTimestampSize.width >= contentSize.width - trailingTimestampSize.width
+
             ZStack {
-                if let runtime = mediaSession.item.runtime {
-                    let remaining = remainingTime(in: runtime, at: scrubbedSeconds)
-                    Text(.zero - remaining, format: .runtime)
+                if let remaining = timestamps.remaining {
+                    Text(.zero - remaining, format: .paddedRuntime)
                         .accessibilityLabel(L10n.timeLeft)
                         .accessibilityValue(Text(remaining, format: .runtime))
                         .accessibilityIdentifier("playbackRemainingTime")
@@ -223,20 +199,21 @@ extension VideoPlayer.PlaybackControls {
             .trackingSize($trailingTimestampSize)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .overlay(alignment: .leading) {
-                HStack(spacing: 8) {
-                    playbackStatusIndicator
-                    Text(scrubbedSeconds, format: .runtime)
+                HStack(spacing: 12) {
+                    Text(timestamps.elapsed, format: .paddedRuntime)
                         .accessibilityIdentifier("playbackElapsedTime")
+                        .contentTransition(.identity)
+                        .trackingSize($elapsedTimeSize)
+
+                    LoadingIndicator()
                 }
                 .trackingSize($leadingTimestampSize)
-                .offset(x: previewXOffset)
+                .offset(x: offset)
+                .animation(positionAnimation.animation(at: progress), value: progress)
             }
-            .font(.caption)
-            .fontWeight(viewLayout.value(standard: nil, large: .medium))
+            .font(.caption2.bold())
             .monospacedDigit()
             .trackingSize($contentSize)
-            .foregroundStyle(viewState.isProgressBarFocused ? .primary : .secondary)
-            .opacity(viewState.isProgressBarFocused ? 1 : 0.7)
         }
     }
 }

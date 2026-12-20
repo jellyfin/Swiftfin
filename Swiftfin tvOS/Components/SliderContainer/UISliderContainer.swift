@@ -15,7 +15,7 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
     private let panDampingValue: CGFloat = 200
 
     private var onEditingChanged: (Bool) -> Void
-    private var value: Binding<Value>
+    private var binding: () -> Binding<Value>
     private var total: Value
     private var isScrollingEnabled: Bool
     private var onFocusChanged: (Bool) -> Void
@@ -30,13 +30,13 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
     }
 
     init(
-        value: Binding<Value>,
+        binding: @escaping () -> Binding<Value>,
         total: Value,
         isScrollingEnabled: Bool,
         onEditingChanged: @escaping (Bool) -> Void,
         onFocusChanged: @escaping (Bool) -> Void
     ) {
-        self.value = value
+        self.binding = binding
         self.total = total
         self.isScrollingEnabled = isScrollingEnabled
         self.onEditingChanged = onEditingChanged
@@ -58,13 +58,13 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
     }
 
     func update(
-        value: Binding<Value>,
+        binding: @escaping () -> Binding<Value>,
         total: Value,
         isScrollingEnabled: Bool,
         onEditingChanged: @escaping (Bool) -> Void,
         onFocusChanged: @escaping (Bool) -> Void
     ) {
-        self.value = value
+        self.binding = binding
         self.total = total
         self.onEditingChanged = onEditingChanged
         self.onFocusChanged = onFocusChanged
@@ -87,14 +87,14 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
         case .began:
             stopDecelerating()
             onEditingChanged(true)
-            panStartValue = value.wrappedValue
+            panStartValue = binding().wrappedValue
 
         case .changed:
             let translation = gestureRecognizer.translation(in: self).x / panDampingValue
             setValue(panStartValue + Value(translation))
 
         case .ended:
-            panStartValue = value.wrappedValue
+            panStartValue = binding().wrappedValue
             let velocity = gestureRecognizer.velocity(in: self).x
 
             if abs(velocity) > fineTuningVelocityThreshold {
@@ -128,11 +128,12 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
         }
 
         setValue(panStartValue + Value(panDeceleratingVelocity) * 0.03)
-        panStartValue = value.wrappedValue
+        panStartValue = binding().wrappedValue
         panDeceleratingVelocity *= 0.78
     }
 
     private func setValue(_ newValue: Value) {
+        let value = binding()
         let clampedValue = clamp(newValue, min: 0, max: total)
         guard value.wrappedValue != clampedValue else { return }
 

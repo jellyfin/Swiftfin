@@ -92,7 +92,6 @@ extension VideoPlayer {
                         .transition(.offset(y: -20).combined(with: .opacity))
                 }
             }
-            .modifier(VideoPlayer.KeyCommandsModifier())
             .animation(.linear(duration: 0.1), value: isScrubbing)
             .animation(.bouncy(duration: 0.25), value: viewState.presentation)
             .disabled(mediaSession.state == .error)

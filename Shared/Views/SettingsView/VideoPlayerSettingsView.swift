@@ -28,6 +28,12 @@ struct VideoPlayerSettingsView: View {
     private var jumpBackwardLength
     @Default(.VideoPlayer.jumpForwardInterval)
     private var jumpForwardLength
+    #if os(tvOS)
+    @Default(.VideoPlayer.holdLeftSpeed)
+    private var holdLeftSpeed
+    @Default(.VideoPlayer.holdRightSpeed)
+    private var holdRightSpeed
+    #endif
     @Default(.VideoPlayer.barActionButtons)
     private var barActionButtons
     @Default(.VideoPlayer.menuActionButtons)
@@ -184,6 +190,19 @@ struct VideoPlayerSettingsView: View {
         }
     }
 
+    #if os(tvOS)
+    @ContentBuilder
+    private func holdSpeedPicker(title: String, selection: Binding<Double>) -> some View {
+        ListRowMenu(title, subtitle: selection.wrappedValue.formatted(.playbackRate)) {
+            Picker(title, selection: selection) {
+                ForEach([1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5], id: \.self) { rate in
+                    Text(rate, format: .playbackRate)
+                }
+            }
+        }
+    }
+    #endif
+
     @ContentBuilder
     private var buttonSettings: some View {
         Section(L10n.buttons) {
@@ -196,6 +215,11 @@ struct VideoPlayerSettingsView: View {
                 title: L10n.jumpForwardLength,
                 selection: $jumpForwardLength
             )
+
+            #if os(tvOS)
+            holdSpeedPicker(title: L10n.holdLeftSpeed, selection: $holdLeftSpeed)
+            holdSpeedPicker(title: L10n.holdRightSpeed, selection: $holdRightSpeed)
+            #endif
 
             ChevronButton(L10n.barButtons) {
                 router.route(to: .actionBarButtonSelector(

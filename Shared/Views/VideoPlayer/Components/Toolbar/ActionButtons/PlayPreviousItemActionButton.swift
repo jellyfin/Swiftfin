@@ -17,30 +17,15 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
         @ContentBuilder
         var body: some View {
-            if let queue = mediaSession.queue {
-                _PlayPreviousItem(queue: queue)
-            }
-        }
-    }
-
-    private struct _PlayPreviousItem: View {
-
-        @Environment(MediaSession.self)
-        private var mediaSession
-
-        let queue: any MediaPlayerQueue
-
-        @ContentBuilder
-        var body: some View {
             Button(
                 L10n.playPreviousItem,
                 systemImage: VideoPlayerActionButton.playPreviousItem.systemImage
             ) {
-                guard let previousItem = queue.previousItem else { return }
+                guard let previousItem = mediaSession.queue?.previousItem else { return }
 
                 mediaSession.playNewItem(intent: previousItem)
             }
-            .disabled(queue.previousItem == nil)
+            .disabled(!mediaSession.can(.playPreviousItem))
         }
     }
 }

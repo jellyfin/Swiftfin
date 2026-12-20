@@ -13,52 +13,35 @@ import Foundation
 @Observable
 class JumpProgressObserver {
 
-    private let interval: TimeInterval
-    private var isForward = true
-    private(set) var jumps: Int = 0
-    let timer: PokeIntervalTimer
+    private(set) var amount: Duration = .zero
+    private let timer: PokeIntervalTimer
+
+    var expiration: AnyPublisher<Void, Never> {
+        timer.eraseToAnyPublisher()
+    }
 
     @ObservationIgnored
     private var timerCancellable: AnyCancellable?
 
     init(interval: TimeInterval = 2) {
-        self.interval = interval
-
-        timer = .init(
-            defaultInterval: interval
-        )
+        timer = .init(defaultInterval: interval)
 
         timerCancellable = timer
             .sink { [weak self] _ in
-                guard let self else { return }
-
-                self.jumps = 0
+                self?.amount = .zero
             }
     }
 
     func reset() {
-        jumps = 0
+        timer.stop()
+        amount = .zero
     }
 
-    func jumpForward(interval: TimeInterval? = nil) {
-        if isForward {
-            jumps += 1
-        } else {
-            jumps = 1
-            isForward = true
-        }
+    func record(_ offset: Duration) {
+        guard offset != .zero else { return }
 
-        timer.poke(interval: interval ?? self.interval)
-    }
-
-    func jumpBackward(interval: TimeInterval? = nil) {
-        if !isForward {
-            jumps += 1
-        } else {
-            jumps = 1
-            isForward = false
-        }
-
-        timer.poke(interval: interval ?? self.interval)
+        let sameDirection = (amount < .zero) == (offset < .zero)
+        amount = sameDirection ? amount + offset : offset
+        timer.poke()
     }
 }

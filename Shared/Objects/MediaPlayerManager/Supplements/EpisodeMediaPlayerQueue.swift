@@ -70,8 +70,13 @@ final class EpisodeMediaPlayerQueue: MediaPlayerQueue {
 
     private func didReceive(newItem: MediaPlayerItem?) {
         currentAdjacentEpisodesTask = nil
-        nextItem = nil
-        previousItem = nil
+
+        if nextItem != nil {
+            nextItem = nil
+        }
+        if previousItem != nil {
+            previousItem = nil
+        }
 
         guard let newItem else { return }
 
@@ -152,45 +157,23 @@ final class EpisodeMediaPlayerQueue: MediaPlayerQueue {
     }
 
     private func getAdjacentEpisodes(for item: BaseItemDto?) async throws {
-        guard let item, let seriesID = item.seriesID, item.type == .episode else { return }
+        guard let item, let itemID = item.id, let seriesID = item.seriesID, item.type == .episode else { return }
         guard let session = mediaSession?.userSession else {
             throw UserSessionError.missingCurrentSession
         }
 
         let parameters = Paths.GetEpisodesParameters(
             userID: session.user.id,
-            adjacentTo: item.id!,
+            adjacentTo: itemID,
             limit: 3
         )
 
         let request = Paths.getEpisodes(seriesID: seriesID, parameters: parameters)
         let response = try await session.send(request)
 
-        // 4 possible states:
-        //  1 - only current episode
-        //  2 - two episodes with next episode
-        //  3 - two episodes with previous episode
-        //  4 - three episodes with current in middle
-
-        // 1
-        guard let items = response.value.items, items.count > 1 else { return }
-
-        var previousItem: BaseItemDto?
-        var nextItem: BaseItemDto?
-
-        if items.count == 2 {
-            if items[0].id == item.id {
-                // 2
-                nextItem = items[1]
-
-            } else {
-                // 3
-                previousItem = items[0]
-            }
-        } else {
-            nextItem = items[2]
-            previousItem = items[0]
-        }
+        guard !Task.isCancelled,
+              let items = response.value.items,
+              let index = items.firstIndex(where: { $0.id == itemID }) else { return }
 
         let bitrate = mediaSession?.playbackBitrate ?? Defaults[.VideoPlayer.Playback.appMaximumBitrate]
 
@@ -198,12 +181,12 @@ final class EpisodeMediaPlayerQueue: MediaPlayerQueue {
             $0.requestedBitrate = bitrate
             $0.startSeconds = .zero
         }
-        let nextIntent = nextItem.map { PlaybackIntent(item: $0, configuration: configuration) }
-        let previousIntent = previousItem.map { PlaybackIntent(item: $0, configuration: configuration) }
 
-        guard !Task.isCancelled else { return }
-
-        self.nextItem = nextIntent
-        self.previousItem = previousIntent
+        if let next = items[safe: index + 1] {
+            nextItem = PlaybackIntent(item: next, configuration: configuration)
+        }
+        if let previous = items[safe: index - 1] {
+            previousItem = PlaybackIntent(item: previous, configuration: configuration)
+        }
     }
 }

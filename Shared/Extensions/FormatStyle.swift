@@ -59,7 +59,12 @@ extension FormatStyle where Self == Duration.UnitsFormatStyle {
 
 struct RuntimeFormatStyle: AccessibleFormatStyle {
 
+    private let minimumMinuteDigits: Int
     private var locale: Locale = .autoupdatingCurrent
+
+    init(minimumMinuteDigits: Int = 1) {
+        self.minimumMinuteDigits = minimumMinuteDigits
+    }
 
     var accessibilityFormat: Duration.UnitsFormatStyle {
         .units(allowed: [.hours, .minutes, .seconds], width: .wide).locale(locale)
@@ -73,7 +78,7 @@ struct RuntimeFormatStyle: AccessibleFormatStyle {
         let formatStyle: Duration.TimeFormatStyle = if value.components.seconds.magnitude >= 3600 {
             Duration.TimeFormatStyle(pattern: .hourMinuteSecond)
         } else {
-            Duration.TimeFormatStyle(pattern: .minuteSecond)
+            Duration.TimeFormatStyle(pattern: .minuteSecond(padMinuteToLength: minimumMinuteDigits))
         }
 
         return formatStyle.locale(locale).format(value)
@@ -84,6 +89,10 @@ extension FormatStyle where Self == RuntimeFormatStyle {
 
     static var runtime: RuntimeFormatStyle {
         RuntimeFormatStyle()
+    }
+
+    static var paddedRuntime: RuntimeFormatStyle {
+        RuntimeFormatStyle(minimumMinuteDigits: 2)
     }
 }
 

@@ -28,6 +28,7 @@ struct PlaybackTimeline {
 
         let id = UUID()
         let target: Duration
+        let isJump: Bool
     }
 
     private(set) var observed: Duration = .zero
@@ -42,11 +43,11 @@ struct PlaybackTimeline {
         observed = max(.zero, position)
     }
 
-    mutating func requestSeek(to position: Duration, duration: Duration?) {
+    mutating func requestSeek(to position: Duration, duration: Duration?, isJump: Bool) {
         let target = max(.zero, duration.map { min(position, $0) } ?? position)
         guard target != displayed else { return }
 
-        pending = Seek(target: target)
+        pending = Seek(target: target, isJump: isJump)
     }
 
     mutating func beginSeek() -> Seek? {

@@ -63,8 +63,6 @@ final class PreviewImageProvider {
         self.resolveImage = resolveImage
     }
 
-    /// The IDs to download ahead of scrubbing, in order, each resolved later by `image(for:)`.
-    ///
     /// Trickplay doesn't say how many sheets exist, so its IDs are unbounded.
     var downloadIDs: AnySequence<Int> {
         switch source {
@@ -85,21 +83,33 @@ final class PreviewImageProvider {
         }
     }
 
-    func image(for seconds: Duration) async -> UIImage? {
+    func imageIndex(for seconds: Duration) -> Int? {
         switch source {
         case let .chapters(chapters):
             let started = chapters.split(after: seconds, sortedBy: \.startSeconds).atOrBefore
-            guard let index = started.indices.last ?? chapters.indices.first else { return nil }
+            return started.indices.last ?? chapters.indices.first
+
+        case let .trickplay(trickplay):
+            return Int(exactly: floor(max(.zero, seconds) / trickplay.interval))
+        }
+    }
+
+    func image(at index: Int) async -> UIImage? {
+        guard index >= 0, !Task.isCancelled else { return nil }
+
+        switch source {
+        case let .chapters(chapters):
+            guard chapters.indices.contains(index) else { return nil }
 
             return await resolveImage(index)
 
         case let .trickplay(trickplay):
-            guard let thumbnail = Int(exactly: floor(max(.zero, seconds) / trickplay.interval)),
-                  let sheet = await resolveImage(thumbnail / trickplay.tilesPerSheet)
+            guard let sheet = await resolveImage(index / trickplay.tilesPerSheet),
+                  !Task.isCancelled
             else { return nil }
 
             return sheet.getTileImage(
-                index: thumbnail % trickplay.tilesPerSheet,
+                index: index % trickplay.tilesPerSheet,
                 columns: trickplay.columns,
                 tileSize: trickplay.tileSize
             )

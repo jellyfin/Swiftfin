@@ -38,13 +38,13 @@ extension VideoPlayerSupplement {
 @MainActor
 extension VideoPlayerSupplementType {
 
-    func makeSupplement(for item: MediaPlayerItem, queue: any MediaPlayerQueue?) -> (any VideoPlayerSupplement)? {
+    func makeSupplement(for item: MediaPlayerItem, queue: any MediaPlayerQueue?) -> any VideoPlayerSupplement? {
         switch self {
         case .info:
             return MediaInfoSupplement(item: item.baseItem)
 
         case .chapters:
-            guard item.chapters.isNotEmpty else { return nil }
+            guard item.mediaSession?.can(.seek) == true, item.chapters.isNotEmpty else { return nil }
 
             return MediaChaptersSupplement(id: "Chapters-\(item.baseItem.id ?? "any")", chapters: item.chapters)
 

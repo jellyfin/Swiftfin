@@ -12,25 +12,20 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
     struct NextChapter: View {
 
-        @Environment(VideoPlayer.ViewState.self)
-        private var viewState
         @Environment(MediaSession.self)
         private var mediaSession
 
         @ContentBuilder
         var body: some View {
-            if let supplement = viewState.supplements.compactMap({ $0 as? MediaChaptersSupplement }).first {
-                Button(
-                    L10n.nextChapter,
-                    systemImage: VideoPlayerActionButton.nextChapter.systemImage
-                ) {
-                    guard let start = supplement.nextChapterStart(after: mediaSession.seconds) else { return }
+            Button(
+                L10n.nextChapter,
+                systemImage: VideoPlayerActionButton.nextChapter.systemImage
+            ) {
+                guard let start = mediaSession.nextChapterStart, mediaSession.seek(to: start) else { return }
 
-                    mediaSession.seek(to: start)
-                    mediaSession.setPlaybackRequestStatus(status: .playing)
-                }
-                .disabled(supplement.nextChapterStart(after: mediaSession.seconds) == nil)
+                mediaSession.setPlaybackRequestStatus(status: .playing)
             }
+            .disabled(!mediaSession.can(.playNextChapter))
         }
     }
 }

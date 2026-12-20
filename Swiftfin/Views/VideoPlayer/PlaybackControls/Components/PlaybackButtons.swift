@@ -18,24 +18,13 @@ extension VideoPlayer.PlaybackControls {
         @Default(.VideoPlayer.jumpForwardInterval)
         private var jumpForwardInterval
 
-        @Environment(ViewState.self)
-        private var viewState
         @Environment(MediaSession.self)
         private var mediaSession
-
-        private var shouldShowJumpButtons: Bool {
-            !mediaSession.item.isLiveStream
-        }
 
         @ContentBuilder
         private var playButton: some View {
             Button {
-                switch mediaSession.playbackRequestStatus {
-                case .playing:
-                    mediaSession.setPlaybackRequestStatus(status: .paused)
-                case .paused:
-                    mediaSession.setPlaybackRequestStatus(status: .playing)
-                }
+                mediaSession.togglePlayPause()
             } label: {
                 Label(
                     mediaSession.playbackRequestStatus == .playing ? L10n.pause : L10n.play,
@@ -47,7 +36,6 @@ extension VideoPlayer.PlaybackControls {
                 .contentShape(.interaction, Rectangle())
             }
             .accessibilityIdentifier("playPauseButton")
-            .disabled(!mediaSession.canControlPlayback)
         }
 
         @ContentBuilder
@@ -55,7 +43,6 @@ extension VideoPlayer.PlaybackControls {
             JumpButton(interval: jumpForwardInterval, isForward: true) {
                 mediaSession.seek(by: jumpForwardInterval.rawValue)
             }
-            .disabled(!mediaSession.canSeek)
         }
 
         @ContentBuilder
@@ -63,32 +50,32 @@ extension VideoPlayer.PlaybackControls {
             JumpButton(interval: jumpBackwardInterval, isForward: false) {
                 mediaSession.seek(by: .zero - (jumpBackwardInterval.rawValue))
             }
-            .disabled(!mediaSession.canSeek)
         }
 
         @ContentBuilder
         var body: some View {
+            let isLoading = mediaSession.activity == .loading
+            let showsJumpButtons = isLoading ? !mediaSession.item.isLiveStream : mediaSession.can(.seek)
+
             HStack(spacing: 0) {
-                if shouldShowJumpButtons {
+                if showsJumpButtons {
                     jumpBackwardButton
                 }
 
                 playButton
                     .frame(minWidth: 50, maxWidth: 150)
 
-                if shouldShowJumpButtons {
+                if showsJumpButtons {
                     jumpForwardButton
                 }
             }
             .modifier(OverlayBarButtonStyleModifier(sizing: .playback))
+            .disabled(isLoading || !mediaSession.can(.controlPlayback))
             .padding(.horizontal, 50)
         }
     }
 
     private struct JumpButton: View {
-
-        @Environment(\.accessibilityReduceMotion)
-        private var reduceMotion
 
         @State
         private var isRotating = false
@@ -120,7 +107,7 @@ extension VideoPlayer.PlaybackControls {
             Button {
                 action()
 
-                guard !reduceMotion, !isRotating else { return }
+                guard !isRotating else { return }
 
                 withAnimation(.interpolatingSpring(mass: 2, stiffness: 270, damping: 36)) {
                     isRotating = true

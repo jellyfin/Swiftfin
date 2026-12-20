@@ -207,16 +207,16 @@ final class MediaPlayerItemReplaySubtitles {
             preparationOrigin = nil
 
             guard self.item === item,
-                  item.canSelectTracks,
+                  let mediaSession = item.currentMediaSession,
+                  mediaSession.can(.selectTracks),
                   !item.subtitlesEnabled || item.isShowingSubtitlesOnSkipBack,
                   tracks.primary >= 0 || tracks.secondary >= 0,
-                  let position = item.mediaSession?.observedSeconds,
-                  position < origin
+                  mediaSession.observedSeconds < origin
             else {
                 return
             }
 
-            window = SkipBackSubtitles(from: origin, to: position)
+            window = SkipBackSubtitles(from: origin, to: mediaSession.observedSeconds)
             item.setTemporarySubtitleTracks(tracks)
             refresh()
         }
