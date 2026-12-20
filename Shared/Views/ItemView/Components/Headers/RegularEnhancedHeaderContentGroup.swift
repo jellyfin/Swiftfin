@@ -102,7 +102,8 @@ extension ItemView {
                     EmptyView()
                 }
                 .failure {
-                    Text(provider.item.displayTitle)
+                    provider.item
+                        .displayText
                         .fixedSize(horizontal: false, vertical: true)
                         .font(.largeTitle)
                         .fontWeight(.semibold)
@@ -110,7 +111,7 @@ extension ItemView {
                         .multilineTextAlignment(.leading)
                         .foregroundStyle(.primary)
                 }
-                .accessibilityLabel(provider.item.displayTitle)
+                .accessibilityLabel(provider.item.displayText)
                 .accessibilityRemoveTraits(.isImage)
             }
 

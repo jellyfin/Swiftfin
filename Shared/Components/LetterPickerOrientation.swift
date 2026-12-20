@@ -14,7 +14,7 @@ enum LetterPickerOrientation: String, CaseIterable, Displayable, Storable {
     case leading
     case trailing
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .disabled:
             L10n.disabled

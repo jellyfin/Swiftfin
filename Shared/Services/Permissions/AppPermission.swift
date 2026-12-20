@@ -8,6 +8,7 @@
 
 #if os(iOS)
 import Foundation
+import SwiftUI
 
 struct AppPermission: CaseIterable, Displayable, Identifiable, Hashable {
 
@@ -18,6 +19,10 @@ struct AppPermission: CaseIterable, Displayable, Identifiable, Hashable {
     private let canRequestProvider: @Sendable () -> Bool
     private let requestAction: @Sendable (String?) async throws -> PermissionStatus
     private let statusProvider: @Sendable () -> PermissionStatus
+
+    var displayText: Text {
+        displayTitle
+    }
 
     var status: PermissionStatus {
         statusProvider()

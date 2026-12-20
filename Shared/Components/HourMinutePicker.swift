@@ -26,11 +26,11 @@ struct HourMinutePicker: View {
     var maximumHours: Int = 24
     var noneStyle: NoneStyle?
 
-    private var content: String {
+    private var content: Text {
         if interval.wrappedValue == 0, let noneStyle {
-            noneStyle.displayTitle
+            noneStyle.displayText
         } else {
-            Duration.seconds(interval.wrappedValue).formatted(.hourMinuteAbbreviated)
+            Text(Duration.seconds(interval.wrappedValue), format: .hourMinuteAbbreviated)
         }
     }
 

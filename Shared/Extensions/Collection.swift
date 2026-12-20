@@ -7,7 +7,6 @@
 //
 
 import Algorithms
-import Foundation
 
 extension Collection {
 

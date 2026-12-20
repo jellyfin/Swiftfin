@@ -26,7 +26,7 @@ struct TrailerSelection: CaseIterable, Displayable, Hashable, Storable {
         [.all, .local, .external, .none]
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .all:
             L10n.all

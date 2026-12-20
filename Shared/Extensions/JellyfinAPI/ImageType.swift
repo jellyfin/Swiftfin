@@ -6,10 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
 extension ImageType: Displayable {
+
+    var displayText: Text {
+        displayTitle
+    }
 
     var displayTitle: String {
         switch self {

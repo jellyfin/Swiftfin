@@ -69,12 +69,12 @@ where Library.Element: LibraryElement, Library.Element: Poster {
     let viewModel: PagingLibraryViewModel<Library>
 
     private func routeToLibrary() {
-        router.route(to: .library(library: viewModel.library, displayTitle: group.displayTitle))
+        router.route(to: .library(library: viewModel.library, title: group.displayText))
     }
 
     @ContentBuilder
     private var headerTitle: some View {
-        Text(group.displayTitle)
+        group.displayText
             .font(.title2)
             .fontWeight(.semibold)
             .lineLimit(1)
@@ -140,7 +140,7 @@ where Library.Element: LibraryElement, Library.Element: Poster {
                 priority: .userInitiated
             )
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(group.displayTitle)
+            .accessibilityLabel(group.displayText)
         }
     }
 }

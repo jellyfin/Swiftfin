@@ -60,7 +60,7 @@ extension EditMetadataView {
                     )
             ) {
                 ForEach(SeriesStatus.allCases, id: \.self) { status in
-                    Text(status.displayTitle).tag(status)
+                    status.displayText.tag(status)
                 }
             }
         }
@@ -87,11 +87,12 @@ extension EditMetadataView {
         private var airDaysView: some View {
             ForEach(DayOfWeek.allCases, id: \.self) { field in
                 Toggle(
-                    field.displayTitle,
                     isOn: $item.airDays
                         .coalesce([])
                         .contains(field)
-                )
+                ) {
+                    field.displayText
+                }
             }
         }
 

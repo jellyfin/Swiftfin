@@ -6,6 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum DoubleTouchGestureAction: String, GestureAction {
 
     case none
@@ -13,7 +15,7 @@ enum DoubleTouchGestureAction: String, GestureAction {
     case gestureLock
     case pausePlay
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .none:
             L10n.none

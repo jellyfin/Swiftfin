@@ -15,7 +15,7 @@ extension ItemView {
         @Router
         private var router
 
-        let title: String
+        let title: Text
         let id: String
 
         @ContentBuilder
@@ -24,7 +24,7 @@ extension ItemView {
                 router.route(to: .item(id: id))
             } label: {
                 Label {
-                    Text(title)
+                    title
                         .lineLimit(1)
                 } icon: {
                     Image(systemName: "chevron.forward")

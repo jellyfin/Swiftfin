@@ -55,7 +55,7 @@ struct ItemOverviewView: View {
             }
         }
         #endif
-        .navigationTitle(item.displayTitle)
+        .navigationTitle(item.displayText)
         .toolbarTitleDisplayMode(.inline)
         .navigationBarCloseButton {
             router.dismiss()

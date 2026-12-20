@@ -41,10 +41,9 @@ struct ServerTaskDetailsView: View {
             if isRunning {
                 Section(L10n.progress) {
                     if let status = viewModel.task.state {
-                        LabeledContent(
-                            L10n.status,
-                            value: status.displayTitle
-                        )
+                        LabeledContent(L10n.status) {
+                            status.displayText
+                        }
                     }
 
                     if let currentProgressPercentage = viewModel.task.currentProgressPercentage {
@@ -63,14 +62,15 @@ struct ServerTaskDetailsView: View {
             if let lastExecutionResult = viewModel.task.lastExecutionResult {
                 if let status = lastExecutionResult.status, let endTime = lastExecutionResult.endTimeUtc {
                     Section(L10n.lastRun) {
-                        LabeledContent(
-                            L10n.status,
-                            value: status.displayTitle
-                        )
+                        LabeledContent(L10n.status) {
+                            status.displayText
+                        }
 
-                        LabeledContent(L10n.executed, value: endTime, format: .lastSeen)
-                            .id(currentDate)
-                            .monospacedDigit()
+                        LabeledContent(L10n.executed) {
+                            Text(endTime, format: .lastSeen)
+                                .id(currentDate)
+                                .monospacedDigit()
+                        }
                     }
                 }
 

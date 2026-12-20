@@ -31,8 +31,8 @@ extension ItemView {
                     Text(runtime, format: .hourMinuteAbbreviated)
                 }
 
-                if let seasonEpisodeLabel = item.seasonEpisodeLabel {
-                    Text(seasonEpisodeLabel)
+                if let locator = item.seasonEpisodeLocator {
+                    locator.displayText
                 }
             }
             .font(.caption)

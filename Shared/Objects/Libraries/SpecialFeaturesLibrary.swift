@@ -14,7 +14,7 @@ struct SpecialFeaturesLibrary: BaseItemKindLibrary {
 
     let itemID: String
     let libraryItemTypes: [BaseItemKind] = [.video]
-    let parent: TitledLibraryParent = .init(displayTitle: L10n.specialFeatures, id: "special-features")
+    let parent: TitledLibraryParent = .init(title: L10n.specialFeatures, id: "special-features")
 
     func retrievePage(
         environment: Empty,

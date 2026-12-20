@@ -56,10 +56,9 @@ struct ServerActivityDetailsView: View {
             // Event Details
             Section(L10n.details) {
                 if let severity = viewModel.log.severity {
-                    LabeledContent(
-                        L10n.level,
-                        value: severity.displayTitle
-                    )
+                    LabeledContent(L10n.level) {
+                        severity.displayText
+                    }
                 }
                 if let type = viewModel.log.type {
                     LabeledContent(
@@ -70,7 +69,8 @@ struct ServerActivityDetailsView: View {
                 if let date = viewModel.log.date {
                     LabeledContent(
                         L10n.date,
-                        value: date.formatted(date: .long, time: .shortened)
+                        value: date,
+                        format: Date.FormatStyle(date: .long, time: .shortened)
                     )
                 }
             }

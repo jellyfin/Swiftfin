@@ -36,7 +36,7 @@ struct ServerConnectionView: View {
         } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(connection.displayTitle)
+                    connection.displayText
 
                     Text(connection.url.absoluteString)
                         .font(.subheadline)

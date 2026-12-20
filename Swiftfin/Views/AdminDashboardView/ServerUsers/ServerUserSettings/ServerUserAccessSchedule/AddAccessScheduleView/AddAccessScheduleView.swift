@@ -85,7 +85,7 @@ struct AddAccessScheduleView: View {
                             Divider()
                         }
 
-                        Text(day.displayTitle).tag(day)
+                        day.displayText.tag(day)
                     }
                 }
             }

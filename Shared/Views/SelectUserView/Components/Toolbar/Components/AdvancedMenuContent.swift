@@ -36,24 +36,24 @@ extension SelectUserView {
 
             Picker(selection: $userListDisplayType) {
                 ForEach(LibraryDisplayType.allCases, id: \.hashValue) {
-                    Label($0.displayTitle, systemImage: $0.systemImage)
+                    Label($0)
                         .tag($0)
                 }
             } label: {
                 Text(L10n.layout)
-                Text(userListDisplayType.displayTitle)
+                userListDisplayType.displayText
                 Image(systemName: userListDisplayType.systemImage)
             }
             .pickerStyle(.menu)
 
             Picker(selection: $userSortOrder) {
                 ForEach(SelectUserSortOrder.allCases, id: \.hashValue) {
-                    Label($0.displayTitle, systemImage: $0.systemImage)
+                    Label($0)
                         .tag($0)
                 }
             } label: {
                 Text(L10n.sort)
-                Text(userSortOrder.displayTitle)
+                userSortOrder.displayText
                 Image(systemName: userSortOrder.systemImage)
             }
             .pickerStyle(.menu)

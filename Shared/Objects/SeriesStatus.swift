@@ -6,15 +6,17 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 // TODO: move to SDK
 
-enum SeriesStatus: String, CaseIterable {
+enum SeriesStatus: String, CaseIterable, Displayable {
 
     case continuing = "Continuing"
     case ended = "Ended"
     case unreleased = "Unreleased"
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .continuing:
             L10n.continuing

@@ -223,11 +223,8 @@ struct VideoPlayerSettingsView: View {
     @ContentBuilder
     private var resumeSettings: some View {
         Section {
-            Stepper(L10n.resumeOffset, value: $resumeOffset, in: 0 ... 30, step: 1) {
-                LabeledContent(L10n.resumeOffset) {
-                    Text(resumeOffset, format: SecondFormatter())
-                        .foregroundStyle(.secondary)
-                }
+            Stepper(L10n.resumeOffset, value: $resumeOffset, in: 0 ... 30) {
+                Text(Duration.seconds($0), format: .units(allowed: [.seconds], width: .narrow))
             }
 
             Toggle(L10n.autoPlay, isOn: Binding(
@@ -385,27 +382,27 @@ struct VideoPlayerSettingsView: View {
             Text(L10n.forceSubtitleBurnInMessage)
         } learnMore: {
             LabeledContent(
-                SubtitlePlaybackMode.default.displayTitle,
+                SubtitlePlaybackMode.default,
                 value: SubtitlePlaybackMode.default.description
             )
 
             LabeledContent(
-                SubtitlePlaybackMode.always.displayTitle,
+                SubtitlePlaybackMode.always,
                 value: SubtitlePlaybackMode.always.description
             )
 
             LabeledContent(
-                SubtitlePlaybackMode.onlyForced.displayTitle,
+                SubtitlePlaybackMode.onlyForced,
                 value: SubtitlePlaybackMode.onlyForced.description
             )
 
             LabeledContent(
-                SubtitlePlaybackMode.none.displayTitle,
+                SubtitlePlaybackMode.none,
                 value: SubtitlePlaybackMode.none.description
             )
 
             LabeledContent(
-                SubtitlePlaybackMode.smart.displayTitle,
+                SubtitlePlaybackMode.smart,
                 value: SubtitlePlaybackMode.smart.description
             )
         }

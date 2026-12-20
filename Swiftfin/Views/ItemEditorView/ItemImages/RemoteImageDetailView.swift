@@ -52,16 +52,15 @@ struct RemoteImageDetailView: View {
                 }
 
                 if let width = remoteImageInfo.width, let height = remoteImageInfo.height {
-                    LabeledContent(
-                        L10n.dimensions,
-                        value: "\(width) x \(height)"
-                    )
+                    LabeledContent(L10n.dimensions) {
+                        Text(.init(width: width, height: height), format: .pixelDimensions)
+                    }
                 }
             }
 
             if let rating = remoteImageInfo.communityRating {
                 Section(L10n.ratings) {
-                    LabeledContent(L10n.rating, value: rating.formatted(.number.precision(.fractionLength(2))))
+                    LabeledContent(L10n.rating, value: rating, format: .number.precision(.fractionLength(2)))
 
                     if let ratingVotes = remoteImageInfo.voteCount {
                         LabeledContent(L10n.votes, value: ratingVotes, format: .number)

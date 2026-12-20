@@ -14,7 +14,6 @@ import SwiftUI
 @MainActor
 struct MediaInfoSupplement {
 
-    let displayTitle: String = L10n.info
     @SharedBaseItem
     var item: BaseItemDto
 
@@ -27,6 +26,10 @@ struct MediaInfoSupplement {
 }
 
 extension MediaInfoSupplement: VideoPlayerSupplement {
+
+    nonisolated var displayText: Text {
+        L10n.info
+    }
 
     @ContentBuilder
     var body: some View {
@@ -73,15 +76,15 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                         Text(premiereDateLabel)
                     }
 
-                    if let seasonEpisodeLocator = item.seasonEpisodeLabel {
-                        Text(seasonEpisodeLocator)
+                    if let locator = item.seasonEpisodeLocator {
+                        locator.displayText
                     }
                 } else if let premiereYear = item.premiereDateYear {
                     Text(premiereYear)
                 }
 
-                if let runtime = item.runTimeLabel {
-                    Text(runtime)
+                if let runtime = item.runtime {
+                    Text(runtime, format: .hourMinuteNarrow)
                 }
 
                 if let officialRating = item.officialRating {
@@ -188,13 +191,13 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
         @ContentBuilder
         private var compactView: some View {
             VStack(alignment: .leading, spacing: textSpacing) {
-                Text(item.displayTitle)
+                item.displayText
                     .fontWeight(.semibold)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
                 if let currentProgram = item.currentProgram {
-                    Text(currentProgram.displayTitle)
+                    currentProgram.displayText
                         .fontWeight(.semibold)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
@@ -242,14 +245,14 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                 .withViewContext(.isOverComplexContent)
 
                 VStack(alignment: .leading, spacing: textSpacing) {
-                    Text(item.displayTitle)
+                    item.displayText
                         .font(.callout)
                         .fontWeight(.semibold)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
 
                     if let currentProgram = item.currentProgram {
-                        Text(currentProgram.displayTitle)
+                        currentProgram.displayText
                             .font(.callout)
                             .fontWeight(.semibold)
                             .lineLimit(2)

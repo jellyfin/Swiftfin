@@ -14,6 +14,8 @@ protocol LibraryParent: Displayable, Hashable, Identifiable<String?> {
     /// ease of provided variety like `folder` and `userView`.
     var libraryType: BaseItemKind? { get }
 
+    var pagingLibraryID: String { get }
+
     /// The `BaseItemKind` types that this library parent
     /// support. Mainly used for `.folder` support.
     ///
@@ -62,9 +64,5 @@ extension LibraryParent {
         }
 
         return parameters
-    }
-
-    var pagingLibraryID: String {
-        id ?? displayTitle
     }
 }

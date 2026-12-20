@@ -25,7 +25,7 @@ struct RemoteImageLibrary: PagingLibrary {
 
     init(imageType: ImageType, itemID: String) {
         self.imageType = imageType
-        self.parent = .init(displayTitle: imageType.displayTitle, id: itemID)
+        self.parent = .init(title: imageType, id: itemID)
     }
 
     func retrievePage(

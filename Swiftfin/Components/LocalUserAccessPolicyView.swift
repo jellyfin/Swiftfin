@@ -49,21 +49,24 @@ struct LocalUserAccessPolicyView: View {
                     // frame necessary with bug within BulletedList
                     BulletedList {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(LocalUserAccessPolicy.requireDeviceAuthentication.displayTitle)
+                            LocalUserAccessPolicy.requireDeviceAuthentication
+                                .displayText
                                 .fontWeight(.semibold)
 
                             Text(L10n.requireDeviceAuthDescription)
                         }
 
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(LocalUserAccessPolicy.requirePin.displayTitle)
+                            LocalUserAccessPolicy.requirePin
+                                .displayText
                                 .fontWeight(.semibold)
 
                             Text(L10n.requirePinDescription)
                         }
 
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(LocalUserAccessPolicy.none.displayTitle)
+                            LocalUserAccessPolicy.none
+                                .displayText
                                 .fontWeight(.semibold)
 
                             Text(L10n.saveUserWithoutAuthDescription)

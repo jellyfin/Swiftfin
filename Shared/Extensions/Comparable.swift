@@ -6,8 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
-
 extension Comparable {
 
     func clamped(to range: ClosedRange<Self>) -> Self {

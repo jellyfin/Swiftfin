@@ -15,11 +15,11 @@ struct CountryPicker: View {
     private var viewModel: PagingLibraryViewModel<CountryLibrary>
 
     private let selection: Binding<String?>
-    private let title: String
+    private let title: Text
 
-    init(_ title: String, twoLetterISORegion: Binding<String?>) {
+    init(_ title: some Displayable, twoLetterISORegion: Binding<String?>) {
         self.selection = twoLetterISORegion
-        self.title = title
+        self.title = title.displayText
         self._viewModel = .init(initialValue: .init(library: .init()))
     }
 
@@ -45,7 +45,7 @@ struct CountryPicker: View {
             #if os(tvOS)
             ListRowMenu(
                 title,
-                subtitle: currentCountry?.displayTitle
+                subtitle: currentCountry
             ) {
                 picker
             }

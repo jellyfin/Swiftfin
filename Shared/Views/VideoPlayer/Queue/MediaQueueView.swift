@@ -21,7 +21,7 @@ struct MediaQueueView: @MainActor VideoPlayerSupplement {
         "Queue-\(ObjectIdentifier(queue))"
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         L10n.queue
     }
 
@@ -35,8 +35,10 @@ struct MediaQueueView: @MainActor VideoPlayerSupplement {
                 displayType: displayType,
                 action: queue.select
             ) { item in
+                let snapshot = item.snapshot
+
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(item.displayTitle)
+                    snapshot.displayText
                         .font(.subheadline)
                         .fontWeight(.semibold)
                         .foregroundStyle(.primary)
@@ -44,12 +46,12 @@ struct MediaQueueView: @MainActor VideoPlayerSupplement {
                         .multilineTextAlignment(.leading)
 
                     DotHStack {
-                        if let subtitle = item.subtitle {
-                            Text(subtitle)
+                        if let subtitle = snapshot.subtitleText {
+                            subtitle
                         }
 
-                        if let runtime = item.snapshot.runTimeLabel {
-                            Text(runtime)
+                        if let runtime = snapshot.runtime {
+                            Text(runtime, format: .hourMinuteNarrow)
                         }
                     }
                     .font(.caption)

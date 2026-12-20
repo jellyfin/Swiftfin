@@ -46,11 +46,6 @@ struct PosterIndicatorsOverlay: View {
             (item.userData?.playbackPositionTicks ?? 0) == 0
     }
 
-    private var showsProgressIndicator: Bool {
-        indicators.contains(.progress) &&
-            item.progressLabel != nil
-    }
-
     private var showsFavoriteIndicator: Bool {
         indicators.contains(.favorited) && item.userData?.isFavorite == true
     }
@@ -91,6 +86,8 @@ struct PosterIndicatorsOverlay: View {
 
     @ContentBuilder
     var body: some View {
+        let progressDuration = indicators.contains(.progress) ? item.progressDuration : nil
+
         VStack(spacing: 0) {
             ZStack {
                 if showsUnplayedIndicator {
@@ -101,7 +98,7 @@ struct PosterIndicatorsOverlay: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 }
 
-                if !showsProgressIndicator {
+                if progressDuration == nil {
                     Quadrant(.bottomTrailing) {
                         bottomIndicators
                     }
@@ -110,9 +107,9 @@ struct PosterIndicatorsOverlay: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if showsProgressIndicator {
+            if let progressDuration {
                 ProgressIndicator(
-                    title: item.progressLabel ?? "",
+                    title: Text(progressDuration, format: .hourMinuteNarrow),
                     progress: item.progressPercentage ?? 0,
                     posterDisplayType: posterDisplayType
                 ) {

@@ -6,6 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum ProgramSection: String, CaseIterable, Displayable {
 
     case kids
@@ -14,7 +16,7 @@ enum ProgramSection: String, CaseIterable, Displayable {
     case series
     case sports
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .kids:
             L10n.kids

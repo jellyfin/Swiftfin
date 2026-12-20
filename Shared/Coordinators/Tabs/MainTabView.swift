@@ -102,7 +102,7 @@ struct MainTabView: View {
                     #endif
                 } label: {
                     Label(
-                        tab.item.displayTitle,
+                        tab.item,
                         systemImage: tab.item.systemImage
                     )
                     .symbolRenderingMode(.monochrome)

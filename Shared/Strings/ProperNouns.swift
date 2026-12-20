@@ -6,8 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
-
 /// Brand names, acronyms, and technical terms that are identical across locales.
 /// These live on `L10n` so every display string flows through a single namespace
 extension L10n {

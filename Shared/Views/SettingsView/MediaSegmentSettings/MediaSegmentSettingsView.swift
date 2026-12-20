@@ -28,11 +28,11 @@ struct MediaSegmentSettingsView: View {
         Form(systemImage: "forward.end") {
             Section(L10n.mediaSegments) {
                 ForEach(MediaSegmentType.supportedCases, id: \.self) { type in
-                    PlatformPicker(type.displayTitle, selection: $configuration[type])
+                    PlatformPicker(type, selection: $configuration[type])
                 }
             } learnMore: {
                 ForEach(MediaSegmentAction.allCases, id: \.self) { option in
-                    LabeledContent(option.displayTitle, value: option.description)
+                    LabeledContent(option, value: option.description)
                 }
             }
 
@@ -40,17 +40,14 @@ struct MediaSegmentSettingsView: View {
                 PlatformPicker(L10n.repeat, selection: $configuration.repeatMode)
             } learnMore: {
                 ForEach(MediaSegmentRepeatMode.allCases, id: \.self) { option in
-                    LabeledContent(option.displayTitle, value: option.description)
+                    LabeledContent(option, value: option.description)
                 }
             }
 
             if showsSkipDelay {
                 Section {
-                    Stepper(L10n.skipDelay, value: $configuration.skipDelay, in: 0 ... 30, step: 1) {
-                        LabeledContent(L10n.skipDelay) {
-                            Text(configuration.skipDelay, format: SecondFormatter())
-                                .foregroundStyle(.secondary)
-                        }
+                    Stepper(L10n.skipDelay, value: $configuration.skipDelay, in: 0 ... 30) {
+                        Text(Duration.seconds($0), format: .units(allowed: [.seconds], width: .narrow))
                     }
                 } footer: {
                     Text(L10n.skipDelayDescription)

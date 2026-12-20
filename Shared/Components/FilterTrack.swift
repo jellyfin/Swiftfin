@@ -71,12 +71,12 @@ struct FilterTrack: View {
         case options
         case filter(ItemFilterType)
 
-        var title: String {
+        var title: Text {
             switch self {
             case .options:
-                L10n.options
+                Text(L10n.options)
             case let .filter(type):
-                type.displayTitle
+                type.displayText
             }
         }
 
@@ -155,7 +155,7 @@ struct FilterTrack: View {
     @ContentBuilder
     private func buttonLabel(for target: FocusTarget) -> some View {
         Label {
-            Text(target.title)
+            target.title
         } icon: {
             buttonIcon(for: target)
         }

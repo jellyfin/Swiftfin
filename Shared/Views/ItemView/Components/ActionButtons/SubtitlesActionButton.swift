@@ -28,11 +28,7 @@ extension ItemActionButtons {
 
         @ContentBuilder
         var body: some View {
-            Button(
-                ItemActionButton.subtitles.displayTitle,
-                systemImage: ItemActionButton.subtitles.systemImage,
-                action: action
-            )
+            Button(ItemActionButton.subtitles, action: action)
         }
     }
 }

@@ -7,6 +7,7 @@
 //
 
 import Defaults
+import Engine
 import JellyfinAPI
 import SwiftUI
 
@@ -165,22 +166,21 @@ struct CustomDeviceProfilesView: View {
                 value: useAsTranscodingProfile ? L10n.yes : L10n.no
             )
 
-            LabeledContent(
-                L10n.audio,
-                value: audio.map(\.displayTitle).joined(separator: ", ")
-            )
+            LabeledContent(L10n.audio) {
+                Text(separator: Text(verbatim: ", ")) {
+                    audio.map(\.displayText)
+                }
+            }
 
-            LabeledContent(
-                L10n.video,
-                value: video.map(\.displayTitle).joined(separator: ", ")
-            )
+            LabeledContent(L10n.video) {
+                Text(separator: Text(verbatim: ", ")) {
+                    video.map(\.displayText)
+                }
+            }
 
-            LabeledContent(
-                L10n.containers,
-                value: containers.isEmpty
-                    ? L10n.all
-                    : containers.map(\.displayTitle).joined(separator: ", ")
-            )
+            LabeledContent(L10n.containers) {
+                containers.map(\.displayText).joined(separator: Text(verbatim: ", ")) ?? Text(L10n.all)
+            }
         }
         .labeledContentStyle(.deviceProfile)
         .if(viewLayout.isLarge) { view in

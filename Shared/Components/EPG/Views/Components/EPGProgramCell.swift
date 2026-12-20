@@ -23,9 +23,6 @@ struct EPGProgramCell: View {
 
     private let leadingOffset: CGFloat
     private let block: ProgramBlock
-    private var presentation: ProgramCellPresentation {
-        ProgramCellPresentation(block: block)
-    }
 
     init(
         scrollState: EPGScrollState,
@@ -75,6 +72,8 @@ struct EPGProgramCell: View {
 
     @ContentBuilder
     var body: some View {
+        let presentation = ProgramCellPresentation(block: block)
+
         Button(action: action) {
             StickyProgramContentLayout(
                 stickyOffset: stickyOffset
@@ -84,7 +83,7 @@ struct EPGProgramCell: View {
                         .font(.footnote.weight(isCurrent ? .semibold : .regular))
                         .foregroundStyle(primaryColor)
 
-                    Text(presentation.time)
+                    Text(presentation.time, format: .programTimeRange)
                         .font(.caption2)
                         .foregroundStyle(secondaryColor)
                 }
@@ -108,25 +107,20 @@ struct EPGProgramCell: View {
 private struct ProgramCellPresentation {
 
     let title: String
-    let time: String
+    let time: ProgramTimeRangeFormatStyle.Times
 
     @MainActor
     init(block: ProgramBlock) {
         if block.isGroup {
             // swiftlint:disable:next hard_coded_display_string
             self.title = "\(block.programs.count) \(L10n.programs)"
-            self.time = block.start.formatted(date: .omitted, time: .shortened)
+            self.time = .init(start: block.start)
         } else if let program = block.programs.first {
             self.title = program.displayTitle
-            self.time = [
-                program.startDate?.formatted(date: .omitted, time: .shortened),
-                program.endDate?.formatted(date: .omitted, time: .shortened),
-            ]
-                .compactMap(\.self)
-                .joined(separator: " \(String.bullet) ")
+            self.time = .init(start: program.startDate, end: program.endDate)
         } else {
             self.title = L10n.programs
-            self.time = ""
+            self.time = .init()
         }
     }
 }

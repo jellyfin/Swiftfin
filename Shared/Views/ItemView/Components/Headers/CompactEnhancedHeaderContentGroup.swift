@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import JellyfinAPI
 import SwiftUI
 
@@ -81,7 +80,8 @@ extension ItemView {
                     EmptyView()
                 }
                 .failure {
-                    Text(provider.item.displayTitle)
+                    provider.item
+                        .displayText
                         .fixedSize(horizontal: false, vertical: true)
                         .font(.largeTitle)
                         .fontWeight(.semibold)
@@ -90,7 +90,7 @@ extension ItemView {
                         .foregroundStyle(.primary)
                 }
                 .frame(minHeight: 70, alignment: .bottom)
-                .accessibilityLabel(provider.item.displayTitle)
+                .accessibilityLabel(provider.item.displayText)
                 .accessibilityRemoveTraits(.isImage)
             }
 

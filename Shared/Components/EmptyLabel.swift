@@ -12,8 +12,8 @@ struct EmptyLabel: View {
 
     private let title: Text
 
-    init(_ text: some WithText) {
-        self.title = text.textBody
+    init(_ text: some Displayable) {
+        self.title = text.displayText
     }
 
     @ContentBuilder

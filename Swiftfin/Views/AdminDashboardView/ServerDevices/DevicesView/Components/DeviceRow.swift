@@ -85,10 +85,12 @@ extension DevicesView {
                     )
                     .lineLimit(1)
 
-                    LabeledContent(L10n.lastSeen, value: device.dateLastActivity, format: .lastSeen)
-                        .id(currentDate)
-                        .lineLimit(1)
-                        .monospacedDigit()
+                    LabeledContent(L10n.lastSeen) {
+                        Text(device.dateLastActivity, format: .lastSeen)
+                            .id(currentDate)
+                            .lineLimit(1)
+                            .monospacedDigit()
+                    }
                 }
                 .font(.subheadline)
                 .foregroundStyle(labelForegroundStyle, .secondary)

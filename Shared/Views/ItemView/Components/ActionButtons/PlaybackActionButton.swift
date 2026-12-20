@@ -74,13 +74,13 @@ extension ItemActionButtons {
                 )
             ) {
                 ForEach(mediaSources) { mediaSource in
-                    Text(mediaSource.displayTitle)
+                    mediaSource.displayText
                         .tag(mediaSource as MediaSourceInfo?)
                 }
             } label: {
                 Text(L10n.version)
 
-                Text(provider.playbackIntent?.mediaSource?.displayTitle ?? L10n.none)
+                provider.playbackIntent?.mediaSource?.displayText ?? Text(L10n.none)
             }
             .pickerStyle(.menu)
         }
@@ -94,12 +94,12 @@ extension ItemActionButtons {
                 )
             ) {
                 ForEach(supportedBitrates, id: \.rawValue) { bitrate in
-                    Text(bitrate.displayTitle)
+                    bitrate.displayText
                         .tag(bitrate)
                 }
             } label: {
                 Text(L10n.playbackQuality)
-                Text(provider.playbackIntent?.configuration.requestedBitrate.displayTitle)
+                provider.playbackIntent?.configuration.requestedBitrate.displayText
             }
             .pickerStyle(.menu)
         }
@@ -112,14 +112,14 @@ extension ItemActionButtons {
         ) -> some View {
             Picker(selection: selection) {
                 ForEach(streams, id: \.index) { stream in
-                    Text(stream.displayTitle ?? L10n.unknown)
+                    stream.displayText
                         .tag(stream.index as Int?)
                 }
             } label: {
                 Text(title)
 
                 if let selectedStream = streams.first(where: { $0.index == selection.wrappedValue }) {
-                    Text(selectedStream.displayTitle ?? L10n.unknown)
+                    selectedStream.displayText
                 }
             }
             .pickerStyle(.menu)
@@ -127,10 +127,7 @@ extension ItemActionButtons {
 
         @ContentBuilder
         var body: some View {
-            Menu(
-                ItemActionButton.playback.displayTitle,
-                systemImage: ItemActionButton.playback.systemImage
-            ) {
+            Menu(ItemActionButton.playback) {
                 Section(L10n.source) {
                     if mediaSources.count > 1 {
                         versionPicker

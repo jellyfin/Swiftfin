@@ -170,17 +170,6 @@ extension VideoPlayer {
             private var isPresentingOverlay: Bool {
                 viewState.presentation != .hidden
             }
-
-            private var accessibilityValue: String {
-                guard let runtime = mediaSession.item.runtime, runtime > .zero else {
-                    return announcedSeconds.formatted(.spokenRuntime)
-                }
-
-                return L10n.playbackPositionOfTotal(
-                    announcedSeconds.formatted(.spokenRuntime),
-                    runtime.formatted(.spokenRuntime)
-                )
-            }
             #endif
 
             @ContentBuilder
@@ -219,7 +208,7 @@ extension VideoPlayer {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(L10n.video, isEnabled: !mediaSession.isRemotePlayback)
                 .accessibilityLabel(L10n.unlockPlaybackControls, isEnabled: viewState.isGestureLocked)
-                .accessibilityValue(accessibilityValue)
+                .accessibilityValue(Text(announcedSeconds, format: .playbackPosition(total: mediaSession.item.runtime)))
                 .accessibilityHint(viewState.isGestureLocked ? .empty : L10n.playbackControlsAccessibilityHint)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("videoSurfaceControlsToggle")

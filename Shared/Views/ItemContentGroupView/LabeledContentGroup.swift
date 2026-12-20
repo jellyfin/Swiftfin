@@ -10,27 +10,27 @@ import SwiftUI
 
 struct LabeledContentGroup: ContentGroup {
 
-    let displayTitle: String
     let id: String
-    let value: String
+    let title: Text
+    let value: Text
 
     init(
-        _ title: String,
-        value: String
+        _ title: some Displayable,
+        value: some Displayable
     ) {
-        self.displayTitle = title
         self.id = UUID().uuidString
-        self.value = value
+        self.title = title.displayText
+        self.value = value.displayText
     }
 
     @ContentBuilder
     func body(with viewModel: Empty) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(displayTitle)
+            title
                 .font(.headline)
                 .foregroundStyle(.primary)
 
-            Text(value)
+            value
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

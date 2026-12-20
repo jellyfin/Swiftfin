@@ -16,12 +16,12 @@ struct PlaybackAdjustmentSlider: View {
     @Binding
     var value: Double
 
-    let title: String
+    let title: Text
     let range: ClosedRange<Double>
     let step: Double
     let presets: [Double]
     let resetValue: Double
-    let formatValue: (Double) -> String
+    let formatValue: (Double) -> Text
     var focusID: String?
 
     private var sliderValue: Binding<Double> {
@@ -67,7 +67,7 @@ struct PlaybackAdjustmentSlider: View {
             Button {
                 sliderValue.wrappedValue = preset
             } label: {
-                Text(preset == resetValue ? L10n.reset : formatValue(preset))
+                (preset == resetValue ? Text(L10n.reset) : formatValue(preset))
                     .monospacedDigit()
                     .frame(minWidth: viewLayout.isLarge ? 104 : nil, minHeight: viewLayout.isLarge ? 48 : nil)
             }
@@ -78,7 +78,7 @@ struct PlaybackAdjustmentSlider: View {
     @ContentBuilder
     var body: some View {
         VStack(spacing: viewLayout.isLarge ? 24 : 12) {
-            Text(formatValue(value))
+            formatValue(value)
                 .font(viewLayout.isLarge ? .title3.weight(.semibold) : .subheadline.weight(.semibold))
                 .monospacedDigit()
                 .contentTransition(.numericText(value: value))
@@ -87,6 +87,7 @@ struct PlaybackAdjustmentSlider: View {
                 .padding(.vertical, viewLayout.isLarge ? 12 : 8)
                 .backport
                 .glassEffect(.regular.interactive(false), in: .capsule)
+                .accessibilityHidden(true)
 
             HStack(spacing: viewLayout.isLarge ? 32 : 12) {
                 Button { sliderValue.wrappedValue = value - step } label: {
@@ -112,9 +113,9 @@ struct PlaybackAdjustmentSlider: View {
                         }
 
                     HStack {
-                        Text(formatValue(range.lowerBound))
+                        formatValue(range.lowerBound)
                         Spacer(minLength: 8)
-                        Text(formatValue(range.upperBound))
+                        formatValue(range.upperBound)
                     }
                     .font(viewLayout.isLarge ? .caption : .caption2)
                     .monospacedDigit()

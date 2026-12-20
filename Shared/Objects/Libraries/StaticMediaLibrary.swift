@@ -16,12 +16,12 @@ struct StaticMediaLibrary: PagingLibrary {
     let parent: TitledLibraryParent
 
     init(
-        title: String,
+        title: some Displayable,
         id: String,
         elements: [BaseItemDto]
     ) {
         self.elements = elements.map { SharedBaseItem(wrappedValue: $0).entry }
-        self.parent = TitledLibraryParent(displayTitle: title, id: id)
+        self.parent = TitledLibraryParent(title: title, id: id)
     }
 
     func retrievePage(

@@ -8,6 +8,7 @@
 
 import AVFAudio
 import JellyfinAPI
+import SwiftUI
 
 extension BaseItemKind: SupportedCaseIterable {
 
@@ -113,7 +114,8 @@ extension BaseItemKind: ItemFilter {
 
 extension BaseItemKind {
 
-    var pluralDisplayTitle: String {
+    @TextBuilder
+    var pluralDisplayText: Text {
         switch self {
         case .aggregateFolder:
             L10n.aggregateFolders

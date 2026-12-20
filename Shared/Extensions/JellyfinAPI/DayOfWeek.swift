@@ -8,11 +8,11 @@
 
 import Foundation
 import JellyfinAPI
+import SwiftUI
 
 extension DayOfWeek: Displayable {
 
-    // swiftlint:disable:next hard_coded_display_string
-    var displayTitle: String {
+    var displayText: Text {
         let newLineRemoved = rawValue.replacing("\n", with: String.empty)
 
         // The enum is in English so validation must be done against a calendar in English
@@ -20,13 +20,12 @@ extension DayOfWeek: Displayable {
 
         englishCalendar.locale = Locale(identifier: "en_US_POSIX")
 
-        guard let index = englishCalendar.weekdaySymbols.firstIndex(of: newLineRemoved) else {
-            return rawValue
-                .localizedCapitalized
+        let weekday = if let index = englishCalendar.weekdaySymbols.firstIndex(of: newLineRemoved) {
+            Calendar.current.weekdaySymbols[index]
+        } else {
+            rawValue
         }
 
-        return Calendar.current
-            .weekdaySymbols[index]
-            .localizedCapitalized
+        return weekday.localizedCapitalized.displayText
     }
 }

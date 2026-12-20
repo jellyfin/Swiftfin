@@ -22,7 +22,7 @@ struct PluginDetailsView: View {
     var body: some View {
         List {
             ListTitleSection(
-                viewModel.plugin.displayTitle,
+                viewModel.plugin,
                 description: viewModel.package?.description ?? viewModel.plugin.description
             )
 
@@ -57,7 +57,9 @@ struct PluginDetailsView: View {
                 }
 
                 if let category = viewModel.package?.pluginCategory {
-                    LabeledContent(L10n.category, value: category.displayTitle)
+                    LabeledContent(L10n.category) {
+                        category.displayText
+                    }
                 }
 
                 if let version = viewModel.plugin.version ?? viewModel.package?.versions?.first?.version {
@@ -66,7 +68,9 @@ struct PluginDetailsView: View {
                 }
 
                 if let status = viewModel.plugin.status {
-                    LabeledContent(L10n.status, value: status.displayTitle)
+                    LabeledContent(L10n.status) {
+                        status.displayText
+                    }
                 }
             }
 
@@ -132,7 +136,7 @@ struct PluginDetailsView: View {
             }
         }
         .animation(.linear(duration: 0.1), value: viewModel.package)
-        .navigationTitle(viewModel.plugin.displayTitle)
+        .navigationTitle(viewModel.plugin.displayText)
         .toolbarTitleDisplayMode(.inline)
         .onFirstAppear {
             viewModel.refresh()

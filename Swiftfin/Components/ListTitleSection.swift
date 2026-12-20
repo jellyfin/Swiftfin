@@ -47,25 +47,14 @@ struct ListTitleSection: View {
 extension ListTitleSection {
 
     init(
-        _ title: some WithText,
-        description: some WithText? = nil
+        _ title: some Displayable,
+        description: any Displayable? = nil,
+        learnMoreAction: (() -> Void)? = nil
     ) {
         self.init(
-            description: description?.textBody,
-            learnMoreAction: nil,
-            title: title.textBody
-        )
-    }
-
-    init(
-        _ title: some WithText,
-        description: some WithText? = nil,
-        learnMoreAction: @escaping () -> Void
-    ) {
-        self.init(
-            description: description?.textBody,
+            description: description?.displayText,
             learnMoreAction: learnMoreAction,
-            title: title.textBody
+            title: title.displayText
         )
     }
 }
@@ -136,32 +125,16 @@ struct InsetGroupedListHeader<Content: View>: View {
 extension InsetGroupedListHeader {
 
     init(
-        _ title: some WithText,
-        description: some WithText? = nil,
+        _ title: some Displayable,
+        description: any Displayable? = nil,
         learnMoreAction: (() -> Void)? = nil,
-        @ContentBuilder content: @escaping () -> Content
+        @ContentBuilder content: () -> Content = { EmptyView() }
     ) {
         self.init(
             content: content(),
-            description: description?.textBody,
+            description: description?.displayText,
             learnMoreAction: learnMoreAction,
-            title: title.textBody
-        )
-    }
-}
-
-extension InsetGroupedListHeader where Content == EmptyView {
-
-    init(
-        _ title: some WithText,
-        description: some WithText? = nil,
-        learnMoreAction: (() -> Void)? = nil
-    ) {
-        self.init(
-            content: EmptyView(),
-            description: description?.textBody,
-            learnMoreAction: learnMoreAction,
-            title: title.textBody
+            title: title.displayText
         )
     }
 }
