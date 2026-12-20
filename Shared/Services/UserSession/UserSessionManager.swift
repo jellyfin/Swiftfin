@@ -126,6 +126,19 @@ final class UserSessionManager: ObservableObject {
     }
 
     @MainActor
+    func switchUser(
+        to user: UserState,
+        authenticationAction: LocalUserAuthenticationAction
+    ) async throws {
+        try await authenticate(
+            user: user,
+            authenticationAction: authenticationAction
+        )
+
+        try await signIn(userID: user.id)
+    }
+
+    @MainActor
     func signOut(reason: SignOutReason) async {
         guard currentSession != nil || sessionTransition != nil else { return }
 
@@ -172,12 +185,10 @@ final class UserSessionManager: ObservableObject {
                 .user.id
 
             if !isSameUserSession {
-                try await authenticate(
-                    user: deepLinkSession.user,
+                try await switchUser(
+                    to: deepLinkSession.user,
                     authenticationAction: authenticationAction
                 )
-
-                try await signIn(userID: deepLinkSession.user.id)
             }
 
             pendingDeepLink = deepLink

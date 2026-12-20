@@ -116,8 +116,16 @@ struct MainTabView: View {
         #if os(tvOS)
         switch tabBarPlacement {
         case .sidebar:
-            tabView()
-                .tabViewStyle(.sidebarAdaptable)
+            if #available(tvOS 27.0, *) {
+                tabView()
+                    .tabViewStyle(.sidebarAdaptable)
+                    .tabViewSidebarHeader {
+                        SidebarUserSwitcher()
+                    }
+            } else {
+                tabView()
+                    .tabViewStyle(.sidebarAdaptable)
+            }
 
         case .tabBar:
             tabView()
