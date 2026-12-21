@@ -1864,6 +1864,8 @@ internal enum L10n {
   internal static let start = L10n.tr("Localizable", "start", fallback: "Start")
   /// Start date
   internal static let startDate = L10n.tr("Localizable", "startDate", fallback: "Start date")
+  /// Start in landscape
+  internal static let startInLandscape = L10n.tr("Localizable", "startInLandscape", fallback: "Start in landscape")
   /// Start time
   internal static let startTime = L10n.tr("Localizable", "startTime", fallback: "Start time")
   /// Status
