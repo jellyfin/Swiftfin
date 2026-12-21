@@ -11,7 +11,7 @@ import SwiftUI
 
 extension PlaystateCommand: Displayable, SystemImageable {
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .stop:
             L10n.stop

@@ -80,7 +80,7 @@ extension ItemActionButtons.Record {
             Group {
                 if isSeries || viewModel.recordingTimer != nil {
                     Menu(
-                        ItemActionButton.record.displayTitle,
+                        ItemActionButton.record,
                         systemImage: isScheduled
                             ? ItemActionButton.record.systemImage
                             : ItemActionButton.record.secondarySystemImage

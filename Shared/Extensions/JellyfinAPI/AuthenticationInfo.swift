@@ -7,7 +7,6 @@
 //
 
 import CoreTransferable
-import Foundation
 import JellyfinAPI
 
 extension AuthenticationInfo: @retroactive Transferable, TextTransferable {

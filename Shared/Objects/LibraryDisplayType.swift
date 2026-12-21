@@ -6,12 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum LibraryDisplayType: String, CaseIterable, Displayable, Storable, SystemImageable {
 
     case grid
     case list
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .grid:
             L10n.grid

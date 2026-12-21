@@ -27,7 +27,7 @@ extension VideoPlayer.PlaybackControls {
                 mediaSession.rate = multiplier.rawValue
 
                 toaster.present(
-                    Text(multiplier.displayTitle),
+                    multiplier.displayText,
                     systemName: "forward.fill"
                 )
             }

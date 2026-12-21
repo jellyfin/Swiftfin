@@ -6,18 +6,25 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
-/// A basic structure conforming to `LibraryParent` that is meant to only define its `displayTitle`
 struct TitledLibraryParent: LibraryParent {
 
-    let displayTitle: String
-    let id: String?
+    let displayText: Text
     let libraryType: BaseItemKind? = nil
+    let pagingLibraryID: String
 
-    init(displayTitle: String, id: String? = nil) {
-        self.displayTitle = displayTitle
-        self.id = id
+    var id: String? {
+        pagingLibraryID
+    }
+
+    init(title: some Displayable, id: String) {
+        self.displayText = title.displayText
+        self.pagingLibraryID = id
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(pagingLibraryID)
     }
 }

@@ -24,7 +24,7 @@ struct NextUpLibrary: BaseItemKindLibrary {
     }
 
     let libraryItemTypes: [BaseItemKind] = [.episode]
-    let parent: TitledLibraryParent = .init(displayTitle: L10n.nextUp, id: "next-up")
+    let parent: TitledLibraryParent = .init(title: L10n.nextUp, id: "next-up")
 
     func shouldRefreshForUserDataChange(environment: Environment) -> Bool {
         true

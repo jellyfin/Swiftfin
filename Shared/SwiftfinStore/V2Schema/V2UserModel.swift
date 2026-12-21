@@ -7,7 +7,6 @@
 //
 
 import CoreStore
-import Foundation
 import UIKit
 
 extension SwiftfinStore.V2 {

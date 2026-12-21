@@ -42,7 +42,8 @@ extension ItemView {
                         ParentButton(title: parentTitle, id: parentID)
                     }
 
-                    Text(provider.item.displayTitle)
+                    provider.item
+                        .displayText
                         .font(.largeTitle)
                         .fontWeight(.semibold)
                         .multilineTextAlignment(.leading)

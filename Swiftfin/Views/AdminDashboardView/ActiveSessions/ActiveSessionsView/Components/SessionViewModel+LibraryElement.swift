@@ -18,8 +18,8 @@ extension SessionViewModel: @MainActor LibraryElement {
         hasher.combine(ObjectIdentifier(self))
     }
 
-    var displayTitle: String {
-        session.displayTitle
+    var displayText: Text {
+        session.displayText
     }
 
     static var supportedLibraryStyleOptions: LibraryStyleOptions {

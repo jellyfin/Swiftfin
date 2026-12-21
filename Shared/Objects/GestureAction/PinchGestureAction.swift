@@ -6,13 +6,15 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum PinchGestureAction: String, GestureAction {
 
     case none
     case aspectFill
     case zoom
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .none:
             L10n.none

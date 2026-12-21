@@ -6,8 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
-
 extension Sequence {
 
     func coalesced<Value>(property keyPath: WritableKeyPath<Element, Value?>, with value: Value) -> [Element] {

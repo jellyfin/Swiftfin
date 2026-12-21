@@ -43,7 +43,9 @@ extension SeriesEpisodeContentGroup {
                 openEpisodes(for: season)
             } label: {
                 HStack(spacing: 3) {
-                    Text(season.library.parent.displayTitle)
+                    season.library
+                        .parent
+                        .displayText
                         .font(.title3)
                         .fontWeight(.semibold)
 
@@ -110,7 +112,7 @@ extension SeriesEpisodeContentGroup {
                 singleSeasonButton(season)
             } else {
                 Menu(
-                    selectedSeason?.library.parent.displayTitle ?? L10n.episodes,
+                    selectedSeason?.library.parent.displayText ?? Text(L10n.episodes),
                     systemImage: "chevron.down"
                 ) {
                     Button(L10n.allEpisodes, systemImage: "list.bullet") {
@@ -124,7 +126,9 @@ extension SeriesEpisodeContentGroup {
 
                     Picker(L10n.seasons, selection: $selection) {
                         ForEach(seasons) { season in
-                            Text(season.library.parent.displayTitle)
+                            season.library
+                                .parent
+                                .displayText
                                 .tag(season.id)
                         }
                     }

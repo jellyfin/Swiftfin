@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Engine
 import SwiftUI
 
 struct EditFiltersView: View {
@@ -91,10 +92,14 @@ struct EditFiltersView: View {
                         let selection = filters[keyPath: group.keyPath]
 
                         if selection.isNotEmpty {
-                            LabeledContent(group.displayTitle) {
-                                Text(selection.map(\.displayTitle).joined(separator: ", "))
-                                    .multilineTextAlignment(.trailing)
-                                    .fixedSize(horizontal: false, vertical: true)
+                            LabeledContent {
+                                Text(separator: Text(verbatim: ", ")) {
+                                    selection.map(\.displayText)
+                                }
+                                .multilineTextAlignment(.trailing)
+                                .fixedSize(horizontal: false, vertical: true)
+                            } label: {
+                                group.displayText
                             }
                             .labeledContentStyle(.focusable)
                         }

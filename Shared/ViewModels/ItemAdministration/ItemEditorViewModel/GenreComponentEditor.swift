@@ -7,11 +7,15 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 struct GenreComponentEditor: ItemComponentEditor {
 
     let description: String = L10n.genresDescription
-    let displayTitle: String = L10n.genres
+
+    var displayText: Text {
+        L10n.genres
+    }
 
     func elements(in item: BaseItemDto) -> [String] {
         item.genres ?? []

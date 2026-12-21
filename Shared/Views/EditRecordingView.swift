@@ -84,8 +84,13 @@ struct EditRecordingView: View {
             }
 
             Picker(L10n.airTime, selection: seriesRecordingTimer.isRecordAnyTime.coalesce(false)) {
-                Text(seriesRecordingTimer.wrappedValue.startDate?.formatted(date: .omitted, time: .shortened) ?? L10n.airTime)
-                    .tag(false)
+                let airTime = if let startDate = seriesRecordingTimer.wrappedValue.startDate {
+                    Text(startDate, format: Date.FormatStyle(date: .omitted, time: .shortened))
+                } else {
+                    Text(L10n.airTime)
+                }
+
+                airTime.tag(false)
 
                 Text(L10n.anytime)
                     .tag(true)

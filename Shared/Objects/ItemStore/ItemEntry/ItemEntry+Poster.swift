@@ -13,16 +13,16 @@ extension ItemEntry: @MainActor Poster {
 
     typealias Environment = BaseItemDto.Environment
 
-    var displayTitle: String {
-        snapshot.displayTitle
+    var displayText: Text {
+        snapshot.displayText
     }
 
     var systemImage: String {
         snapshot.systemImage
     }
 
-    var subtitle: String? {
-        snapshot.subtitle
+    var subtitleText: Text? {
+        snapshot.subtitleText
     }
 
     var preferredPosterDisplayType: PosterDisplayType {

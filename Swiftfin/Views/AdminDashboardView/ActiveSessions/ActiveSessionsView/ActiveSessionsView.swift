@@ -36,34 +36,19 @@ struct ActiveSessionsView: View {
             )
             .tag(nil as Int?)
 
-            Label(
-                Duration.seconds(300).formatted(.hourMinuteAbbreviated),
-                systemImage: "clock"
-            )
-            .tag(300 as Int?)
-
-            Label(
-                Duration.seconds(900).formatted(.hourMinuteAbbreviated),
-                systemImage: "clock"
-            )
-            .tag(900 as Int?)
-
-            Label(
-                Duration.seconds(1800).formatted(.hourMinuteAbbreviated),
-                systemImage: "clock"
-            )
-            .tag(1800 as Int?)
-
-            Label(
-                Duration.seconds(3600).formatted(.hourMinuteAbbreviated),
-                systemImage: "clock"
-            )
-            .tag(3600 as Int?)
+            ForEach([300, 900, 1800, 3600], id: \.self) { seconds in
+                Label {
+                    Text(Duration.seconds(seconds), format: .hourMinuteAbbreviated)
+                } icon: {
+                    Image(systemName: "clock")
+                }
+                .tag(seconds as Int?)
+            }
         } label: {
             Text(L10n.lastSeen)
 
             if let activeWithinSeconds = viewModel.environment.activeWithinSeconds {
-                Text(Duration.seconds(activeWithinSeconds).formatted(.units(allowed: [.hours, .minutes])))
+                Text(Duration.seconds(activeWithinSeconds), format: .hourMinuteAbbreviated)
             } else {
                 Text(L10n.all)
             }
@@ -77,15 +62,12 @@ struct ActiveSessionsView: View {
     private var showInactiveSessionsButton: some View {
         Picker(selection: $viewModel.environment.showSessionType) {
             ForEach(ActiveSessionFilter.allCases, id: \.self) { filter in
-                Label(
-                    filter.displayTitle,
-                    systemImage: filter.systemImage
-                )
-                .tag(filter)
+                Label(filter)
+                    .tag(filter)
             }
         } label: {
             Text(L10n.sessions)
-            Text(viewModel.environment.showSessionType.displayTitle)
+            viewModel.environment.showSessionType.displayText
             Image(systemName: viewModel.environment.showSessionType.systemImage)
         }
         .pickerStyle(.menu)

@@ -6,10 +6,9 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
 
-extension ItemSortBy: Displayable, SupportedCaseIterable {
+extension ItemSortBy: ItemFilter, SupportedCaseIterable {
 
     var displayTitle: String {
         switch self {
@@ -126,16 +125,5 @@ extension ItemSortBy: Displayable, SupportedCaseIterable {
             // Other
             .studio
         ]
-    }
-}
-
-extension ItemSortBy: ItemFilter {
-
-    var value: String {
-        rawValue
-    }
-
-    init(from anyFilter: AnyItemFilter) {
-        self.init(rawValue: anyFilter.value)!
     }
 }

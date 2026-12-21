@@ -73,10 +73,10 @@ struct OrderedSectionSelectorView<Element: Displayable & Hashable>: View {
         } label: {
             LabeledContent(content: content) {
                 if let imageable = element as? SystemImageable {
-                    Label(element.displayTitle, systemImage: imageable.systemImage)
+                    Label(element, systemImage: imageable.systemImage)
                         .symbolRenderingMode(.monochrome)
                 } else {
-                    Text(element.displayTitle)
+                    element.displayText
                 }
             }
         }

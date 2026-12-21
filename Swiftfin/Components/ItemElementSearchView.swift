@@ -86,7 +86,7 @@ struct ItemElementSearchView<Editor: ItemComponentEditor>: View {
             Section {
                 Picker(L10n.type, selection: $input.personKind) {
                     ForEach(PersonKind.allCases, id: \.self) { kind in
-                        Text(kind.displayTitle).tag(kind)
+                        kind.displayText.tag(kind)
                     }
                 }
                 if input.personKind == .actor {

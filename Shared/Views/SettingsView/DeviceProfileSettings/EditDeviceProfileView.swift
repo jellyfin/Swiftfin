@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Engine
 import SwiftUI
 
 extension CustomDeviceProfilesView {
@@ -108,19 +109,19 @@ extension CustomDeviceProfilesView {
                     ChevronButton {
                         router.route(to: .editDeviceProfileAudio(selection: $profile.audio))
                     } label: {
-                        componentLabel(L10n.audio, value: profile.audio.map(\.displayTitle).joined(separator: ", "))
+                        componentLabel(L10n.audio, values: profile.audio)
                     }
 
                     ChevronButton {
                         router.route(to: .editDeviceProfileVideo(selection: $profile.video))
                     } label: {
-                        componentLabel(L10n.video, value: profile.video.map(\.displayTitle).joined(separator: ", "))
+                        componentLabel(L10n.video, values: profile.video)
                     }
 
                     ChevronButton {
                         router.route(to: .editDeviceProfileContainer(selection: $profile.container))
                     } label: {
-                        componentLabel(L10n.containers, value: profile.container.map(\.displayTitle).joined(separator: ", "))
+                        componentLabel(L10n.containers, values: profile.container)
                     }
                 } header: {
                     Text(L10n.components)
@@ -134,13 +135,13 @@ extension CustomDeviceProfilesView {
         }
 
         @ContentBuilder
-        private func componentLabel(_ title: String, value: String) -> some View {
+        private func componentLabel(_ title: String, values: [some Displayable]) -> some View {
             LabeledContent {
-                if value.isEmpty {
+                if let value = values.map(\.displayText).joined(separator: Text(verbatim: ", ")) {
+                    value
+                } else {
                     Label(L10n.none, systemImage: "exclamationmark.circle.fill")
                         .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
-                } else {
-                    Text(value)
                 }
             } label: {
                 Text(title)

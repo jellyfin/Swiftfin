@@ -158,19 +158,19 @@ struct LocalUserSecurityView: View {
             Text(L10n.additionalSecurityAccessDescription)
         } learnMore: {
             LabeledContent(
-                LocalUserAccessPolicy.none.displayTitle,
+                LocalUserAccessPolicy.none,
                 value: L10n.saveUserWithoutAuthDescription
             )
 
             #if os(iOS)
             LabeledContent(
-                LocalUserAccessPolicy.requireDeviceAuthentication.displayTitle,
+                LocalUserAccessPolicy.requireDeviceAuthentication,
                 value: L10n.requireDeviceAuthDescription
             )
             #endif
 
             LabeledContent(
-                LocalUserAccessPolicy.requirePin.displayTitle,
+                LocalUserAccessPolicy.requirePin,
                 value: L10n.requirePinDescription
             )
         }

@@ -99,11 +99,12 @@ struct ServerUserMediaAccessView: View {
             Section {
                 ForEach(viewModel.libraries, id: \.id) { library in
                     Toggle(
-                        library.displayTitle,
                         isOn: $tempPolicy.enabledFolders
                             .coalesce([])
                             .contains(library.id!)
-                    )
+                    ) {
+                        library.displayText
+                    }
                 }
             }
         }
@@ -125,11 +126,12 @@ struct ServerUserMediaAccessView: View {
                     id: \.id
                 ) { library in
                     Toggle(
-                        library.displayTitle,
                         isOn: $tempPolicy.enableContentDeletionFromFolders
                             .coalesce([])
                             .contains(library.id!)
-                    )
+                    ) {
+                        library.displayText
+                    }
                 }
             }
         }

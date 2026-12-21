@@ -14,19 +14,19 @@ import SwiftUI
 struct TabItem: Displayable, @MainActor Identifiable, @MainActor Hashable {
 
     let content: AnyView
-    let displayTitle: String
+    let displayText: Text
     let id: String
     let systemImage: String
 
     init(
         id: String,
-        title: String,
+        title: some Displayable,
         systemImage: String,
         @ContentBuilder content: () -> some View
     ) {
         self.content = AnyView(content())
         self.id = id
-        self.displayTitle = title
+        self.displayText = title.displayText
         self.systemImage = systemImage
     }
 
@@ -60,7 +60,7 @@ extension TabItem {
     ) -> TabItem {
         TabItem(
             id: provider.id,
-            title: provider.displayTitle,
+            title: provider,
             systemImage: "house.fill"
         ) {
             ContentGroupView(provider: provider)

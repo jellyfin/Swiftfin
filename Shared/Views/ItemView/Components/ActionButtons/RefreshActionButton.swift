@@ -20,10 +20,7 @@ extension ItemActionButtons {
 
         @ContentBuilder
         var body: some View {
-            Button(
-                ItemActionButton.refresh.displayTitle,
-                systemImage: ItemActionButton.refresh.systemImage
-            ) {
+            Button(ItemActionButton.refresh) {
                 router.route(to: .itemMetadataRefresh(viewModel: .init(item: provider.item)))
             }
         }

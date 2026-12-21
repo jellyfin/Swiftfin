@@ -20,7 +20,7 @@ struct UserViewLibrary: PagingLibrary {
 
     let hasNextPage: Bool = false
     let parent: TitledLibraryParent = .init(
-        displayTitle: L10n.media,
+        title: L10n.media,
         id: "user-views"
     )
 
@@ -83,12 +83,12 @@ extension UserViewLibraryElement: @MainActor LibraryElement {
         BaseItemKind.libraryStyleOptions(for: [.userView])
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .favorites:
             L10n.favorites
         case let .userView(item):
-            item.displayTitle
+            item.displayText
         }
     }
 
@@ -229,12 +229,12 @@ private struct UserViewLibraryGridElement: View {
             setImageSources()
         }
         .buttonStyle(.card)
-        .accessibilityLabel(element.displayTitle)
+        .accessibilityLabel(element.displayText)
     }
 
     @ContentBuilder
     private var titleLabel: some View {
-        Text(element.displayTitle)
+        element.displayText
             .font(.title2)
             .fontWeight(.semibold)
             .lineLimit(1)
@@ -286,7 +286,7 @@ private struct UserViewLibraryListElement: View {
         ListRow(insets: .init(vertical: 8, horizontal: viewLayout.edgePadding)) {
             imageView
         } content: {
-            Text(element.displayTitle)
+            element.displayText
                 .font(.callout)
                 .fontWeight(.semibold)
                 .foregroundStyle(.primary)

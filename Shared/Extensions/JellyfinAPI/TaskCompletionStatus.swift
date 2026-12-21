@@ -6,12 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
 extension TaskCompletionStatus: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .completed:
             L10n.taskCompleted

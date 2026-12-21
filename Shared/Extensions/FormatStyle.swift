@@ -10,6 +10,83 @@ import Foundation
 
 // TODO: break into separate files
 
+extension Duration.UnitsFormatStyle: AccessibleFormatStyle {
+
+    var accessibilityFormat: Self {
+        copy(self, modifying: \.unitWidth, to: .wide)
+    }
+}
+
+extension FormatStyle where Self == Duration.UnitsFormatStyle {
+
+    static var hourMinuteAbbreviated: Duration.UnitsFormatStyle {
+        Duration.UnitsFormatStyle(
+            allowedUnits: [.hours, .minutes],
+            width: .abbreviated
+        )
+    }
+
+    static var hourMinuteNarrow: Duration.UnitsFormatStyle {
+        Duration.UnitsFormatStyle(
+            allowedUnits: [.hours, .minutes],
+            width: .narrow,
+            fractionalPart: .hide(rounded: .towardZero)
+        )
+    }
+
+    static var minuteSecondsAbbreviated: Duration.UnitsFormatStyle {
+        Duration.UnitsFormatStyle(
+            allowedUnits: [.minutes, .seconds],
+            width: .abbreviated
+        )
+    }
+
+    static var minuteSecondsNarrow: Duration.UnitsFormatStyle {
+        Duration.UnitsFormatStyle(
+            allowedUnits: [.minutes, .seconds],
+            width: .narrow
+        )
+    }
+
+    static var playbackOffset: Duration.UnitsFormatStyle {
+        Duration.UnitsFormatStyle(
+            allowedUnits: [.seconds],
+            width: .abbreviated,
+            fractionalPart: .show(length: 2)
+        )
+    }
+}
+
+struct RuntimeFormatStyle: AccessibleFormatStyle {
+
+    private var locale: Locale = .autoupdatingCurrent
+
+    var accessibilityFormat: Duration.UnitsFormatStyle {
+        .units(allowed: [.hours, .minutes, .seconds], width: .wide).locale(locale)
+    }
+
+    func locale(_ locale: Locale) -> Self {
+        copy(self, modifying: \.locale, to: locale)
+    }
+
+    func format(_ value: Duration) -> String {
+        let formatStyle: Duration.TimeFormatStyle = if value.components.seconds.magnitude >= 3600 {
+            Duration.TimeFormatStyle(pattern: .hourMinuteSecond)
+        } else {
+            Duration.TimeFormatStyle(pattern: .minuteSecond)
+        }
+
+        return formatStyle.locale(locale).format(value)
+    }
+}
+
+extension FormatStyle where Self == RuntimeFormatStyle {
+
+    static var runtime: RuntimeFormatStyle {
+        RuntimeFormatStyle()
+    }
+}
+
 struct MinuteSecondsFormatStyle: FormatStyle {
 
     func format(_ value: TimeInterval) -> String {
@@ -29,84 +106,85 @@ extension FormatStyle where Self == MinuteSecondsFormatStyle {
     }
 }
 
-extension FormatStyle where Self == Duration.UnitsFormatStyle {
+struct AgeFormatStyle: FormatStyle {
 
-    static var spokenRuntime: Duration.UnitsFormatStyle {
-        Duration.UnitsFormatStyle(
-            allowedUnits: [.hours, .minutes, .seconds],
-            width: .wide
-        )
+    private var death: Date?
+
+    func death(_ date: Date?) -> AgeFormatStyle {
+        copy(self, modifying: \.death, to: date)
     }
 
-    static var spokenHourMinute: Duration.UnitsFormatStyle {
-        Duration.UnitsFormatStyle(
-            allowedUnits: [.hours, .minutes],
-            width: .wide,
-            fractionalPart: .hide(rounded: .towardZero)
-        )
-    }
+    func format(_ value: Date) -> String {
+        let age = Calendar.current.dateComponents([.year], from: value, to: death ?? .now).year ?? 0
 
-    static var playbackOffset: Duration.UnitsFormatStyle {
-        Duration.UnitsFormatStyle(
-            allowedUnits: [.seconds],
-            width: .abbreviated,
-            fractionalPart: .show(length: 2)
-        )
-    }
-
-    static var minuteSecondsAbbreviated: Duration.UnitsFormatStyle {
-        Duration.UnitsFormatStyle(
-            allowedUnits: [.minutes, .seconds],
-            width: .abbreviated
-        )
-    }
-
-    static var hourMinuteAbbreviated: Duration.UnitsFormatStyle {
-        Duration.UnitsFormatStyle(
-            allowedUnits: [.hours, .minutes],
-            width: .abbreviated
-        )
-    }
-
-    static var minuteSecondsNarrow: Duration.UnitsFormatStyle {
-        Duration.UnitsFormatStyle(
-            allowedUnits: [.minutes, .seconds],
-            width: .narrow
-        )
+        return L10n.yearsOld(age)
     }
 }
 
-struct RuntimeFormatStyle: FormatStyle {
+extension FormatStyle where Self == AgeFormatStyle {
 
-    func format(_ value: Duration) -> String {
-        let formatStyle: Duration.TimeFormatStyle = if value.components.seconds.magnitude >= 3600 {
-            Duration.TimeFormatStyle(pattern: .hourMinuteSecond)
-        } else {
-            Duration.TimeFormatStyle(pattern: .minuteSecond)
+    static var age: AgeFormatStyle {
+        AgeFormatStyle()
+    }
+}
+
+struct LastSeenFormatStyle: AccessibleFormatStyle {
+
+    private var relativeFormat = Date.RelativeFormatStyle(presentation: .numeric, unitsStyle: .narrow)
+
+    var accessibilityFormat: Self {
+        copy(self, modifying: \.relativeFormat.unitsStyle, to: .wide)
+    }
+
+    func locale(_ locale: Locale) -> Self {
+        copy(self, modifying: \.relativeFormat.locale, to: locale)
+    }
+
+    func format(_ value: Date?) -> String {
+        guard let value else {
+            return L10n.never
         }
 
-        return formatStyle.format(value)
+        let timeInterval = Date.now.timeIntervalSince(value)
+        let twentyFourHours: TimeInterval = 24 * 60 * 60
+
+        if timeInterval <= twentyFourHours {
+            return relativeFormat.format(value)
+        } else {
+            let month: Date.FormatStyle.Symbol.Month = relativeFormat.unitsStyle == .wide ? .wide : .abbreviated
+            return value.formatted(.dateTime.year().month(month).day().locale(relativeFormat.locale))
+        }
     }
 }
 
-extension FormatStyle where Self == RuntimeFormatStyle {
+extension FormatStyle where Self == LastSeenFormatStyle {
 
-    static var runtime: RuntimeFormatStyle {
-        RuntimeFormatStyle()
+    static var lastSeen: LastSeenFormatStyle {
+        LastSeenFormatStyle()
     }
 }
 
-struct VerbatimFormatStyle<Value: CustomStringConvertible>: FormatStyle {
+struct PlaybackRateStyle: AccessibleFormatStyle {
 
-    func format(_ value: Value) -> String {
-        value.description
+    private var locale: Locale = .autoupdatingCurrent
+    private var isSpoken = false
+
+    var accessibilityFormat: Self {
+        copy(self, modifying: \.isSpoken, to: true)
     }
-}
 
-struct DisplayableFormatStyle<Value: Displayable>: FormatStyle {
+    func locale(_ locale: Locale) -> Self {
+        copy(self, modifying: \.locale, to: locale)
+    }
 
-    func format(_ value: Value) -> String {
-        value.displayTitle
+    func format(_ value: Double) -> String {
+        let numberStyle = FloatingPointFormatStyle<Double>(locale: locale)
+            .precision(.fractionLength(0 ... 2))
+        let rate = numberStyle.format(value)
+
+        guard isSpoken else { return rate.appending(.multiply) }
+
+        return rate == numberStyle.format(1) ? L10n.normalPlaybackSpeed : L10n.playbackSpeedMultiplier(rate)
     }
 }
 
@@ -115,25 +193,72 @@ extension FormatStyle where Self == PlaybackRateStyle {
     static var playbackRate: PlaybackRateStyle {
         PlaybackRateStyle()
     }
+}
 
-    static func playbackRate(precision: Int) -> PlaybackRateStyle {
-        PlaybackRateStyle(precision: precision)
+struct IntBitRateFormatStyle: AccessibleFormatStyle {
+
+    private let showsRawValue: Bool
+    private var locale: Locale = .autoupdatingCurrent
+    private var isSpoken = false
+
+    init(showsRawValue: Bool = false) {
+        self.showsRawValue = showsRawValue
+    }
+
+    var accessibilityFormat: Self {
+        copy(self, modifying: \.isSpoken, to: true)
+    }
+
+    func locale(_ locale: Locale) -> Self {
+        copy(self, modifying: \.locale, to: locale)
+    }
+
+    func format(_ value: Int) -> String {
+        if showsRawValue, !isSpoken {
+            return value.description
+        }
+
+        let units: [(abbreviation: String, unit: UnitInformationStorage)] = [
+            (L10n.bitsPerSecond, .bits),
+            (L10n.kilobitsPerSecond, .kilobits),
+            (L10n.megabitsPerSecond, .megabits),
+            (L10n.gigabitsPerSecond, .gigabits),
+            (L10n.terabitsPerSecond, .terabits),
+        ]
+
+        var adjustedValue = Double(value)
+        var unitIndex = 0
+
+        while !showsRawValue, adjustedValue >= 1000, unitIndex < units.count - 1 {
+            adjustedValue /= 1000
+            unitIndex += 1
+        }
+
+        let unit = units[unitIndex]
+        if isSpoken {
+            let measurement = Measurement(value: adjustedValue, unit: unit.unit)
+            let precision: NumberFormatStyleConfiguration.Precision = showsRawValue ? .fractionLength(0) : .fractionLength(0 ... 1)
+            let style = Measurement<UnitInformationStorage>.FormatStyle(
+                width: .wide,
+                usage: .asProvided,
+                numberFormatStyle: .number.precision(precision)
+            )
+            return L10n.measurementPerSecond(measurement.formatted(style.locale(locale)))
+        }
+
+        let number = adjustedValue.formatted(.number.precision(.fractionLength(1)).grouping(.never).locale(locale))
+        return "\(number) \(unit.abbreviation)"
     }
 }
 
-struct PlaybackRateStyle: FormatStyle {
+extension FormatStyle where Self == IntBitRateFormatStyle {
 
-    private let precision: Int
-
-    init(precision: Int = 2) {
-        self.precision = precision
+    static var bitRate: IntBitRateFormatStyle {
+        IntBitRateFormatStyle()
     }
 
-    func format(_ value: Double) -> String {
-        FloatingPointFormatStyle<Double>()
-            .precision(.fractionLength(0 ... precision))
-            .format(value)
-            .appending(.multiply)
+    static var rawBitRate: IntBitRateFormatStyle {
+        IntBitRateFormatStyle(showsRawValue: true)
     }
 }
 
@@ -182,84 +307,5 @@ extension ParseableFormatStyle where Self == NilIfEmptyStringFormatStyle {
 
     static var nilIfEmptyString: NilIfEmptyStringFormatStyle {
         .init()
-    }
-}
-
-struct LastSeenFormatStyle: FormatStyle {
-
-    func format(_ value: Date?) -> String {
-        guard let value else {
-            return L10n.never
-        }
-
-        let timeInterval = Date.now.timeIntervalSince(value)
-        let twentyFourHours: TimeInterval = 24 * 60 * 60
-
-        if timeInterval <= twentyFourHours {
-            return value.formatted(.relative(presentation: .numeric, unitsStyle: .narrow))
-        } else {
-            return value.formatted(Date.FormatStyle.dateTime.year().month().day())
-        }
-    }
-}
-
-extension FormatStyle where Self == LastSeenFormatStyle {
-
-    static var lastSeen: LastSeenFormatStyle {
-        LastSeenFormatStyle()
-    }
-}
-
-extension FormatStyle where Self == AgeFormatStyle {
-
-    static var age: AgeFormatStyle {
-        AgeFormatStyle()
-    }
-}
-
-struct AgeFormatStyle: FormatStyle {
-
-    private var death: Date?
-
-    func death(_ date: Date?) -> AgeFormatStyle {
-        copy(self, modifying: \.death, to: date)
-    }
-
-    func format(_ value: Date) -> String {
-        let age = Calendar.current.dateComponents([.year], from: value, to: death ?? .now).year ?? 0
-
-        return L10n.yearsOld(age)
-    }
-}
-
-struct IntBitRateFormatStyle: FormatStyle {
-
-    func format(_ value: Int) -> String {
-        let units = [
-            L10n.bitsPerSecond,
-            L10n.kilobitsPerSecond,
-            L10n.megabitsPerSecond,
-            L10n.gigabitsPerSecond,
-            L10n.terabitsPerSecond,
-        ]
-
-        var adjustedValue = Double(value)
-        var unitIndex = 0
-
-        while adjustedValue >= 1000, unitIndex < units.count - 1 {
-            adjustedValue /= 1000
-            unitIndex += 1
-        }
-
-        let formattedValue = String(format: "%.1f", adjustedValue)
-
-        return "\(formattedValue) \(units[unitIndex])"
-    }
-}
-
-extension FormatStyle where Self == IntBitRateFormatStyle {
-
-    static var bitRate: IntBitRateFormatStyle {
-        IntBitRateFormatStyle()
     }
 }

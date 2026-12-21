@@ -11,7 +11,7 @@ import JellyfinAPI
 struct ResumeItemsLibrary: BaseItemKindLibrary {
 
     let mediaTypes: [MediaType]
-    let parent: TitledLibraryParent = .init(displayTitle: L10n.continue, id: "continue-watching")
+    let parent: TitledLibraryParent = .init(title: L10n.continue, id: "continue-watching")
 
     var libraryItemTypes: [BaseItemKind] {
         mediaTypes.flatMap(\.supportedLibraryItemTypes)

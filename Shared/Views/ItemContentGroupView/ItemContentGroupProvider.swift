@@ -28,8 +28,8 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
 
     let id: String
 
-    var displayTitle: String {
-        item.displayTitle
+    var displayText: Text {
+        item.displayText
     }
 
     var refreshRequests: AnyPublisher<ContentGroupRefreshRequest, Never> {
@@ -101,17 +101,17 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
 
     @ContentGroupBuilder
     private func _makeGroups(item: BaseItemDto, itemID: String) async throws -> [any ContentGroup] {
-        if let birthday = item.birthday?.formatted(date: .long, time: .omitted) {
+        if let birthday = item.birthday {
             LabeledContentGroup(
                 L10n.born,
-                value: birthday
+                value: Text(birthday, format: Date.FormatStyle(date: .long, time: .omitted))
             )
         }
 
-        if let deathday = item.deathday?.formatted(date: .long, time: .omitted) {
+        if let deathday = item.deathday {
             LabeledContentGroup(
                 L10n.died,
-                value: deathday
+                value: Text(deathday, format: Date.FormatStyle(date: .long, time: .omitted))
             )
         }
 
@@ -135,7 +135,7 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
 
         if let genres = item.itemGenres, genres.isNotEmpty {
             PillGroup(
-                displayTitle: L10n.genres,
+                title: Text(L10n.genres),
                 id: "genres",
                 elements: genres
             ) { router, element in
@@ -163,7 +163,7 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
 
         if let studios = item.studios, studios.isNotEmpty {
             PillGroup(
-                displayTitle: L10n.studios,
+                title: Text(L10n.studios),
                 id: "studios",
                 elements: studios
             ) { router, element in
@@ -293,7 +293,6 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
         }
 
         AboutItemGroup(
-            displayTitle: L10n.about,
             id: "about",
             item: item
         )

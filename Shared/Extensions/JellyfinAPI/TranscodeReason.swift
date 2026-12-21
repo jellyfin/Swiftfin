@@ -6,13 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
 import SwiftUI
 
 extension TranscodeReason: Displayable, SystemImageable {
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .containerNotSupported:
             L10n.containerNotSupported

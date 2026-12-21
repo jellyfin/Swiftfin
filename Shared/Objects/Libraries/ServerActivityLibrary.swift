@@ -21,7 +21,7 @@ struct ServerActivityLibrary: PagingLibrary {
         }
     }
 
-    let parent = TitledLibraryParent(displayTitle: L10n.activity, id: "server-activity")
+    let parent = TitledLibraryParent(title: L10n.activity, id: "server-activity")
 
     func retrievePage(
         environment: Environment,

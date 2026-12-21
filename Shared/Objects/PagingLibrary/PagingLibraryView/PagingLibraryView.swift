@@ -54,7 +54,11 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
     @ViewContextContains(.isTabRoot)
     private var isTabRoot
 
-    private let displayTitle: String?
+    private let titleOverride: Text?
+
+    private var title: Text {
+        titleOverride ?? viewModel.library.parent.displayText
+    }
 
     private var libraryStyleOptions: LibraryStyleOptions {
         viewModel.libraryStyleOptions
@@ -81,8 +85,8 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
         rememberIndividualLibraryStyle ? $parentLibraryStyle : $defaultLibraryStyle
     }
 
-    init(library: Library, displayTitle: String? = nil) {
-        self.displayTitle = displayTitle
+    init(library: Library, title: Text? = nil) {
+        self.titleOverride = title
         self._parentLibraryStyle = StoredValue(.User.libraryStyle(id: library.parent.pagingLibraryID))
         self._viewModel = State(initialValue: PagingLibraryViewModel(library: library))
     }
@@ -127,7 +131,7 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
             }
             #if os(tvOS)
             .header(isVisible: !isTabRoot) {
-                    Text(displayTitle ?? viewModel.library.parent.displayTitle)
+                    title
                         .font(.largeTitle)
                         .fontWeight(.bold)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -258,7 +262,7 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
         .animation(.linear(duration: 0.2), value: viewModel.background.is(.searching))
         .animation(.linear(duration: 0.2), value: viewModel.elements)
         .animation(.linear(duration: 0.2), value: viewModel.searchElements)
-        .navigationTitle(displayTitle ?? viewModel.library.parent.displayTitle)
+        .navigationTitle(title)
         .errorAlert(viewModel.events)
         #if os(tvOS)
         .toolbarVisibility(.hidden, for: .navigationBar)

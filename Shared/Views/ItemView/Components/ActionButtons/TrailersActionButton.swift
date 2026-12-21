@@ -87,10 +87,7 @@ extension ItemActionButtons {
 
         @ContentBuilder
         var body: some View {
-            Menu(
-                ItemActionButton.trailers.displayTitle,
-                systemImage: ItemActionButton.trailers.systemImage
-            ) {
+            Menu(ItemActionButton.trailers) {
                 Group {
                     if showLocalTrailers {
                         Section(L10n.local) {

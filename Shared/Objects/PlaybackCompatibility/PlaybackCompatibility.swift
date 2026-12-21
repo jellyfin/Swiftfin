@@ -6,17 +6,16 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
-import JellyfinAPI
+import SwiftUI
 
-enum PlaybackCompatibility: String, CaseIterable, Defaults.Serializable, Displayable {
+enum PlaybackCompatibility: String, CaseIterable, Displayable, RawValueStorable {
 
     case auto
     case mostCompatible
     case directPlay
     case custom
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .auto:
             L10n.auto

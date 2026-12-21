@@ -8,7 +8,6 @@
 
 import Combine
 import Defaults
-import Foundation
 
 /// Owns pending background and PiP transitions for one playback session.
 @MainActor

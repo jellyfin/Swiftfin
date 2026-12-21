@@ -6,8 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
-
 extension Dictionary {
 
     func inserting(value: Value, for key: Key) -> Self {

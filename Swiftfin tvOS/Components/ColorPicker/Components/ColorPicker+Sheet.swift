@@ -90,7 +90,7 @@ extension ColorPicker {
                                     Button {
                                         value.wrappedValue = color.color
                                     } label: {
-                                        Text(color.displayTitle)
+                                        color.displayText
                                         Image(systemName: "circle.fill")
                                     }
                                     .foregroundStyle(color.color, .primary, .secondary)

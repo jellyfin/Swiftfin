@@ -6,9 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import FactoryKit
-import Foundation
 import JellyfinAPI
 
 // TODO: also have matching properties on `UserState` that get/set values
@@ -62,9 +60,6 @@ extension StoredValues.Keys {
 // MARK: values
 
 extension LocalUserAccessPolicy: Storable {}
-extension UserDto: @retroactive Defaults.Serializable {}
-extension UserDto: Storable {}
-extension UserState: Defaults.Serializable {}
 extension UserState: Storable {}
 extension Array: Storable where Element: Storable {}
 extension Bool: Storable {}

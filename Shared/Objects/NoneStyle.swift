@@ -6,6 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum NoneStyle: Displayable {
 
     case text
@@ -13,20 +15,20 @@ enum NoneStyle: Displayable {
     case custom(String)
 
     // swiftlint:disable:next hard_coded_display_string
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .text:
-            return L10n.none
+            return Text(L10n.none)
 
         case let .dash(length):
             assert(length >= 1, "Dash must have length of at least 1.")
 
-            return String(repeating: .hyphen, count: length)
+            return String(repeating: .hyphen, count: length).displayText
 
         case let .custom(text):
             assert(text.isNotEmpty, "Custom text must have length of at least 1.")
 
-            return text
+            return text.displayText
         }
     }
 }

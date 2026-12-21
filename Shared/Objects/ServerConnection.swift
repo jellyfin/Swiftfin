@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 struct ServerConnection: Displayable, Hashable, Identifiable, Storable {
 
@@ -16,7 +17,7 @@ struct ServerConnection: Displayable, Hashable, Identifiable, Storable {
         case wifi
         case cellular
 
-        var displayTitle: String {
+        var displayText: Text {
             switch self {
             case .any:
                 L10n.any
@@ -59,7 +60,7 @@ struct ServerConnection: Displayable, Hashable, Identifiable, Storable {
         self.priority = priority
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         name.nilIfBlank ?? url.absoluteString
     }
 

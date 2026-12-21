@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
 import SwiftUI
 
@@ -32,7 +31,7 @@ extension RemoteSearchResult: Poster {
 
 extension RemoteSearchResult: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         name ?? L10n.unknown
     }
 }

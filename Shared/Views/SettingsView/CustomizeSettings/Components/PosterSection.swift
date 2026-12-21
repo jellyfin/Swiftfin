@@ -22,7 +22,7 @@ extension CustomizeSettingsView {
             case unplayed
             case recording
 
-            var displayTitle: String {
+            var displayText: Text {
                 switch self {
                 case .inProgress:
                     L10n.inProgress

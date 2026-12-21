@@ -17,11 +17,7 @@ extension ItemActionButtons {
 
         @ContentBuilder
         var body: some View {
-            Button(
-                ItemActionButton.delete.displayTitle,
-                systemImage: ItemActionButton.delete.systemImage,
-                role: .destructive
-            ) {
+            Button(ItemActionButton.delete, role: .destructive) {
                 provider.isPresentingDeleteConfirmation = true
             }
         }

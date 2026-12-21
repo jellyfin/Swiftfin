@@ -20,19 +20,19 @@ struct CulturePicker: View {
 
     private let isUsingTwoLetterISO: Bool
     private let selection: Binding<String?>
-    private let title: String
+    private let title: Text
 
-    init(_ title: String, twoLetterISOLanguageName: Binding<String?>) {
+    init(_ title: some Displayable, twoLetterISOLanguageName: Binding<String?>) {
         self.isUsingTwoLetterISO = true
         self.selection = twoLetterISOLanguageName
-        self.title = title
+        self.title = title.displayText
         self._viewModel = .init(initialValue: .init(library: .init()))
     }
 
-    init(_ title: String, threeLetterISOLanguageName: Binding<String?>) {
+    init(_ title: some Displayable, threeLetterISOLanguageName: Binding<String?>) {
         self.isUsingTwoLetterISO = false
         self.selection = threeLetterISOLanguageName
-        self.title = title
+        self.title = title.displayText
         self._viewModel = .init(initialValue: .init(library: .init()))
     }
 
@@ -73,7 +73,7 @@ struct CulturePicker: View {
             #if os(tvOS)
             ListRowMenu(
                 title,
-                subtitle: currentCulture?.displayTitle
+                subtitle: currentCulture
             ) {
                 picker
             }

@@ -25,7 +25,7 @@ extension ItemSubtitlesView {
         var body: some View {
             Button(action: action) {
                 HStack {
-                    Text(subtitle.displayTitle ?? L10n.unknown)
+                    subtitle.displayText
                         .foregroundStyle(isEditing && !isSelected ? .secondary : .primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
 

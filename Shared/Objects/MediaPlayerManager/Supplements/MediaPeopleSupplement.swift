@@ -14,12 +14,15 @@ import SwiftUI
 @MainActor
 struct MediaPeopleSupplement {
 
-    let displayTitle: String = L10n.people
     let id: String = "People"
     let people: [BaseItemPerson]
 }
 
 extension MediaPeopleSupplement: VideoPlayerSupplement {
+
+    nonisolated var displayText: Text {
+        L10n.people
+    }
 
     @ContentBuilder
     var body: some View {
@@ -62,15 +65,14 @@ extension MediaPeopleSupplement: VideoPlayerSupplement {
                 id: \.hashValue,
                 layout: .columns(
                     1,
-                    insets: .init(viewLayout.edgePadding),
+                    insets: viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets),
                     itemSpacing: viewLayout.itemSpacing,
                     lineSpacing: viewLayout.itemSpacing
                 )
             ) { person, _ in
                 PersonRow(person: person)
             }
-            .padding(.leading, viewState.supplementInsets.leading)
-            .padding(.trailing, viewState.supplementInsets.trailing)
+            .contentInsetAdjustmentBehavior(.never)
         }
 
         @ContentBuilder
@@ -91,12 +93,7 @@ extension MediaPeopleSupplement: VideoPlayerSupplement {
                 personView(for: person)
             }
             .clipsToBounds(false)
-            .insets(EdgeInsets(
-                top: 0,
-                leading: max(viewState.supplementInsets.leading, viewLayout.edgePadding),
-                bottom: 0,
-                trailing: max(viewState.supplementInsets.trailing, viewLayout.edgePadding)
-            ))
+            .insets(viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets))
             .itemSpacing(viewLayout.itemSpacing)
             .scrollBehavior(.continuousLeadingEdge)
             .contentInsetAdjustmentBehavior(.never)
@@ -116,7 +113,7 @@ extension MediaPeopleSupplement: VideoPlayerSupplement {
         @ContentBuilder
         var body: some View {
             VStack(alignment: .leading, spacing: 5) {
-                Text(person.displayTitle)
+                person.displayText
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .lineLimit(1)
@@ -135,14 +132,11 @@ extension MediaPeopleSupplement: VideoPlayerSupplement {
 
     private struct PersonRow: View {
 
-        @AdaptiveLayout
-        private var viewLayout
-
         let person: BaseItemPerson
 
         @ContentBuilder
         var body: some View {
-            ListRow(insets: .init(horizontal: viewLayout.edgePadding)) {
+            ListRow {
                 PosterImage(
                     item: person,
                     type: .portrait,
@@ -150,7 +144,6 @@ extension MediaPeopleSupplement: VideoPlayerSupplement {
                     contentMode: .fit
                 )
                 .frame(height: 90)
-                .padding(.vertical, 8)
             } content: {
                 PersonContent(person: person)
             }

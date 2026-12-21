@@ -77,8 +77,17 @@ struct MainTabView: View {
                 .withViewContext(.isTabRoot)
                 #if os(iOS)
                 .if(tabCoordinator.tabs.first?.item.id == tab.item.id) { view in
-                    view.topBarTrailing {
-                        FirstTabSettingsBarButton()
+                    if #available(iOS 27, *) {
+                        view.toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                FirstTabSettingsBarButton()
+                            }
+                            .contentMarginsRemoved()
+                        }
+                    } else {
+                        view.topBarTrailing {
+                            FirstTabSettingsBarButton()
+                        }
                     }
                 }
                 #endif
@@ -102,7 +111,7 @@ struct MainTabView: View {
                     #endif
                 } label: {
                     Label(
-                        tab.item.displayTitle,
+                        tab.item,
                         systemImage: tab.item.systemImage
                     )
                     .symbolRenderingMode(.monochrome)

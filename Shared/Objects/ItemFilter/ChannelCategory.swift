@@ -6,9 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
-
-enum ChannelCategory: String, CaseIterable, Codable, Displayable, Hashable, ItemFilter {
+enum ChannelCategory: String, CaseIterable, Codable, Hashable, ItemFilter {
 
     case movies
     case series

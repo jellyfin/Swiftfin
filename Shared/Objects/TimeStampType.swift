@@ -6,15 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
-import Foundation
+import SwiftUI
 
-enum TimestampType: String, CaseIterable, Defaults.Serializable, Displayable {
+enum TimestampType: String, CaseIterable, Displayable, RawValueStorable {
 
     case split
     case compact
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .split:
             L10n.split

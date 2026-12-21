@@ -36,8 +36,8 @@ extension SeriesEpisodeContentGroup {
         @ContentBuilder
         var body: some View {
             EpisodeCardLayout(
-                header: episode.displayTitle,
-                subHeader: episode.episodeLocator ?? .emptyDash,
+                header: episode.displayText,
+                subHeader: episode.episodeLocator?.displayText ?? Text(verbatim: .emptyDash),
                 content: episodeContent,
                 artworkAction: {
                     guard let intent = episode.getPlaybackIntent(userSession: nil) else {
@@ -75,8 +75,8 @@ extension SeriesEpisodeContentGroup {
         @AdaptiveLayout
         private var viewLayout
 
-        let title: String
-        let subHeader: String
+        let title: Text
+        let subHeader: Text
         let content: String
         let systemImage: String?
         let action: () -> Void
@@ -129,8 +129,8 @@ extension SeriesEpisodeContentGroup {
         @State
         private var artworkSize: CGSize = .zero
 
-        let header: String
-        let subHeader: String
+        let header: Text
+        let subHeader: Text
         let content: String
         let artworkAction: () -> Void
         let contentAction: () -> Void
@@ -138,15 +138,15 @@ extension SeriesEpisodeContentGroup {
         var contextMenuItem: BaseItemDto?
         let artwork: Artwork
 
-        private var contentAccessibilityLabel: String {
-            let title = contextMenuItem?.posterAccessibility(configuration: posterConfiguration).label
+        private var contentAccessibilityLabel: some View {
+            let labels = contextMenuItem?.posterAccessibility(configuration: posterConfiguration).labelComponents ?? [header, subHeader]
 
-            return PosterAccessibility.joined([title ?? header, contextMenuItem == nil ? subHeader : nil, content])
+            return PosterAccessibility(labels: labels + [content.displayText]).label
         }
 
         init(
-            header: String,
-            subHeader: String,
+            header: Text,
+            subHeader: Text,
             content: String,
             artworkAction: @escaping () -> Void,
             contentAction: @escaping () -> Void,
@@ -195,7 +195,9 @@ extension SeriesEpisodeContentGroup {
                 } else {
                     artwork
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(PosterAccessibility.joined([header, subHeader]))
+                        .accessibilityLabel { _ in
+                            PosterAccessibility(labels: [header, subHeader]).label
+                        }
                 }
             }
             .foregroundStyle(.primary, .secondary)
@@ -227,7 +229,9 @@ extension SeriesEpisodeContentGroup {
                         content: content
                     )
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(contentAccessibilityLabel)
+                    .accessibilityLabel { _ in
+                        contentAccessibilityLabel
+                    }
                     .accessibilityHint(contextMenuItem == nil ? "" : L10n.posterAccessibilityDetailsHint)
                 }
                 .foregroundStyle(.primary, .secondary)
@@ -254,8 +258,8 @@ extension SeriesEpisodeContentGroup {
 
     private struct EpisodeMetadataView: View {
 
-        let header: String
-        let subHeader: String
+        let header: Text
+        let subHeader: Text
         let content: String
 
         @ContentBuilder
@@ -265,7 +269,7 @@ extension SeriesEpisodeContentGroup {
 
                 metadataLayout(header: sizingText, subHeader: sizingText, overview: sizingText)
             } content: {
-                metadataLayout(header: Text(header), subHeader: Text(subHeader), overview: SeeMoreText(content))
+                metadataLayout(header: header, subHeader: subHeader, overview: SeeMoreText(content))
             }
         }
 

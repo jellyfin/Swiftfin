@@ -7,6 +7,7 @@
 //
 
 import Defaults
+import SwiftUI
 import UIKit
 
 enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Storable, SupportedCaseIterable, SystemImageable {
@@ -31,7 +32,7 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
     case rotate
     #endif
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .aspectFill:
             L10n.aspectFill

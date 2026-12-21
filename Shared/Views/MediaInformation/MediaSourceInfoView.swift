@@ -24,7 +24,7 @@ struct MediaSourceInfoView: PresentationView {
 
     @ContentBuilder
     private func streamRow(_ stream: MediaStream) -> some View {
-        ChevronButton(stream.displayTitle ?? .emptyDash) {
+        ChevronButton(stream.titleText ?? Text(verbatim: .emptyDash)) {
             router.route(to: .mediaStreamInfo(mediaStream: stream))
         }
         .focused($focusedStream, equals: stream)
@@ -70,7 +70,7 @@ struct MediaSourceInfoView: PresentationView {
     @ContentBuilder
     var standardView: some View {
         contentView
-            .navigationTitle(source.displayTitle)
+            .navigationTitle(source.displayText)
             .toolbarTitleDisplayMode(.inline)
             .navigationBarCloseButton {
                 router.dismiss()
@@ -96,6 +96,6 @@ struct MediaSourceInfoView: PresentationView {
             }
         }
         .scrollClipDisabled()
-        .navigationTitle(source.displayTitle)
+        .navigationTitle(source.displayText)
     }
 }

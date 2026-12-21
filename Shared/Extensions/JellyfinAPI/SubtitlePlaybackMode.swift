@@ -7,10 +7,11 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 extension SubtitlePlaybackMode: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .default:
             L10n.default

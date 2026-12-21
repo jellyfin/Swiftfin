@@ -59,7 +59,7 @@ struct EPGChannelButton: View {
                             .minimumScaleFactor(0.7)
                     }
 
-                    Text(channel.displayTitle)
+                    channel.displayText
                         .font(.caption2)
                         .fontWeight(.medium)
                         .lineLimit(2)

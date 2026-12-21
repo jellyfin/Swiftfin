@@ -47,7 +47,8 @@ extension ItemView {
                         ParentButton(title: parentTitle, id: parentID)
                     }
 
-                    Text(provider.item.displayTitle)
+                    provider.item
+                        .displayText
                         .font(.title2)
                         .fontWeight(.semibold)
                         .multilineTextAlignment(.center)
@@ -68,7 +69,8 @@ extension ItemView {
                     .frame(width: 130)
                     .subtleShadow()
 
-                    Text(provider.item.displayTitle)
+                    provider.item
+                        .displayText
                         .font(.title2)
                         .lineLimit(4)
                         .fontWeight(.semibold)

@@ -6,27 +6,27 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
-extension DynamicDayOfWeek {
+extension DynamicDayOfWeek: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .sunday:
-            DayOfWeek.sunday.displayTitle
+            DayOfWeek.sunday.displayText
         case .monday:
-            DayOfWeek.monday.displayTitle
+            DayOfWeek.monday.displayText
         case .tuesday:
-            DayOfWeek.tuesday.displayTitle
+            DayOfWeek.tuesday.displayText
         case .wednesday:
-            DayOfWeek.wednesday.displayTitle
+            DayOfWeek.wednesday.displayText
         case .thursday:
-            DayOfWeek.thursday.displayTitle
+            DayOfWeek.thursday.displayText
         case .friday:
-            DayOfWeek.friday.displayTitle
+            DayOfWeek.friday.displayText
         case .saturday:
-            DayOfWeek.saturday.displayTitle
+            DayOfWeek.saturday.displayText
         case .everyday:
             L10n.everyday
         case .weekday:

@@ -7,13 +7,17 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 struct TagComponentEditor: ItemComponentEditor {
 
     let description: String = L10n.tagsDescription
-    let displayTitle: String = L10n.tags
 
     private let trie: Trie<String, String> = .init()
+
+    var displayText: Text {
+        L10n.tags
+    }
 
     func elements(in item: BaseItemDto) -> [String] {
         item.tags ?? []

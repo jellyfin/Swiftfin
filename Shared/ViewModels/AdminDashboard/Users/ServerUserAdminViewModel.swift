@@ -7,7 +7,6 @@
 //
 
 import Combine
-import Foundation
 import JellyfinAPI
 import OrderedCollections
 
@@ -102,10 +101,7 @@ final class ServerUserAdminViewModel: ViewModel, Identifiable {
             throw ErrorMessage("User ID is missing")
         }
 
-        let request = Paths.updateUserConfiguration(userID: userID, configuration)
-        try await send(request)
-
-        $user = try await requireUserSession().getUser(id: userID)
+        $user = try await requireUserSession().updateUserConfiguration(configuration, for: userID)
 
         events.send(.updated)
     }

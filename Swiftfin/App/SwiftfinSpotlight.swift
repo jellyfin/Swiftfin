@@ -7,7 +7,6 @@
 //
 
 import CoreSpotlight
-import Foundation
 
 enum SwiftfinSpotlight {
 

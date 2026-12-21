@@ -50,7 +50,7 @@ struct AddItemElementView<Editor: ItemComponentEditor>: View {
                 existsOnServer: existsOnServer
             )
         }
-        .navigationTitle(viewModel.editor.displayTitle)
+        .navigationTitle(viewModel.editor.displayText)
         .toolbarTitleDisplayMode(.inline)
         .navigationBarCloseButton {
             router.dismiss()

@@ -7,7 +7,6 @@
 //
 
 import CollectionHStack
-import Defaults
 import JellyfinAPI
 import SwiftUI
 
@@ -171,15 +170,15 @@ struct ItemImagesView: View {
                     selectedType = imageType
                 } label: {
                     if imageType == selectedType {
-                        Label(imageType.displayTitle, systemImage: "checkmark")
+                        Label(imageType, systemImage: "checkmark")
                     } else {
-                        Text(imageType.displayTitle)
+                        imageType.displayText
                     }
                 }
             }
         } label: {
             Label(
-                selectedType.displayTitle,
+                selectedType,
                 systemImage: "chevron.down"
             )
             .labelStyle(.trailingIcon)

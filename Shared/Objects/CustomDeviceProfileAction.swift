@@ -6,12 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum CustomDeviceProfileAction: String, CaseIterable, Displayable, Storable {
 
     case add
     case replace
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .add:
             L10n.add

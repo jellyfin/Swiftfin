@@ -6,9 +6,9 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
-enum SeriesDisplayOrder: String, CaseIterable, Identifiable {
+enum SeriesDisplayOrder: String, CaseIterable, Displayable, Identifiable {
 
     case aired = "Aired"
     case originalAirDate
@@ -26,7 +26,7 @@ enum SeriesDisplayOrder: String, CaseIterable, Identifiable {
         rawValue
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .aired:
             L10n.aired

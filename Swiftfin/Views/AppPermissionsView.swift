@@ -57,7 +57,7 @@ struct AppPermissionsView: View {
                                         .glassEffect(in: .capsule)
                                 }
                             } label: {
-                                Text(title)
+                                permission.displayText
                             }
                         }
                         .foregroundStyle(.primary, .secondary)

@@ -15,11 +15,11 @@ struct ParentalRatingPicker: View {
     private var viewModel: PagingLibraryViewModel<ParentalRatingLibrary>
 
     private let selection: Binding<String?>
-    private let title: String
+    private let title: Text
 
-    init(_ title: String, name: Binding<String?>) {
+    init(_ title: some Displayable, name: Binding<String?>) {
         self.selection = name
-        self.title = title
+        self.title = title.displayText
         self._viewModel = .init(initialValue: .init(library: .init()))
     }
 
@@ -45,7 +45,7 @@ struct ParentalRatingPicker: View {
             #if os(tvOS)
             ListRowMenu(
                 title,
-                subtitle: currentParentalRating?.displayTitle
+                subtitle: currentParentalRating
             ) {
                 picker
             }

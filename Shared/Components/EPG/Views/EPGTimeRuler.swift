@@ -48,15 +48,12 @@ struct EPGTimeRuler: View {
         let components = Calendar.current.dateComponents([.hour, .minute], from: date)
         let isDayStart = components.hour == 0 && components.minute == 0
 
-        Text(
-            isDayStart
-                ? date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                : date.formatted(date: .omitted, time: .shortened)
-        )
-        .font(.caption2)
-        .fontWeight(.semibold)
-        .foregroundStyle(isDayStart ? Color.primary : Color.secondary)
-        .lineLimit(1)
-        .padding(.leading, 4)
+        let label = isDayStart ? Text(date, format: .guideDate()) : Text(date, style: .time)
+        label
+            .font(.caption2)
+            .fontWeight(.semibold)
+            .foregroundStyle(isDayStart ? Color.primary : Color.secondary)
+            .lineLimit(1)
+            .padding(.leading, 4)
     }
 }
