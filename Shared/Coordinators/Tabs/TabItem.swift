@@ -115,6 +115,21 @@ extension TabItem {
         }
     }
 
+    #if os(iOS)
+    static var jellyfinWeb: TabItem {
+        TabItem(
+            id: "jellyfin-web",
+            title: L10n.jellyfin,
+            systemImage: "globe"
+        ) {
+            NavigationStack {
+                JellyfinWebView(path: "", queryItems: [])
+            }
+        }
+    }
+
+    #endif
+
     static var liveTV: TabItem {
         TabItem(
             id: "live-tv",
