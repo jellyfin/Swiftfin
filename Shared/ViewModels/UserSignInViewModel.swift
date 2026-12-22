@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
 import FactoryKit
 import Foundation
 import Get
@@ -24,8 +23,9 @@ import SwiftUI
 //       - need to make NSError wrappers anyways
 
 @MainActor
-@Stateful
-final class UserSignInViewModel: ObservableObject {
+@Observable
+@StatefulObservable
+final class UserSignInViewModel {
 
     typealias AccessPolicyPair = (policy: LocalUserAccessPolicy, evaluated: any EvaluatedLocalUserAccessPolicy)
     typealias UserStateDataPair = (state: (state: UserState, accessToken: String), data: UserDto)
@@ -82,6 +82,7 @@ final class UserSignInViewModel: ObservableObject {
     enum Event {
 
         case connected(UserStateDataPair)
+        case error
         case existingUser(UserStateDataPair)
         case saved(UserState)
     }
@@ -92,17 +93,12 @@ final class UserSignInViewModel: ObservableObject {
         case signingIn
     }
 
-    @Published
-    private(set) var isQuickConnectEnabled = false
-    @Published
-    private(set) var publicUsers: [UserDto] = []
-    @Published
-    private(set) var serverDisclaimer: AttributedString? = nil
-
     private let logger = Logger.swiftfin()
-    private var cancellables = Set<AnyCancellable>()
-
     let server: ServerState
+
+    private(set) var isQuickConnectEnabled = false
+    private(set) var publicUsers: [UserDto] = []
+    private(set) var serverDisclaimer: AttributedString?
 
     init(server: ServerState) {
         self.server = server

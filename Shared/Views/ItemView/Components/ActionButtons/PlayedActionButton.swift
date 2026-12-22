@@ -12,8 +12,8 @@ extension ItemActionButtons {
 
     struct Played: View {
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         private var isPlayed: Bool {
             provider.item.userData?.isPlayed == true

@@ -10,7 +10,8 @@ import Foundation
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class RecordingTimerViewModel: ViewModel {
 
     @CasePathable
@@ -40,6 +41,7 @@ final class RecordingTimerViewModel: ViewModel {
 
     enum Event {
 
+        case error
         case updated
     }
 
@@ -49,14 +51,11 @@ final class RecordingTimerViewModel: ViewModel {
         case initial
     }
 
-    @Published
-    private(set) var program: BaseItemDto?
-    @Published
-    private(set) var recordingTimer: TimerInfoDto?
-    @Published
-    private(set) var seriesRecordingTimer: SeriesTimerInfoDto?
-
     private let item: BaseItemDto
+
+    private(set) var program: BaseItemDto?
+    private(set) var recordingTimer: TimerInfoDto?
+    private(set) var seriesRecordingTimer: SeriesTimerInfoDto?
 
     var canManageRecordings: Bool {
         (program?.canBeRecorded == true || recordingTimer != nil || seriesRecordingTimer != nil) &&

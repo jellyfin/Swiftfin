@@ -12,24 +12,36 @@ import Get
 import JellyfinAPI
 import SwiftUI
 
+@Observable
 final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
-
-    @SharedBaseItem
-    private(set) var item: BaseItemDto
-    @SharedBaseItems
-    private(set) var localTrailers: [BaseItemDto] = []
-    @OptionalSharedBaseItem
-    private(set) var randomBackdropItem: BaseItemDto?
-
-    @Published
-    var isPresentingDeleteConfirmation = false
-    @Published
-    private(set) var playbackIntent: PlaybackIntent?
 
     let id: String
 
+    var actionError: Error?
+    var isPresentingDeleteConfirmation = false
+    private(set) var playbackIntent: PlaybackIntent?
+    private var sharedItem: SharedBaseItem
+    private var sharedLocalTrailers = SharedBaseItems(wrappedValue: [])
+    private var sharedRandomBackdropItem = OptionalSharedBaseItem(wrappedValue: nil)
+
     var displayText: Text {
         item.displayText
+    }
+
+    var isItemUnavailable: Bool {
+        sharedItem.entry.value == nil
+    }
+
+    var item: BaseItemDto {
+        sharedItem.wrappedValue
+    }
+
+    var localTrailers: [BaseItemDto] {
+        sharedLocalTrailers.wrappedValue
+    }
+
+    var randomBackdropItem: BaseItemDto? {
+        sharedRandomBackdropItem.wrappedValue
     }
 
     var refreshRequests: AnyPublisher<ContentGroupRefreshRequest, Never> {
@@ -63,13 +75,13 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
 
     init(item: BaseItemDto) {
         self.id = item.id ?? "Unknown"
-        self.item = item
+        self.sharedItem = .init(wrappedValue: item)
         super.init()
     }
 
     init(id: String) {
         self.id = id
-        self.item = .init(id: id)
+        self.sharedItem = .init(wrappedValue: .init(id: id))
         super.init()
     }
 
@@ -86,12 +98,12 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
         let newLocalTrailers = try? await localTrailers(for: fullItem)
         let newRandomBackdropItem = try? await randomBackdropItem(for: fullItem)
 
-        guard $item.value != nil, let fullItem = entry.value else { throw ItemStore.StoreError.itemUnavailable }
+        guard !isItemUnavailable, let fullItem = entry.value else { throw ItemStore.StoreError.itemUnavailable }
 
-        $item = entry
-        localTrailers = newLocalTrailers ?? []
+        sharedItem.projectedValue = entry
+        sharedLocalTrailers.wrappedValue = newLocalTrailers ?? []
         playbackIntent = newPlaybackIntent
-        randomBackdropItem = newRandomBackdropItem
+        sharedRandomBackdropItem.wrappedValue = newRandomBackdropItem
 
         return try await _makeGroups(
             item: fullItem,
@@ -298,13 +310,10 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
         )
     }
 
-    @Published
-    var actionError: Error?
-
     func toggleIsFavorite() async {
         do {
             let session = try requireUserSession()
-            try await session.setFavorite($item, to: item.userData?.isFavorite != true)
+            try await session.setFavorite(sharedItem.entry, to: item.userData?.isFavorite != true)
         } catch {
             actionError = error
         }
@@ -313,7 +322,7 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
     func toggleIsPlayed() async {
         do {
             let session = try requireUserSession()
-            try await session.setPlayed($item, to: item.userData?.isPlayed != true)
+            try await session.setPlayed(sharedItem.entry, to: item.userData?.isPlayed != true)
         } catch {
             actionError = error
         }

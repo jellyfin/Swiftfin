@@ -19,14 +19,13 @@ struct ServerUserDeviceAccessView: View {
 
     @State
     private var tempPolicy: UserPolicy
-
-    @StateObject
-    private var viewModel: ServerUserAdminViewModel
-    @StateObject
+    @State
     private var devicesViewModel = DevicesViewModel()
 
+    private let viewModel: ServerUserAdminViewModel
+
     init(viewModel: ServerUserAdminViewModel) {
-        self._viewModel = StateObject(wrappedValue: viewModel)
+        self.viewModel = viewModel
 
         guard let policy = viewModel.user.policy else {
             preconditionFailure("User policy cannot be empty.")
@@ -67,8 +66,7 @@ struct ServerUserDeviceAccessView: View {
                 .disabled(viewModel.user.policy == tempPolicy)
             }
             .onReceive(viewModel.events) { event in
-                switch event {
-                case .updated:
+                if case .updated = event {
                     UIDevice.feedback(.success)
                     router.dismiss()
                 }
@@ -79,7 +77,7 @@ struct ServerUserDeviceAccessView: View {
             .refreshable {
                 viewModel.refresh()
             }
-            .errorMessage($viewModel.error)
+            .errorAlert(viewModel.events)
     }
 
     @ContentBuilder

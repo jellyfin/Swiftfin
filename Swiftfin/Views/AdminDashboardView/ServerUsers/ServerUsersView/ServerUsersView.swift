@@ -28,13 +28,11 @@ struct ServerUsersView: View {
     private var selectedUsers: Set<String> = []
     @State
     private var isEditing: Bool = false
-
     @State
     private var isHiddenFilterActive: Bool = false
     @State
     private var isDisabledFilterActive: Bool = false
-
-    @StateObject
+    @State
     private var viewModel = ServerUsersViewModel()
 
     // MARK: - Body

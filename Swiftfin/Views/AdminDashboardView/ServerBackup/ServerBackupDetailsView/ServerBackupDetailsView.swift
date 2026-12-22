@@ -16,14 +16,12 @@ struct ServerBackupDetailsView: View {
     @Injected(\.userSessionManager)
     private var userSessionManager: UserSessionManager
 
-    @ObservedObject
-    var viewModel: ServerBackupViewModel
-
     @State
     private var isPresentingConfirm: Bool = false
     @State
     private var isPresentingRestoreComplete: Bool = false
 
+    let viewModel: ServerBackupViewModel
     let backup: BackupManifestDto
 
     @ContentBuilder
@@ -86,10 +84,7 @@ struct ServerBackupDetailsView: View {
             }
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .created:
-                break
-            case .restored:
+            if case .restored = event {
                 UIDevice.feedback(.success)
                 isPresentingRestoreComplete = true
             }
@@ -106,6 +101,6 @@ struct ServerBackupDetailsView: View {
         } message: {
             Text(L10n.restoringMessage)
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

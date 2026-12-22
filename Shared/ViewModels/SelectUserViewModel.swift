@@ -12,7 +12,8 @@ import KeychainSwift
 import OrderedCollections
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class SelectUserViewModel: ViewModel {
 
     @CasePathable
@@ -56,10 +57,10 @@ final class SelectUserViewModel: ViewModel {
         case content
     }
 
+    @ObservationIgnored
     @Injected(\.keychainService)
     private var keychain
 
-    @Published
     private(set) var servers: OrderedDictionary<ServerState, [UserState]> = [:]
 
     @Function(\Action.Cases.deleteUsers)

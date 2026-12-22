@@ -50,11 +50,11 @@ struct SelectUserView: View {
     private var isEditing = false
     @State
     private var isPresentingConfirmDeleteUsers = false
+    @State
+    private var viewModel = SelectUserViewModel()
 
     @StateObject
     private var focusCoordinator = FocusCoordinator(waitingFor: Focus.focusedUserButton.rawValue)
-    @StateObject
-    private var viewModel = SelectUserViewModel()
 
     private var selectedServer: ServerState? {
         serverSelection.server(from: viewModel.servers.keys)
@@ -470,7 +470,7 @@ struct SelectUserView: View {
                 Text(L10n.deleteUserMultipleConfirmation(selectedUsers.count))
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
         .environmentObject(focusCoordinator)
     }
 }

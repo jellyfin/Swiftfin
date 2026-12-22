@@ -10,7 +10,8 @@ import Foundation
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class ServerTaskViewModel: ViewModel, @MainActor Identifiable {
 
     @CasePathable
@@ -31,13 +32,17 @@ final class ServerTaskViewModel: ViewModel, @MainActor Identifiable {
         case updating
     }
 
+    enum Event {
+
+        case error
+    }
+
     enum State {
 
         case error
         case initial
     }
 
-    @Published
     var task: TaskInfo
 
     var id: String? {

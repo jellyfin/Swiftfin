@@ -11,12 +11,10 @@ import SwiftUI
 
 struct ItemImageDetailView: View {
 
-    @ObservedObject
-    var viewModel: ItemImageViewModel
-
     @Router
     private var router
 
+    let viewModel: ItemImageViewModel
     let imageInfo: ImageInfo
 
     private var imageSource: ImageSource? {
@@ -104,15 +102,11 @@ struct ItemImageDetailView: View {
             }
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .deleted:
+            if case .deleted = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
-
-            case .updated:
-                break
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

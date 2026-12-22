@@ -35,7 +35,7 @@ struct EditFiltersView: View {
         self.filters = filters
         self.savedFilter = savedFilter
         self.onSave = onSave
-        self._name = State(initialValue: savedFilter?.name ?? "")
+        self.name = savedFilter?.name ?? ""
     }
 
     private var trimmedName: String {

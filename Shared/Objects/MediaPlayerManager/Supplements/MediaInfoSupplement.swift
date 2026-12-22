@@ -49,15 +49,14 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
         @SharedBaseItem
         private var item: BaseItemDto
 
-        @StateObject
+        @State
         private var recordingViewModel: RecordingTimerViewModel
-
         @State
         private var endsAtLabel: String?
 
         init(item: BaseItemDto) {
             self.item = item
-            self._recordingViewModel = StateObject(wrappedValue: RecordingTimerViewModel(item: item))
+            self.recordingViewModel = RecordingTimerViewModel(item: item)
         }
 
         private var overview: String? {
@@ -153,7 +152,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
             .onReceive(Notifications[.recordingTimersDidChange].publisher) {
                 recordingViewModel.refresh()
             }
-            .errorMessage($recordingViewModel.error)
+            .errorAlert(recordingViewModel.events)
         }
 
         @ContentBuilder

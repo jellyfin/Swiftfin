@@ -6,10 +6,11 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
+import Foundation
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 class BaseFetchViewModel<Value: Codable>: ViewModel {
 
     @CasePathable
@@ -28,7 +29,6 @@ class BaseFetchViewModel<Value: Codable>: ViewModel {
         case refreshing
     }
 
-    @Published
     private(set) var value: Value
 
     init(initialValue: Value) {

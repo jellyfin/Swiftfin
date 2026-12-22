@@ -11,9 +11,6 @@ import SwiftUI
 
 struct EditRecordingView: View {
 
-    @ObservedObject
-    private var viewModel: RecordingTimerViewModel
-
     @Router
     private var router
 
@@ -22,9 +19,11 @@ struct EditRecordingView: View {
     @State
     private var seriesRecordingTimer: SeriesTimerInfoDto?
 
+    private let viewModel: RecordingTimerViewModel
+
     init(viewModel: RecordingTimerViewModel, isSeries: Bool) {
         self.viewModel = viewModel
-        self._recordingTimer = State(initialValue: viewModel.recordingTimer ?? TimerInfoDto())
+        self.recordingTimer = viewModel.recordingTimer ?? TimerInfoDto()
         self._seriesRecordingTimer = State(initialValue: isSeries ? viewModel.seriesRecordingTimer : nil)
     }
 
@@ -153,12 +152,11 @@ struct EditRecordingView: View {
             }
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

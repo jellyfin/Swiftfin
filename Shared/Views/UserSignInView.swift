@@ -13,23 +13,23 @@ import SwiftUI
 
 struct UserSignInView: View {
 
-    @AdaptiveLayout
-    private var viewLayout
-
     private enum Field: Hashable {
 
         case username
         case password
     }
 
+    @AdaptiveLayout
+    private var viewLayout
+
     @Environment(\.localUserAuthenticationAction)
     private var authenticationAction
 
-    @Injected(\.userSessionManager)
-    private var userSessionManager: UserSessionManager
-
     @FocusState
     private var focusedTextField: Field?
+
+    @Injected(\.userSessionManager)
+    private var userSessionManager: UserSessionManager
 
     @Router
     private var router
@@ -45,17 +45,16 @@ struct UserSignInView: View {
     @State
     private var pinHint: String = ""
     @State
-    private var username: String = ""
-
-    @StateObject
+    private var username: String
+    @State
     private var viewModel: UserSignInViewModel
 
     private let user: UserState?
 
     init(server: ServerState, user: UserState? = nil) {
         self.user = user
-        self._username = State(initialValue: user?.username ?? "")
-        self._viewModel = StateObject(wrappedValue: UserSignInViewModel(server: server))
+        self.username = user?.username ?? ""
+        self.viewModel = UserSignInViewModel(server: server)
     }
 
     private func handleEvent(_ event: UserSignInViewModel._Event) {
@@ -74,6 +73,9 @@ struct UserSignInView: View {
                 ),
                 evaluatedPolicyMap: .init(action: processEvaluatedPolicy)
             )
+
+        case .error:
+            break
 
         case let .existingUser(existingUser):
             if existingUser.state.state == user, let authenticationAction {
@@ -393,6 +395,6 @@ struct UserSignInView: View {
             } message: { existingUser in
                 Text(L10n.duplicateUserSaved(existingUser.state.state.username))
             }
-            .errorMessage($viewModel.error)
+            .errorAlert(viewModel.events)
     }
 }

@@ -17,20 +17,20 @@ extension ItemActionButtons {
         @AdaptiveLayout
         private var viewLayout
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
-
-        @StoredValue(.User.enabledTrailers)
-        private var enabledTrailers: TrailerSelection
-
-        @ViewContextContains(.isInMenu)
-        private var isInMenu
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         @PlayMedia
         private var playMedia
 
         @State
         private var error: Error?
+
+        @StoredValue(.User.enabledTrailers)
+        private var enabledTrailers: TrailerSelection
+
+        @ViewContextContains(.isInMenu)
+        private var isInMenu
 
         private let logger = Logger.swiftfin()
 

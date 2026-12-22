@@ -14,11 +14,10 @@ struct ServerTaskDetailsView: View {
     @CurrentDate
     private var currentDate: Date
 
-    @ObservedObject
-    var viewModel: ServerTaskViewModel
-
     @Router
     private var router
+
+    let viewModel: ServerTaskViewModel
 
     private var isRunning: Bool {
         viewModel.task.state == .running || viewModel.task.state == .cancelling
@@ -129,6 +128,6 @@ struct ServerTaskDetailsView: View {
                     }
                 }
             }
-            .errorMessage($viewModel.error)
+            .errorAlert(viewModel.events)
     }
 }

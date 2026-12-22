@@ -11,11 +11,10 @@ import SwiftUI
 
 struct PluginRepositoriesView: View {
 
-    @ObservedObject
-    var viewModel: PluginRepositoriesViewModel
-
     @Router
     private var router
+
+    let viewModel: PluginRepositoriesViewModel
 
     @ContentBuilder
     private var contentView: some View {
@@ -114,6 +113,6 @@ struct PluginRepositoriesView: View {
         .onFirstAppear {
             viewModel.refresh()
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

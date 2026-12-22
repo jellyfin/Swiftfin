@@ -11,12 +11,10 @@ import SwiftUI
 
 struct RemoteImageDetailView: View {
 
-    @ObservedObject
-    var viewModel: ItemImageViewModel
-
     @Router
     private var router
 
+    let viewModel: ItemImageViewModel
     let remoteImageInfo: RemoteImageInfo
 
     @ContentBuilder
@@ -103,15 +101,11 @@ struct RemoteImageDetailView: View {
             .disabled(viewModel.background.is(.updating))
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
-
-            case .deleted:
-                break
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

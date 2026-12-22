@@ -31,8 +31,8 @@ struct LocalUserAccessPolicyView: View {
     ) {
         self._pinHint = pinHint
         self._accessPolicy = accessPolicy
-        self._updatePinHint = State(initialValue: pinHint.wrappedValue)
-        self._updateSignInPolicy = State(initialValue: accessPolicy.wrappedValue)
+        self.updatePinHint = pinHint.wrappedValue
+        self.updateSignInPolicy = accessPolicy.wrappedValue
     }
 
     @ContentBuilder

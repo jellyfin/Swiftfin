@@ -13,15 +13,17 @@ import JellyfinAPI
 import Logging
 
 @MainActor
-class ViewModel: ObservableObject {
-
-    let logger = Logger.swiftfin()
+@Observable
+class ViewModel {
 
     /// The current signed-in user session, if the app is authenticated.
+    @ObservationIgnored
     @Injected(\.currentUserSession)
     var userSession: UserSession?
-
+    @ObservationIgnored
     var cancellables = Set<AnyCancellable>()
+
+    let logger = Logger.swiftfin()
 
     init() {
         Notifications[.didChangeServerConnection]

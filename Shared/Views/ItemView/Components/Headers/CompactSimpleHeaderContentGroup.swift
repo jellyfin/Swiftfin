@@ -22,11 +22,10 @@ extension ItemView {
 
         struct Body: View {
 
-            @ObservedObject
-            var provider: ItemContentGroupProvider
-
             @StoredValue(.User.itemViewAttributes)
             private var attributes
+
+            let provider: ItemContentGroupProvider
 
             private var headerImageDisplayType: PosterDisplayType {
                 provider.item.preferredPosterDisplayType == .portrait ? .landscape : provider.item.preferredPosterDisplayType

@@ -12,8 +12,8 @@ extension ItemActionButtons {
 
     struct Favorited: View {
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         private var isFavorited: Bool {
             provider.item.userData?.isFavorite == true

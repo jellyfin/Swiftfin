@@ -15,7 +15,7 @@ import SwiftUI
 
 struct ServerTasksView: View {
 
-    @StateObject
+    @State
     private var viewModel = ServerTasksViewModel()
 
     @ContentBuilder
@@ -110,6 +110,7 @@ struct ServerTasksView: View {
             viewModel.refresh()
         }
         .onFirstAppear {
+            viewModel.observeTasks()
             viewModel.refresh()
         }
     }

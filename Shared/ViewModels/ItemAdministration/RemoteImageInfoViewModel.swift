@@ -6,13 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
 import JellyfinAPI
+import Observation
 
 @MainActor
-final class RemoteImageInfoViewModel: ObservableObject {
+@Observable
+final class RemoteImageInfoViewModel {
 
-    var remoteImageLibrary: PagingLibraryViewModel<RemoteImageLibrary>
+    let remoteImageLibrary: PagingLibraryViewModel<RemoteImageLibrary>
     let remoteImageProvidersLibrary: PagingLibraryViewModel<RemoteImageProvidersLibrary>
 
     init(itemID: String, imageType: ImageType) {

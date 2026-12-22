@@ -20,14 +20,11 @@ struct LocalUserSecurityView: View {
 
     @State
     private var error: Error? = nil
-
     @State
     private var pinHint: String = ""
-
     @State
     private var signInPolicy: LocalUserAccessPolicy = .none
-
-    @StateObject
+    @State
     private var viewModel = LocalUserSecurityViewModel()
 
     @MainActor

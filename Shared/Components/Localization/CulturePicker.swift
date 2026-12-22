@@ -26,14 +26,14 @@ struct CulturePicker: View {
         self.isUsingTwoLetterISO = true
         self.selection = twoLetterISOLanguageName
         self.title = title.displayText
-        self._viewModel = .init(initialValue: .init(library: .init()))
+        self.viewModel = .init(library: .init())
     }
 
     init(_ title: some Displayable, threeLetterISOLanguageName: Binding<String?>) {
         self.isUsingTwoLetterISO = false
         self.selection = threeLetterISOLanguageName
         self.title = title.displayText
-        self._viewModel = .init(initialValue: .init(library: .init()))
+        self.viewModel = .init(library: .init())
     }
 
     private var currentCulture: CultureDto? {

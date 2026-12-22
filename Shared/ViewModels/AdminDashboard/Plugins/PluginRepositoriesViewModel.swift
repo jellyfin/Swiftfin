@@ -10,7 +10,8 @@ import Foundation
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class PluginRepositoriesViewModel: ViewModel {
 
     @CasePathable
@@ -40,6 +41,7 @@ final class PluginRepositoriesViewModel: ViewModel {
 
     enum Event {
 
+        case error
         case updated
     }
 
@@ -50,7 +52,6 @@ final class PluginRepositoriesViewModel: ViewModel {
         case initial
     }
 
-    @Published
     private(set) var repositories: [RepositoryInfo] = []
 
     @Function(\Action.Cases.refresh)

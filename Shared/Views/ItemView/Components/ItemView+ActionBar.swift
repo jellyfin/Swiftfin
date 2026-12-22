@@ -21,20 +21,10 @@ extension ItemView {
         @FocusState
         private var focusedButton: String?
 
-        @ObservedObject
-        var provider: ItemContentGroupProvider
+        let provider: ItemContentGroupProvider
 
+        var alignment: HorizontalAlignment = .center
         private var buttonConfiguration = ItemActionButtons.Configuration()
-
-        let alignment: HorizontalAlignment
-
-        init(
-            provider: ItemContentGroupProvider,
-            alignment: HorizontalAlignment = .center
-        ) {
-            self.provider = provider
-            self.alignment = alignment
-        }
 
         @ContentBuilder
         var body: some View {

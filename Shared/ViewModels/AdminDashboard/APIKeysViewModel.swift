@@ -11,7 +11,8 @@ import JellyfinAPI
 import OrderedCollections
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class APIKeysViewModel: ViewModel {
 
     @CasePathable
@@ -40,6 +41,7 @@ final class APIKeysViewModel: ViewModel {
     enum Event {
 
         case createdKey
+        case error
     }
 
     enum State {
@@ -49,7 +51,6 @@ final class APIKeysViewModel: ViewModel {
         case refreshing
     }
 
-    @Published
     private(set) var apiKeys: [AuthenticationInfo] = []
 
     @Function(\Action.Cases.refresh)

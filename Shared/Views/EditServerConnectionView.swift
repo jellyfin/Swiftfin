@@ -16,9 +16,6 @@ struct EditServerConnectionView: View {
     @FocusState
     private var isNameFocused: Bool
 
-    @ObservedObject
-    var viewModel: ServerConnectionViewModel
-
     @Router
     private var router
 
@@ -30,6 +27,7 @@ struct EditServerConnectionView: View {
     private var locationPermissionStatus = AppPermission.location.status
     #endif
 
+    let viewModel: ServerConnectionViewModel
     private let initialConnection: ServerConnection
     private let initialDraft: ServerConnectionDraft
 
@@ -103,8 +101,7 @@ struct EditServerConnectionView: View {
         self.viewModel = viewModel
         self.initialConnection = connection
         self.initialDraft = ServerConnectionDraft(connection: connection)
-
-        self._draft = State(initialValue: ServerConnectionDraft(connection: connection))
+        self.draft = initialDraft
     }
 
     #if os(iOS)

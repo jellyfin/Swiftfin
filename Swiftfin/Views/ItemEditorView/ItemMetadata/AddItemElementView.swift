@@ -12,9 +12,6 @@ import SwiftUI
 
 struct AddItemElementView<Editor: ItemComponentEditor>: View {
 
-    @ObservedObject
-    var viewModel: ItemComponentEditorViewModel<Editor>
-
     @Router
     private var router
 
@@ -25,6 +22,8 @@ struct AddItemElementView<Editor: ItemComponentEditor>: View {
         personKind: .unknown,
         personRole: ""
     )
+
+    let viewModel: ItemComponentEditorViewModel<Editor>
 
     private var alreadyOnItem: Bool {
         input.name.isNotEmpty && viewModel.editor.containsElement(named: input.name, in: viewModel.item)
@@ -80,12 +79,11 @@ struct AddItemElementView<Editor: ItemComponentEditor>: View {
             viewModel.search(input.name)
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

@@ -15,9 +15,6 @@ struct ItemImagesView: View {
     @AdaptiveLayout
     private var viewLayout
 
-    @ObservedObject
-    var viewModel: ItemImageViewModel
-
     @Router
     private var router
 
@@ -29,6 +26,8 @@ struct ItemImagesView: View {
     private var selectedType: ImageType = .primary
     @State
     private var uploadError: Error?
+
+    let viewModel: ItemImageViewModel
 
     private var columns: CGFloat {
         posterType == .landscape ? 1.5 : 3
@@ -95,9 +94,13 @@ struct ItemImagesView: View {
             switch event {
             case .deleted:
                 UIDevice.feedback(.success)
+
             case .updated:
                 UIDevice.feedback(.success)
                 isPhotoPickerPresented = false
+
+            case .error:
+                break
             }
         }
         .errorMessage($uploadError)

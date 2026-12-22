@@ -20,7 +20,7 @@ struct CountryPicker: View {
     init(_ title: some Displayable, twoLetterISORegion: Binding<String?>) {
         self.selection = twoLetterISORegion
         self.title = title.displayText
-        self._viewModel = .init(initialValue: .init(library: .init()))
+        self.viewModel = .init(library: .init())
     }
 
     private var currentCountry: CountryInfo? {

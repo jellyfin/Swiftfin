@@ -20,8 +20,7 @@ struct ActiveSessionsView: View {
 
     @State
     private var gridProxy = CollectionVGridProxy()
-
-    @StateObject
+    @State
     private var viewModel = ActiveSessionsViewModel()
 
     @StoredValue(.User.libraryStyle(id: "active-sessions"))
@@ -137,6 +136,7 @@ struct ActiveSessionsView: View {
             gridProxy.redraw()
         }
         .onFirstAppear {
+            viewModel.observeSessions()
             viewModel.refresh()
         }
         .topBarTrailing {

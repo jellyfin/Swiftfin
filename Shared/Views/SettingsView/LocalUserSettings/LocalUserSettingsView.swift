@@ -15,11 +15,11 @@ struct LocalUserSettingsView: View {
     @Router
     private var router
 
-    @StateObject
+    @State
     private var imageViewModel: UserImageViewModel
 
     init(user: UserDto) {
-        self._imageViewModel = StateObject(wrappedValue: UserImageViewModel(user: user))
+        self.imageViewModel = UserImageViewModel(user: user)
     }
 
     @ContentBuilder
@@ -53,6 +53,9 @@ struct LocalUserSettingsView: View {
 
                         case .deleted:
                             UIDevice.feedback(.success)
+
+                        case .error:
+                            break
                         }
                     }
                 }
@@ -116,6 +119,6 @@ struct LocalUserSettingsView: View {
             }
         }
         .navigationTitle(L10n.user)
-        .errorMessage($imageViewModel.error)
+        .errorAlert(imageViewModel.events)
     }
 }

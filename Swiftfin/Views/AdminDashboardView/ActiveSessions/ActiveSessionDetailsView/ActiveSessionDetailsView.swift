@@ -12,9 +12,6 @@ import SwiftUI
 
 struct ActiveSessionDetailsView: View {
 
-    @ObservedObject
-    var viewModel: SessionViewModel
-
     @Router
     private var router
 
@@ -26,6 +23,8 @@ struct ActiveSessionDetailsView: View {
     private var messageHeader = ""
     @State
     private var messageText = ""
+
+    let viewModel: SessionViewModel
 
     private var isPaused: Bool {
         viewModel.session.playState?.isPaused == true
@@ -253,6 +252,6 @@ struct ActiveSessionDetailsView: View {
             }
             .disabled(messageText.isEmpty)
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

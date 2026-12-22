@@ -25,11 +25,10 @@ extension ItemView {
             @AdaptiveLayout
             private var viewLayout
 
-            @ObservedObject
-            var provider: ItemContentGroupProvider
-
             @StoredValue(.User.itemViewAttributes)
             private var attributes
+
+            let provider: ItemContentGroupProvider
 
             private var posterDisplayType: PosterDisplayType {
                 provider.item.type == .person ? .portrait : .landscape

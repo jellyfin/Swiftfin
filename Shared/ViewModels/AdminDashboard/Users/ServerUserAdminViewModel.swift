@@ -6,12 +6,13 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
+import Foundation
 import JellyfinAPI
 import OrderedCollections
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class ServerUserAdminViewModel: ViewModel, Identifiable {
 
     @CasePathable
@@ -47,6 +48,7 @@ final class ServerUserAdminViewModel: ViewModel, Identifiable {
 
     enum Event {
 
+        case error
         case updated
     }
 
@@ -57,20 +59,26 @@ final class ServerUserAdminViewModel: ViewModel, Identifiable {
         case error
     }
 
-    @SharedUser
-    private(set) var user: UserDto
-    @SharedBaseItems
-    var libraries: [BaseItemDto] = []
+    private var sharedLibraries = SharedBaseItems(wrappedValue: [])
+    private var userRecord: UserRecord
+
+    var libraries: [BaseItemDto] {
+        sharedLibraries.wrappedValue
+    }
+
+    var user: UserDto {
+        userRecord.snapshot
+    }
 
     init(user: UserDto) {
-        self.user = user
+        self.userRecord = .resolve(user)
 
         super.init()
     }
 
     @Function(\Action.Cases.refresh)
     private func _refresh() async throws {
-        $user = try await requireUserSession().getUser(id: $user.id)
+        userRecord = try await requireUserSession().getUser(id: userRecord.id)
     }
 
     @Function(\Action.Cases.getLibraries)
@@ -78,7 +86,7 @@ final class ServerUserAdminViewModel: ViewModel, Identifiable {
         let request = Paths.getMediaFolders(isHidden: isHidden)
         let response = try await send(request)
 
-        libraries = response.value.items ?? []
+        sharedLibraries.wrappedValue = response.value.items ?? []
     }
 
     @Function(\Action.Cases.updatePolicy)
@@ -90,7 +98,7 @@ final class ServerUserAdminViewModel: ViewModel, Identifiable {
         let request = Paths.updateUserPolicy(userID: userID, policy)
         try await send(request)
 
-        $user = try await requireUserSession().getUser(id: userID)
+        userRecord = try await requireUserSession().getUser(id: userID)
 
         events.send(.updated)
     }
@@ -101,7 +109,7 @@ final class ServerUserAdminViewModel: ViewModel, Identifiable {
             throw ErrorMessage("User ID is missing")
         }
 
-        $user = try await requireUserSession().updateUserConfiguration(configuration, for: userID)
+        userRecord = try await requireUserSession().updateUserConfiguration(configuration, for: userID)
 
         events.send(.updated)
     }
@@ -118,7 +126,7 @@ final class ServerUserAdminViewModel: ViewModel, Identifiable {
         let request = Paths.updateUser(userID: userID, updatedUser)
         try await send(request)
 
-        $user = try await requireUserSession().getUser(id: userID)
+        userRecord = try await requireUserSession().getUser(id: userID)
         events.send(.updated)
     }
 }

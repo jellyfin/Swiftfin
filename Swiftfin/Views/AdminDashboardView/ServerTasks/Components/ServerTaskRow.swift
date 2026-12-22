@@ -16,11 +16,10 @@ extension ServerTasksView {
         @CurrentDate
         private var currentDate: Date
 
-        @ObservedObject
-        var viewModel: ServerTaskViewModel
-
         @Router
         private var router
+
+        let viewModel: ServerTaskViewModel
 
         private var isRunning: Bool {
             viewModel.task.state == .running

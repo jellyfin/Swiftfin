@@ -12,7 +12,8 @@ import Nuke
 import UIKit
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class UserImageViewModel: ViewModel {
 
     @CasePathable
@@ -40,6 +41,7 @@ final class UserImageViewModel: ViewModel {
     enum Event {
 
         case deleted
+        case error
         case updated
     }
 
@@ -49,11 +51,14 @@ final class UserImageViewModel: ViewModel {
         case error
     }
 
-    @SharedUser
-    var user: UserDto
+    private var userRecord: UserRecord
+
+    var user: UserDto {
+        userRecord.snapshot
+    }
 
     init(user: UserDto) {
-        self.user = user
+        self.userRecord = .resolve(user)
         super.init()
     }
 
@@ -72,7 +77,7 @@ final class UserImageViewModel: ViewModel {
         _ = try await send(request)
 
         await cleanImageCache()
-        $user = try await requireUserSession().getUser(id: userID)
+        userRecord = try await requireUserSession().getUser(id: userID)
         events.send(.updated)
     }
 
@@ -84,7 +89,7 @@ final class UserImageViewModel: ViewModel {
         _ = try await send(request)
 
         await cleanImageCache()
-        $user = try await requireUserSession().getUser(id: userID)
+        userRecord = try await requireUserSession().getUser(id: userID)
         events.send(.deleted)
     }
 
