@@ -284,6 +284,24 @@ extension NavigationRoute {
     }
 
     #if os(iOS)
+    static var autoDownloadRules: NavigationRoute {
+        NavigationRoute(id: "autoDownloadRules") {
+            AutoDownloadRulesView()
+        }
+    }
+
+    static var downloadSettings: NavigationRoute {
+        NavigationRoute(id: "downloadSettings") {
+            DownloadSettingsView()
+        }
+    }
+
+    static var downloadStorage: NavigationRoute {
+        NavigationRoute(id: "downloadStorage") {
+            DownloadStorageView()
+        }
+    }
+
     static func resetUserPassword(userID: String) -> NavigationRoute {
         NavigationRoute(
             id: "resetUserPassword",

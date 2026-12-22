@@ -7,6 +7,7 @@
 //
 
 import Combine
+import FactoryKit
 import Foundation
 import JellyfinAPI
 import Pulse
@@ -72,10 +73,16 @@ final class UserSession {
     lazy var serverSocketManager = ServerSocketManager()
 
     @MainActor
-    private lazy var services: [any UserSessionService] = [
-        serverConnectionManager,
-        serverSocketManager,
-    ]
+    private lazy var services: [any UserSessionService] = {
+        var list: [any UserSessionService] = [
+            serverConnectionManager,
+            serverSocketManager,
+        ]
+        #if os(iOS)
+        list.append(Container.shared.downloadManager())
+        #endif
+        return list
+    }()
 
     init(
         server: ServerState,

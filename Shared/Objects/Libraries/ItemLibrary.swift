@@ -89,6 +89,10 @@ struct ItemLibrary: MediaLibrary, SearchablePagingLibrary, WithRandomElementLibr
                 }
                 .pickerStyle(.menu)
             }
+
+            #if os(iOS)
+            AutoDownloadContainerMenuItems(container: parent)
+            #endif
         }
         .eraseToAnyView()
     }

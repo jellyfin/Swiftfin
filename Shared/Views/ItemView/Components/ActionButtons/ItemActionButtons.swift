@@ -7,6 +7,7 @@
 //
 
 import Defaults
+import FactoryKit
 import SwiftUI
 
 private struct ItemActionButtonLabelStyle: LabelStyle {
@@ -96,23 +97,39 @@ struct ItemActionButtons: View {
         switch button {
         case .played:
             provider.item.canBePlayed
+
         case .favorited:
             provider.item.canBeFavorited
+
         case .trailers:
             hasTrailers(for: provider, enabledTrailers: enabledTrailers)
+
         case .playback:
             provider.item.presentPlayButton && provider.playbackIntent?.mediaSource != nil
+
         case .shuffle:
             provider.item.canShuffle
+
         case .record:
             provider.item.canBeRecorded
+
         case .refresh:
             provider.item.canEditMetadata
+
         case .subtitles:
             provider.item.canEditSubtitles
+
         case .delete:
+            #if os(iOS)
+            !Container.shared.downloadManager().isEffectivelyOffline && provider.item.canDelete == true
+            #else
             provider.item.canDelete == true
+            #endif
+
         #if os(iOS)
+        case .download:
+            provider.item.canBeDownloaded
+
         case .editMetadata:
             provider.item.canEditMetadata
         #endif
@@ -172,6 +189,8 @@ struct ItemActionButtons: View {
             case .delete:
                 Delete()
             #if os(iOS)
+            case .download:
+                Download()
             case .editMetadata:
                 Edit()
             #endif

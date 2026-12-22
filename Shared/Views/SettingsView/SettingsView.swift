@@ -136,6 +136,12 @@ struct SettingsView: View {
             ChevronButton(L10n.advanced) {
                 router.route(to: .customizeSettingsView)
             }
+
+            #if os(iOS)
+            ChevronButton(L10n.downloads) {
+                router.route(to: .downloadSettings)
+            }
+            #endif
         } header: {
             Text(L10n.customize)
         } footer: {
