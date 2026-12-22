@@ -55,10 +55,22 @@ struct SidebarUserSwitcher: View {
                         Button {
                             switchUser(to: user)
                         } label: {
-                            Text(user.username)
+                            let server = servers.first(where: { $0.id == user.serverID })
 
-                            if servers.count > 1, let server = servers.first(where: { $0.id == user.serverID }) {
-                                Text(server.name)
+                            Label {
+                                Text(user.username)
+
+                                if servers.count > 1, let server {
+                                    Text(server.name)
+                                }
+                            } icon: {
+                                if let server {
+                                    UserProfileImage(
+                                        userID: user.id,
+                                        source: user.profileImageSource(client: server.client),
+                                        pipeline: .Swiftfin.local
+                                    )
+                                }
                             }
                         }
                     }

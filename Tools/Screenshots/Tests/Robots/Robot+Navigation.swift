@@ -10,7 +10,7 @@ import XCTest
 
 extension Robot {
 
-    func signIn(to server: String, username: String, password: String? = nil) {
+    func signIn(to server: String, username: String) {
         tap(button(L10n.connect))
 
         let field = waitFor(app.textFields[L10n.url])
@@ -32,16 +32,8 @@ extension Robot {
         }
 
         tap(connect)
-        addUser(username: username, password: password)
-    }
-
-    func addUser(username: String, password: String? = nil) {
         tap(largest(buttons(containing: L10n.addUser)))
         type(username, into: waitFor(app.textFields[L10n.username]))
-
-        if let password {
-            type(password, into: waitFor(app.secureTextFields[L10n.password]))
-        }
 
         #if os(iOS)
         if UIDevice.isPad {
