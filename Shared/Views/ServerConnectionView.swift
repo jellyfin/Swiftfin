@@ -11,11 +11,11 @@ import SwiftUI
 
 struct ServerConnectionView: View {
 
+    @Bindable
+    var viewModel: ServerConnectionViewModel
+
     @Default(.Experimental.serverConnectionAutoSwitch)
     private var isAutoSwitchFeatureEnabled
-
-    @ObservedObject
-    var viewModel: ServerConnectionViewModel
 
     @Router
     private var router

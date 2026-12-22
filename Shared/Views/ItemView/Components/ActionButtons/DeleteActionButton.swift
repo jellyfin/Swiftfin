@@ -12,8 +12,8 @@ extension ItemActionButtons {
 
     struct Delete: View {
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         @ContentBuilder
         var body: some View {

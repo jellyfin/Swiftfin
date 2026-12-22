@@ -12,17 +12,16 @@ import SwiftUI
 
 struct ServerUserPermissionsView: View {
 
-    @ObservedObject
-    var viewModel: ServerUserAdminViewModel
-
     @Router
     private var router
 
     @State
     private var tempPolicy: UserPolicy
 
+    let viewModel: ServerUserAdminViewModel
+
     init(viewModel: ServerUserAdminViewModel) {
-        self._viewModel = ObservedObject(wrappedValue: viewModel)
+        self.viewModel = viewModel
 
         guard let policy = viewModel.user.policy else {
             preconditionFailure("User policy cannot be empty.")
@@ -79,13 +78,12 @@ struct ServerUserPermissionsView: View {
             .disabled(viewModel.user.policy == tempPolicy)
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 
     @ContentBuilder

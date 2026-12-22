@@ -75,13 +75,8 @@ struct VideoPlayerSettingsView: View {
     @Router
     private var router
 
-    @StateObject
-    private var viewModel: ServerUserAdminViewModel
-
-    init() {
-        _viewModel =
-            StateObject(wrappedValue: ServerUserAdminViewModel(user: Container.shared.currentUserSession()?.userData ?? UserDto()))
-    }
+    @State
+    private var viewModel = ServerUserAdminViewModel(user: Container.shared.currentUserSession()?.userData ?? UserDto())
 
     private func updateConfiguration(_ modify: (inout UserConfiguration) -> Void) {
         guard viewModel.user.id != nil, var configuration = viewModel.user.configuration else { return }

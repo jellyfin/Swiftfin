@@ -39,7 +39,7 @@ struct ContentGroupView<Provider: ContentGroupProvider>: View {
     private var tabItemSelected
 
     init(provider: Provider) {
-        _viewModel = State(initialValue: ContentGroupViewModel(provider: provider))
+        self.viewModel = ContentGroupViewModel(provider: provider)
     }
 
     @ContentBuilder

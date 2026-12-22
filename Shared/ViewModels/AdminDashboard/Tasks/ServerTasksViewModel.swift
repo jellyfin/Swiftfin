@@ -16,7 +16,8 @@ import SwiftUI
 //       - toast?
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class ServerTasksViewModel: ViewModel {
 
     @CasePathable
@@ -49,12 +50,9 @@ final class ServerTasksViewModel: ViewModel {
         case initial
     }
 
-    @Published
     var tasks: OrderedDictionary<String, [ServerTaskViewModel]> = [:]
 
-    override init() {
-        super.init()
-
+    func observeTasks() {
         Container.shared
             .userSessionManager()
             .$currentSession

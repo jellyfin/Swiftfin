@@ -18,8 +18,7 @@ struct ServerActivityDetailsView: View {
 
     // MARK: - Activity Log Entry Variable
 
-    @StateObject
-    var viewModel: ServerActivityDetailViewModel
+    let viewModel: ServerActivityDetailViewModel
 
     // MARK: - Body
 

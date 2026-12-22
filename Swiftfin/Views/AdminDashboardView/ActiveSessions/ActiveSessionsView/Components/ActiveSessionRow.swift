@@ -22,9 +22,7 @@ extension ActiveSessionsView {
         @Environment(\.viewContext)
         private var viewContext
 
-        @ObservedObject
-        var viewModel: SessionViewModel
-
+        let viewModel: SessionViewModel
         let posterDisplayType: PosterDisplayType
         let action: () -> Void
 

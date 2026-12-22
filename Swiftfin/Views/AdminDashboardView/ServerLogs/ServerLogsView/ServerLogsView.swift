@@ -20,8 +20,7 @@ struct ServerLogsView: View {
 
     @State
     private var filter: ServerLogType?
-
-    @StateObject
+    @State
     private var viewModel = ServerLogsViewModel()
 
     @ContentBuilder

@@ -12,8 +12,8 @@ extension ItemActionButtons {
 
     struct Subtitles: View {
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         @Router
         private var router

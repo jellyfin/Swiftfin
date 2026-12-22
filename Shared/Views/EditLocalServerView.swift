@@ -15,14 +15,13 @@ struct EditLocalServerView: View {
 
     @State
     private var isPresentingConfirmDeletion: Bool = false
-
-    @StateObject
+    @State
     private var viewModel: ServerConnectionViewModel
 
     private let isDeletePresented: Bool
 
     init(server: ServerState, isDeletePresented: Bool = false) {
-        self._viewModel = StateObject(wrappedValue: ServerConnectionViewModel(server: server))
+        self.viewModel = ServerConnectionViewModel(server: server)
         self.isDeletePresented = isDeletePresented
     }
 

@@ -12,8 +12,8 @@ extension ItemActionButtons {
 
     struct Edit: View {
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         @Router
         private var router

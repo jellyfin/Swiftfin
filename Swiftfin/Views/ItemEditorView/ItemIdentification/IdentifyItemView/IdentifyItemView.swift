@@ -19,12 +19,11 @@ struct IdentifyItemView: View {
 
     @State
     private var query: IdentifyItemViewModel.SearchQuery = .init()
-
-    @StateObject
+    @State
     private var viewModel: IdentifyItemViewModel
 
     init(item: BaseItemDto) {
-        self._viewModel = StateObject(wrappedValue: IdentifyItemViewModel(item: item))
+        self.viewModel = IdentifyItemViewModel(item: item)
     }
 
     @ContentBuilder
@@ -97,14 +96,13 @@ struct IdentifyItemView: View {
             }
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 router.dismiss()
             }
         }
         .onChange(of: query) {
             viewModel.search(query: query)
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

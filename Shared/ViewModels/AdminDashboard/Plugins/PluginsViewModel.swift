@@ -11,7 +11,8 @@ import JellyfinAPI
 import OrderedCollections
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class PluginsViewModel: ViewModel {
 
     struct Environment: Hashable, WithDefaultValue {
@@ -46,6 +47,11 @@ final class PluginsViewModel: ViewModel {
         case refreshing
     }
 
+    enum Event {
+
+        case error
+    }
+
     enum State {
 
         case content
@@ -53,16 +59,11 @@ final class PluginsViewModel: ViewModel {
         case initial
     }
 
-    @Published
-    var environment: Environment = .default
-    @Published
-    private(set) var packages: [PackageInfo] = []
-    @Published
-    private(set) var plugins: OrderedDictionary<String, PluginDetailsViewModel> = [:]
-
-    private var pluginCancellables = Set<AnyCancellable>()
-
     let repositoriesViewModel = PluginRepositoriesViewModel()
+
+    var environment: Environment = .default
+    private(set) var packages: [PackageInfo] = []
+    private(set) var plugins: OrderedDictionary<String, PluginDetailsViewModel> = [:]
 
     var filteredPlugins: [PluginDetailsViewModel] {
         plugins.values.filter { viewModel in
@@ -80,7 +81,9 @@ final class PluginsViewModel: ViewModel {
         super.init()
 
         repositoriesViewModel.events
-            .sink { [weak self] _ in
+            .sink { [weak self] event in
+                guard case .updated = event else { return }
+
                 self?.refresh()
             }
             .store(in: &cancellables)
@@ -115,7 +118,6 @@ final class PluginsViewModel: ViewModel {
 
     private func updatePlugins(_ incomingPlugins: [PluginInfo]) {
         var updatedPlugins: OrderedDictionary<String, PluginDetailsViewModel> = [:]
-        pluginCancellables.removeAll()
 
         for plugin in incomingPlugins.sorted(using: \.displayTitle) {
             guard let id = plugin.normalizedID, updatedPlugins[id] == nil else { continue }
@@ -125,12 +127,6 @@ final class PluginsViewModel: ViewModel {
 
             viewModel.plugin = plugin
             viewModel.package = package
-
-            viewModel.objectWillChange
-                .sink { [weak self] _ in
-                    self?.objectWillChange.send()
-                }
-                .store(in: &pluginCancellables)
 
             updatedPlugins[id] = viewModel
         }

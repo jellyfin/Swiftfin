@@ -40,9 +40,7 @@ struct EPGProgramCell: View {
         self.action = action
         self.leadingOffset = leadingOffset
         self.block = block
-        self._stickyOffset = State(
-            initialValue: max(0, scrollState.visibleLeadingOffset - leadingOffset)
-        )
+        self.stickyOffset = max(0, scrollState.visibleLeadingOffset - leadingOffset)
     }
 
     private var backgroundColor: Color {

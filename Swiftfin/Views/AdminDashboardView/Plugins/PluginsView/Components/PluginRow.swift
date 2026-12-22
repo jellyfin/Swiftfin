@@ -12,11 +12,10 @@ extension PluginsView {
 
     struct PluginRow: View {
 
-        @ObservedObject
-        var viewModel: PluginDetailsViewModel
-
         @Router
         private var router
+
+        let viewModel: PluginDetailsViewModel
 
         @ContentBuilder
         var body: some View {

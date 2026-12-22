@@ -15,11 +15,10 @@ struct PlayButton: View {
     @AppTheme
     private var theme
 
-    @ObservedObject
-    var provider: ItemContentGroupProvider
-
     @PlayMedia
     private var playMedia
+
+    let provider: ItemContentGroupProvider
 
     private var mediaSource: MediaSourceInfo? {
         guard provider.playbackIntent?.item.mediaSources?.count ?? 0 > 1 else { return nil }

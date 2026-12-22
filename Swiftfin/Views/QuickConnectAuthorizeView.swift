@@ -15,22 +15,21 @@ struct QuickConnectAuthorizeView: View {
     @AppTheme
     private var theme
 
-    @Router
-    private var router
-
     @FocusState
     private var isCodeFocused: Bool
 
-    @StateObject
-    private var viewModel: QuickConnectAuthorizeViewModel
+    @Router
+    private var router
 
+    @State
+    private var viewModel: QuickConnectAuthorizeViewModel
     @State
     private var code: String = ""
     @State
     private var isPresentingSuccess: Bool = false
 
     init(user: UserDto) {
-        self._viewModel = StateObject(wrappedValue: QuickConnectAuthorizeViewModel(user: user))
+        self.viewModel = QuickConnectAuthorizeViewModel(user: user)
     }
 
     @ContentBuilder
@@ -145,7 +144,7 @@ struct QuickConnectAuthorizeView: View {
         } message: {
             Text(L10n.quickConnectSuccessMessage)
         }
-        .errorMessage($viewModel.error) {
+        .errorAlert(viewModel.events) {
             isCodeFocused = true
         }
     }

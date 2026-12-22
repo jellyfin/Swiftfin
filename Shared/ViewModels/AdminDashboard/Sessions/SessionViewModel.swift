@@ -6,11 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
+import Foundation
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class SessionViewModel: ViewModel, @preconcurrency Identifiable {
 
     @CasePathable
@@ -43,39 +44,42 @@ final class SessionViewModel: ViewModel, @preconcurrency Identifiable {
         case sending
     }
 
+    enum Event {
+
+        case error
+    }
+
     enum State {
 
         case initial
         case error
     }
 
-    @Published
     private var sessionInfo: SessionInfoDto
-    @OptionalSharedBaseItem
-    private var nowPlayingItem: BaseItemDto?
+    private var sharedNowPlayingItem: OptionalSharedBaseItem
+
+    var id: String? {
+        sessionInfo.id
+    }
 
     var session: SessionInfoDto {
         get {
             var value = sessionInfo
-            value.nowPlayingItem = nowPlayingItem
+            value.nowPlayingItem = sharedNowPlayingItem.wrappedValue
             return value
         }
         set {
             var value = newValue
             // Remote playback progress belongs to that playback session, not this user's library state
-            nowPlayingItem = value.nowPlayingItem?.withoutUserData
+            sharedNowPlayingItem.wrappedValue = value.nowPlayingItem?.withoutUserData
             value.nowPlayingItem = nil
             sessionInfo = value
         }
     }
 
-    var id: String? {
-        session.id
-    }
-
     init(session: SessionInfoDto) {
         var value = session
-        self.nowPlayingItem = value.nowPlayingItem?.withoutUserData
+        self.sharedNowPlayingItem = .init(wrappedValue: value.nowPlayingItem?.withoutUserData)
         value.nowPlayingItem = nil
         self.sessionInfo = value
         super.init()

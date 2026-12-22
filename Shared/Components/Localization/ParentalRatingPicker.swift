@@ -20,7 +20,7 @@ struct ParentalRatingPicker: View {
     init(_ title: some Displayable, name: Binding<String?>) {
         self.selection = name
         self.title = title.displayText
-        self._viewModel = .init(initialValue: .init(library: .init()))
+        self.viewModel = .init(library: .init())
     }
 
     private var currentParentalRating: ParentalRating? {

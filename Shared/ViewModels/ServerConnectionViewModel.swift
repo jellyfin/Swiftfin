@@ -12,21 +12,16 @@ import FactoryKit
 import Foundation
 
 @MainActor
+@Observable
 final class ServerConnectionViewModel: ViewModel {
 
-    @Published
-    private(set) var server: ServerState
-    @Published
-    private(set) var connections: [ServerConnection]
-    @Published
-    private(set) var activeConnection: ServerConnection?
-    @Published
-    private(set) var isEvaluatingAutoSwitchConnection: Bool = false
-
+    @ObservationIgnored
     @Injected(\.userSessionManager)
     private var userSessionManager: UserSessionManager
 
-    @Published
+    private(set) var activeConnection: ServerConnection?
+    private(set) var connections: [ServerConnection]
+
     var isAutoSwitchEnabled: Bool {
         didSet {
             guard oldValue != isAutoSwitchEnabled, Defaults[.Experimental.serverConnectionAutoSwitch] else { return }
@@ -39,7 +34,8 @@ final class ServerConnectionViewModel: ViewModel {
         }
     }
 
-    @Published
+    private(set) var isEvaluatingAutoSwitchConnection: Bool = false
+    private(set) var server: ServerState
     private(set) var testStates: [String: ServerConnection.TestState] = [:]
 
     init(server: ServerState) {

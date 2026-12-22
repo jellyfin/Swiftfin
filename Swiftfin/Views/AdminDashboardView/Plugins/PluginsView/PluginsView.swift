@@ -14,7 +14,7 @@ struct PluginsView: View {
     @Router
     private var router
 
-    @StateObject
+    @State
     private var viewModel = PluginsViewModel()
 
     @ContentBuilder
@@ -99,6 +99,6 @@ struct PluginsView: View {
                 .pickerStyle(.menu)
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

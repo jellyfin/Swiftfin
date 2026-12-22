@@ -10,7 +10,8 @@ import Foundation
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class AddServerUserViewModel: ViewModel {
 
     @CasePathable

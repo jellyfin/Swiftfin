@@ -6,18 +6,18 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
+import Foundation
 import JellyfinAPI
 import OrderedCollections
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 class ItemEditorViewModel: ViewModel {
 
     @CasePathable
     enum Action {
 
-        /// Generic Actions
         case delete
         case refreshItem
         case refreshMetadata(
@@ -45,6 +45,7 @@ class ItemEditorViewModel: ViewModel {
     enum Event {
 
         case deleted
+        case error
         case metadataRefreshStarted
         case updated
     }
@@ -55,19 +56,21 @@ class ItemEditorViewModel: ViewModel {
         case error
     }
 
-    // MARK: - Published Properties
+    private var sharedItem: SharedBaseItem
 
-    @SharedBaseItem
-    var item: BaseItemDto
-
-    // MARK: - Initialization
-
-    init(item: BaseItemDto) {
-        self.item = item
-        super.init()
+    var isItemUnavailable: Bool {
+        sharedItem.entry.value == nil
     }
 
-    // MARK: - Actions
+    var item: BaseItemDto {
+        get { sharedItem.wrappedValue }
+        set { sharedItem.wrappedValue = newValue }
+    }
+
+    init(item: BaseItemDto) {
+        self.sharedItem = .init(wrappedValue: item)
+        super.init()
+    }
 
     @Function(\Action.Cases.delete)
     private func _delete() async throws {
@@ -117,11 +120,9 @@ class ItemEditorViewModel: ViewModel {
 
     @Function(\Action.Cases.refreshItem)
     private func _refreshItem() async throws {
-        $item = try await requireUserSession().getFullItem(item)
+        sharedItem.projectedValue = try await requireUserSession().getFullItem(item)
         events.send(.updated)
     }
-
-    // MARK: - Update Item
 
     // TODO: call update(_:) instead
 

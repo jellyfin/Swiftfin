@@ -17,11 +17,11 @@ extension ItemActionButtons {
         @AdaptiveLayout
         private var viewLayout
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
-
         @Default(.VideoPlayer.Playback.appMaximumBitrate)
         private var appMaximumBitrate
+
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         @ViewContextContains(.isInMenu)
         private var isInMenu

@@ -13,9 +13,7 @@ extension ServerActivityView {
 
     struct LogEntry: View {
 
-        @StateObject
-        var viewModel: ServerActivityDetailViewModel
-
+        let viewModel: ServerActivityDetailViewModel
         let action: () -> Void
 
         @ContentBuilder

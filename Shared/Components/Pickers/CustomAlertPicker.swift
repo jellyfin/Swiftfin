@@ -29,7 +29,7 @@ where Value.RawValue: Equatable {
         customDescription: some Displayable,
         @ContentBuilder customContent: @escaping (Binding<Value>) -> CustomContent
     ) {
-        self._customValue = State(initialValue: selection.wrappedValue)
+        self.customValue = selection.wrappedValue
         self.title = title.displayText
         self.selection = selection
         self.customTitle = customTitle.displayText

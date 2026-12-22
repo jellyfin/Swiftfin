@@ -30,12 +30,10 @@ extension ItemView {
             @Environment(\.layoutDirection)
             private var layoutDirection
 
-            @ObservedObject
-            var provider: ItemContentGroupProvider
-
             @StoredValue(.User.itemViewAttributes)
             private var attributes
 
+            let provider: ItemContentGroupProvider
             private let headerAspectRatio = 1.6
 
             private var artworkLayout: ViewLayout {

@@ -16,15 +16,13 @@ extension ItemView {
 
     struct ContentGroupScrollView: View {
 
-        @Environment(\.frameForParentView)
-        private var frameForParentView
-
         @AdaptiveLayout
         private var viewLayout
 
-        @ObservedObject
-        var provider: ItemContentGroupProvider
+        @Environment(\.frameForParentView)
+        private var frameForParentView
 
+        let provider: ItemContentGroupProvider
         let groups: [any ContentGroup]
         let isEnhanced: Bool
 

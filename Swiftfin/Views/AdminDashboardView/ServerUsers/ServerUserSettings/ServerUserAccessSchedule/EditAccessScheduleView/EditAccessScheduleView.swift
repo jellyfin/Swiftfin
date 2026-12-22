@@ -11,9 +11,6 @@ import SwiftUI
 
 struct EditAccessScheduleView: View {
 
-    @ObservedObject
-    var viewModel: ServerUserAdminViewModel
-
     @Router
     private var router
 
@@ -24,9 +21,7 @@ struct EditAccessScheduleView: View {
     @State
     private var isEditing: Bool = false
 
-    init(viewModel: ServerUserAdminViewModel) {
-        self.viewModel = viewModel
-    }
+    let viewModel: ServerUserAdminViewModel
 
     @ContentBuilder
     var body: some View {
@@ -115,8 +110,7 @@ struct EditAccessScheduleView: View {
             viewModel.refresh()
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
             }
         }
@@ -129,7 +123,7 @@ struct EditAccessScheduleView: View {
         } message: {
             Text(L10n.deleteSelectedConfirmation)
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 
     @ContentBuilder

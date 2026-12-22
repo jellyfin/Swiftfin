@@ -37,15 +37,9 @@ extension CustomDeviceProfilesView {
         }
 
         init(profile: Binding<CustomDeviceProfile>?) {
-            createProfile = profile == nil
-
-            if let profile {
-                self._profile = State(initialValue: profile.wrappedValue)
-                self.source = profile
-            } else {
-                self._profile = State(initialValue: .init(type: .video))
-                self.source = nil
-            }
+            self.createProfile = profile == nil
+            self.profile = profile?.wrappedValue ?? .init(type: .video)
+            self.source = profile
         }
 
         @ContentBuilder

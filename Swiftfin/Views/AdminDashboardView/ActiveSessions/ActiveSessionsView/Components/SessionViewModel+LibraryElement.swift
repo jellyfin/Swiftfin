@@ -52,9 +52,7 @@ extension SessionViewModel: @MainActor LibraryElement {
 
 private struct SessionGridElement: View {
 
-    @ObservedObject
-    var viewModel: SessionViewModel
-
+    let viewModel: SessionViewModel
     let displayType: PosterDisplayType
     let action: (() -> Void)?
 

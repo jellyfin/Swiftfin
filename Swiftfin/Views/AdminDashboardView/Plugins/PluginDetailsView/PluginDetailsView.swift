@@ -15,8 +15,7 @@ struct PluginDetailsView: View {
     @Router
     private var router
 
-    @ObservedObject
-    var viewModel: PluginDetailsViewModel
+    let viewModel: PluginDetailsViewModel
 
     @ContentBuilder
     var body: some View {
@@ -156,6 +155,6 @@ struct PluginDetailsView: View {
                 .disabled(viewModel.background.is(.updating))
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

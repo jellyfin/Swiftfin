@@ -88,7 +88,7 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
     init(library: Library, title: Text? = nil) {
         self.titleOverride = title
         self._parentLibraryStyle = StoredValue(.User.libraryStyle(id: library.parent.pagingLibraryID))
-        self._viewModel = State(initialValue: PagingLibraryViewModel(library: library))
+        self.viewModel = PagingLibraryViewModel(library: library)
     }
 
     private func contentInsets(for frame: GeometryProxy) -> EdgeInsets {

@@ -13,7 +13,8 @@ import JellyfinAPI
 import OrderedCollections
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class ActiveSessionsViewModel: ViewModel {
 
     struct Environment: WithDefaultValue {
@@ -54,7 +55,6 @@ final class ActiveSessionsViewModel: ViewModel {
         case initial
     }
 
-    @Published
     var environment: Environment = .default {
         didSet {
             guard environment.activeWithinSeconds != oldValue.activeWithinSeconds ||
@@ -67,12 +67,9 @@ final class ActiveSessionsViewModel: ViewModel {
         }
     }
 
-    @Published
     private(set) var sessions: OrderedDictionary<String, SessionViewModel> = [:]
 
-    override init() {
-        super.init()
-
+    func observeSessions() {
         userSession?
             .serverSocketManager
             .sessions()
