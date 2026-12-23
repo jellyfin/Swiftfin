@@ -73,6 +73,8 @@ extension VideoPlayer {
                         input: "[",
                         modifierFlags: .command
                     ) {
+                        guard !mediaSession.item.isLiveStream else { return }
+
                         let newRate = clamp(
                             mediaSession.rate - 0.25,
                             min: 0.25,
@@ -94,6 +96,8 @@ extension VideoPlayer {
                         input: "]",
                         modifierFlags: .command
                     ) {
+                        guard !mediaSession.item.isLiveStream else { return }
+
                         let newRate = clamp(
                             mediaSession.rate + 0.25,
                             min: 0.25,
@@ -115,6 +119,8 @@ extension VideoPlayer {
                         input: "\\",
                         modifierFlags: .command
                     ) {
+                        guard !mediaSession.item.isLiveStream else { return }
+
                         mediaSession.rate = 1
 
                         toaster.present(
