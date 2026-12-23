@@ -116,7 +116,7 @@ extension MPVMediaPlayer: VideoMediaPlayer {
         }
 
         item.setTrackIndexes(.init())
-        setRate(mediaSession?.rate ?? 1)
+        setRate(mediaSession?.effectiveRate ?? 1)
         item.applyPlaybackOffsets()
         observePlayback(of: item)
     }

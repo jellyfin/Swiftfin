@@ -94,6 +94,9 @@ final class MediaSession {
     }
 
     var effectiveRate: Double {
+        // Live streams can't be played ahead of their source, and the saved rate is kept for other media
+        guard !item.isLiveStream else { return 1 }
+
         let range = player?.supportedRates ?? 0.1 ... 5
         return min(max(rate, range.lowerBound), range.upperBound)
     }
