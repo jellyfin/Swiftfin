@@ -23,6 +23,8 @@ struct ExperimentalSettingsView: View {
     #if os(iOS)
     @Default(.Experimental.chromecast)
     private var isChromecastEnabled
+    @Default(.Experimental.downloads)
+    private var isDownloadsEnabled
     #endif
 
     @Injected(\.userSessionManager)
@@ -35,6 +37,10 @@ struct ExperimentalSettingsView: View {
             Toggle("Live TV EPG", isOn: $isVideoPlayerEPGEnabled)
 
             #if os(iOS)
+            Toggle(L10n.mediaDownloads, isOn: $isDownloadsEnabled)
+                .onChange(of: isDownloadsEnabled) {
+                    userSessionManager.currentSession?.downloadManager.updateAvailability()
+                }
             Toggle("Auto switch connection", isOn: $isServerConnectionAutoSwitchEnabled)
             Toggle("Chromecast", isOn: $isChromecastEnabled)
                 .onChange(of: isChromecastEnabled) {
