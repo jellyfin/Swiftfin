@@ -12,7 +12,6 @@ import Foundation
 import JellyfinAPI
 import OrderedCollections
 
-@MainActor
 @Observable
 @StatefulObservable
 final class ActiveSessionsViewModel: ViewModel {
@@ -74,7 +73,7 @@ final class ActiveSessionsViewModel: ViewModel {
             .serverSocketManager
             .sessions()
             .sink { [weak self] sessions in
-                Task { @MainActor in
+                Task {
                     self?.updateSessions(sessions)
                 }
             }

@@ -11,7 +11,6 @@ import Foundation
 import KeychainSwift
 import OrderedCollections
 
-@MainActor
 @Observable
 @StatefulObservable
 final class SelectUserViewModel: ViewModel {

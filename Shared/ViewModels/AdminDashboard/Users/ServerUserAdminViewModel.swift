@@ -6,11 +6,11 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import FactoryKit
 import Foundation
 import JellyfinAPI
 import OrderedCollections
 
-@MainActor
 @Observable
 @StatefulObservable
 final class ServerUserAdminViewModel: ViewModel, Identifiable {
@@ -70,7 +70,7 @@ final class ServerUserAdminViewModel: ViewModel, Identifiable {
         userRecord.snapshot
     }
 
-    init(user: UserDto) {
+    init(user: UserDto = dependency(\.currentUserSession)?.userData ?? UserDto()) {
         self.userRecord = .resolve(user)
 
         super.init()

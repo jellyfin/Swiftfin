@@ -11,7 +11,6 @@ import JellyfinAPI
 import Nuke
 import UIKit
 
-@MainActor
 @Observable
 @StatefulObservable
 final class UserImageViewModel: ViewModel {

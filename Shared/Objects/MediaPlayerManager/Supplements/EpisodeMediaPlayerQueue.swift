@@ -10,7 +10,6 @@ import Combine
 import Defaults
 import JellyfinAPI
 
-@MainActor
 @Observable
 final class EpisodeMediaPlayerQueue: MediaPlayerQueue {
 

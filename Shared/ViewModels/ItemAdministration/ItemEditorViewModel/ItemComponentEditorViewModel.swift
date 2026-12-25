@@ -10,7 +10,6 @@ import Combine
 import Foundation
 import JellyfinAPI
 
-@MainActor
 @Observable
 @StatefulObservable
 class ItemComponentEditorViewModel<Editor: ItemComponentEditor>: ViewModel {

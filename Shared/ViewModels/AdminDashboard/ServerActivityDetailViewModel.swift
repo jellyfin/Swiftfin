@@ -9,7 +9,6 @@
 import Dispatch
 import JellyfinAPI
 
-@MainActor
 @Observable
 @StatefulObservable
 final class ServerActivityDetailViewModel: ViewModel {
