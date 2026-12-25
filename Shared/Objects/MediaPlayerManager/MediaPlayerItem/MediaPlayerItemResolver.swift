@@ -9,6 +9,7 @@
 import Foundation
 import JellyfinAPI
 import Logging
+import UIKit
 
 /// Resolves one item identity and its configuration into a playable item.
 @MainActor
@@ -63,6 +64,20 @@ enum MediaPlayerItemResolver {
             playbackInfo.enableDirectStream = false
             playbackInfo.enableTranscoding = true
         }
+
+        #if os(iOS)
+        if profile == .local(.mpv),
+           configuration.compatibilityMode == .auto,
+           configuration.forceDVTranscode || !UIDevice.PlaybackCapabilities.supportsDolbyVisionDecoding,
+           initialMediaSource.mediaStreams?.contains(where: {
+               $0.type == .video && ($0.dvProfile != nil || $0.videoRangeType?.isDolbyVision == true)
+           }) == true {
+            playbackInfo.enableDirectPlay = false
+            playbackInfo.enableDirectStream = false
+            playbackInfo.allowVideoStreamCopy = false
+            playbackInfo.enableTranscoding = true
+        }
+        #endif
 
         playbackInfo.deviceProfile = deviceProfile
         playbackInfo.liveStreamID = initialMediaSource.liveStreamID
