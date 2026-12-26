@@ -10,32 +10,28 @@ import Foundation
 
 struct ItemRatingFormatStyle: AccessibleFormatStyle {
 
-    fileprivate enum Kind: Codable {
-
-        case community
-        case critic
-    }
-
     private enum Presentation: Codable {
 
         case number
+        case percentSign
         case poster
         case spoken
     }
 
-    private let kind: Kind
-    private var presentation: Presentation = .number
+    private let rating: ItemRating
+    private var presentation: Presentation
     private var locale: Locale = .autoupdatingCurrent
     private var precision: NumberFormatStyleConfiguration.Precision
 
-    fileprivate init(_ kind: Kind) {
-        self.kind = kind
-        self.precision = .fractionLength(kind == .critic ? 0 : 1)
+    fileprivate init(_ rating: ItemRating, showsPercentSign: Bool = false) {
+        self.rating = rating
+        self.presentation = showsPercentSign ? .percentSign : .number
+        self.precision = .fractionLength(rating.scale == .percent ? 0 : 1)
     }
 
     var poster: Self {
         var style = copy(self, modifying: \.presentation, to: .poster)
-        if kind == .community {
+        if rating.scale == .ten {
             style.precision = .fractionLength(0 ... 1)
         }
         return style
@@ -53,20 +49,34 @@ struct ItemRatingFormatStyle: AccessibleFormatStyle {
         copy(self, modifying: \.precision, to: precision)
     }
 
-    func format(_ rating: Float) -> String {
-        let number = rating.formatted(.number.precision(precision).locale(locale))
-        switch (presentation, kind) {
-        case (.number, _):
+    func format(_ value: Float) -> String {
+        let number = value.formatted(.number.precision(precision).locale(locale))
+        var percent: String {
+            (value / 100).formatted(.percent.precision(precision).locale(locale))
+        }
+
+        switch (presentation, rating.scale) {
+        case (.number, _), (.percentSign, .ten):
             return number
-        case (.poster, .community):
+
+        case (.percentSign, .percent):
+            return percent
+
+        case (.poster, .ten):
             return "★ \(number)"
-        case (.poster, .critic):
+
+        case (.poster, .percent):
             return L10n.posterCriticScore(number)
-        case (.spoken, .community):
-            return L10n.posterAccessibilityCommunityRating(number)
-        case (.spoken, .critic):
-            let label = L10n.criticRating
-            let percent = (rating / 100).formatted(.percent.precision(precision).locale(locale))
+
+        case (.spoken, .ten):
+            if rating == .community {
+                return L10n.posterAccessibilityCommunityRating(number)
+            }
+            let label = rating.displayTitle
+            return L10n.ratingAccessibilityOutOfTen(label, number)
+
+        case (.spoken, .percent):
+            let label = rating.displayTitle
             return L10n.posterAccessibilityDetail(label, percent)
         }
     }
@@ -79,6 +89,11 @@ extension FormatStyle where Self == ItemRatingFormatStyle {
     }
 
     static var criticRating: Self {
-        .init(.critic)
+        .init(.critics)
+    }
+
+    /// - Parameter showsPercentSign: Tells ratings out of 100 apart from ratings out of 10 when both are shown.
+    static func itemRating(_ rating: ItemRating, showsPercentSign: Bool) -> Self {
+        .init(rating, showsPercentSign: showsPercentSign)
     }
 }

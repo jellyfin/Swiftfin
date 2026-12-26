@@ -44,6 +44,8 @@ internal enum L10n {
   internal static let addAccessTag = L10n.tr("Localizable", "addAccessTag", fallback: "Add access tag")
   /// Additional parts
   internal static let additionalParts = L10n.tr("Localizable", "additionalParts", fallback: "Additional parts")
+  /// IMDb, Kinopoisk, TMDB, and Rotten Tomatoes audience ratings require the Additional Ratings plugin on your server.
+  internal static let additionalRatingsDescription = L10n.tr("Localizable", "additionalRatingsDescription", fallback: "IMDb, Kinopoisk, TMDB, and Rotten Tomatoes audience ratings require the Additional Ratings plugin on your server.")
   /// Additional security access for users signed in to this device. This does not change any Jellyfin server user settings.
   internal static let additionalSecurityAccessDescription = L10n.tr("Localizable", "additionalSecurityAccessDescription", fallback: "Additional security access for users signed in to this device. This does not change any Jellyfin server user settings.")
   /// Add repository
@@ -156,6 +158,8 @@ internal enum L10n {
   internal static let aspectFill = L10n.tr("Localizable", "aspectFill", fallback: "Aspect fill")
   /// Aspect ratio
   internal static let aspectRatio = L10n.tr("Localizable", "aspectRatio", fallback: "Aspect ratio")
+  /// Rotten Tomatoes audience rating
+  internal static let audienceRating = L10n.tr("Localizable", "audienceRating", fallback: "Rotten Tomatoes audience rating")
   /// Audio
   internal static let audio = L10n.tr("Localizable", "audio", fallback: "Audio")
   /// The audio bit depth is not supported
@@ -866,6 +870,8 @@ internal enum L10n {
   internal static let imagesDescription = L10n.tr("Localizable", "imagesDescription", fallback: "Manage and customize the images associated with this media item. Select an image type to view, add, or replace images.")
   /// Image source
   internal static let imageSource = L10n.tr("Localizable", "imageSource", fallback: "Image source")
+  /// IMDb rating
+  internal static let imdbRating = L10n.tr("Localizable", "imdbRating", fallback: "IMDb rating")
   /// Inactive
   internal static let inactive = L10n.tr("Localizable", "inactive", fallback: "Inactive")
   /// Incorrect pin for %@
@@ -944,6 +950,8 @@ internal enum L10n {
   internal static let kids = L10n.tr("Localizable", "kids", fallback: "Kids")
   /// kbps
   internal static let kilobitsPerSecond = L10n.tr("Localizable", "kilobitsPerSecond", fallback: "kbps")
+  /// Kinopoisk rating
+  internal static let kinopoiskRating = L10n.tr("Localizable", "kinopoiskRating", fallback: "Kinopoisk rating")
   /// Labels
   internal static let labels = L10n.tr("Localizable", "labels", fallback: "Labels")
   /// Landscape
@@ -1512,6 +1520,10 @@ internal enum L10n {
   internal static let range = L10n.tr("Localizable", "range", fallback: "Range")
   /// Rating
   internal static let rating = L10n.tr("Localizable", "rating", fallback: "Rating")
+  /// %1$@: %2$@ out of 10 - Spoken rating of a service on a scale of ten.
+  internal static func ratingAccessibilityOutOfTen(_ p1: Any, _ p2: Any) -> String {
+    return L10n.tr("Localizable", "ratingAccessibilityOutOfTen", String(describing: p1), String(describing: p2), fallback: "%1$@: %2$@ out of 10")
+  }
   /// Ratings
   internal static let ratings = L10n.tr("Localizable", "ratings", fallback: "Ratings")
   /// Real Frame Rate
@@ -1992,6 +2004,8 @@ internal enum L10n {
   internal static let timestamp = L10n.tr("Localizable", "timestamp", fallback: "Timestamp")
   /// Title
   internal static let title = L10n.tr("Localizable", "title", fallback: "Title")
+  /// TMDB rating
+  internal static let tmdbRating = L10n.tr("Localizable", "tmdbRating", fallback: "TMDB rating")
   /// Total time
   internal static let totalTime = L10n.tr("Localizable", "totalTime", fallback: "Total time")
   /// Tracks
