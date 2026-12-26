@@ -19,6 +19,11 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
 
     var actionError: Error?
     var isPresentingDeleteConfirmation = false
+    private(set) var additionalRatings: AdditionalRatings?
+    /// Changes when the additional ratings should be requested again, `nil` until the full item is available.
+    private(set) var additionalRatingsRevision: Int?
+    @ObservationIgnored
+    private var loadedAdditionalRatingsRevision: Int?
     private(set) var playbackIntent: PlaybackIntent?
     private var sharedItem: SharedBaseItem
     private var sharedLocalTrailers = SharedBaseItems(wrappedValue: [])
@@ -104,6 +109,7 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
         sharedLocalTrailers.wrappedValue = newLocalTrailers ?? []
         playbackIntent = newPlaybackIntent
         sharedRandomBackdropItem.wrappedValue = newRandomBackdropItem
+        additionalRatingsRevision = (additionalRatingsRevision ?? 0) + 1
 
         return try await _makeGroups(
             item: fullItem,
@@ -306,8 +312,50 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
 
         AboutItemGroup(
             id: "about",
-            item: item
+            item: item,
+            provider: self
         )
+    }
+
+    /// Loads ratings from the optional server plugin once per revision.
+    ///
+    /// Only call this when the user has selected one of these ratings. They are supplementary,
+    /// so failures leave them hidden instead of affecting the rest of the item.
+    func loadAdditionalRatings() async {
+        guard let revision = additionalRatingsRevision, revision != loadedAdditionalRatingsRevision else { return }
+
+        switch item.type {
+        case .episode, .movie, .season, .series:
+            break
+        default:
+            return
+        }
+
+        do {
+            let response = try await send(Paths.getAdditionalRatings(itemID: id))
+            try Task.checkCancellation()
+            additionalRatings = response.value
+            loadedAdditionalRatingsRevision = revision
+        } catch {
+            guard !Task.isCancelled else { return }
+
+            // Don't present earlier values as current
+            additionalRatings = nil
+
+            if case APIError.unacceptableStatusCode(404) = error {
+                // The plugin is not installed, wait for the next refresh
+                loadedAdditionalRatingsRevision = revision
+            } else {
+                logger.debug("Unable to load additional ratings: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Makes the current additional ratings outdated, they are requested again only while one of them is selected.
+    func invalidateAdditionalRatings() {
+        guard let additionalRatingsRevision else { return }
+
+        self.additionalRatingsRevision = additionalRatingsRevision + 1
     }
 
     func toggleIsFavorite() async {

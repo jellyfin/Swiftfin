@@ -16,6 +16,10 @@ extension ItemView {
         @AdaptiveLayout
         private var viewLayout
 
+        @ScaledMetric(relativeTo: .caption)
+        private var iconScale = 1.0
+
+        let additionalRatings: AdditionalRatings?
         let attributes: [ItemViewAttribute]
         @SharedBaseItem
         var item: BaseItemDto
@@ -29,13 +33,14 @@ extension ItemView {
             if attributes.isNotEmpty {
                 FlowLayout(
                     alignment: alignment,
-                    direction: flowDirection,
+                    // Filling upwards changes the order of wrapped rows
+                    direction: attributes.hasAdditionalRatings ? .down : flowDirection,
                     spacing: viewLayout.value(standard: 8, large: 20)
                 ) {
                     ForEach(attributes, id: \.self) { attribute in
                         switch attribute {
-                        case .ratingCritics: CriticRating()
-                        case .ratingCommunity: CommunityRating()
+                        case .ratingCritics, .ratingCommunity, .ratingAudience, .ratingIMDb, .ratingKinopoisk, .ratingTMDb:
+                            Rating(attribute.rating)
                         case .ratingOfficial: OfficialRating()
                         case .videoQuality: VideoQuality()
                         case .audioChannels: AudioChannels()
@@ -48,34 +53,20 @@ extension ItemView {
         }
 
         @ContentBuilder
-        private func CriticRating() -> some View {
-            if let criticRating = item.criticRating {
-                Label {
-                    Text(criticRating, format: .criticRating)
-                } icon: {
-                    if criticRating >= 60 {
-                        Image(.tomatoFresh)
-                            .symbolRenderingMode(.hierarchical)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(.tomatoRotten)
-                            .accessibilityHidden(true)
-                    }
+        private func Rating(_ rating: ItemRating?) -> some View {
+            if let rating, let value = rating.value(for: item, additionalRatings: additionalRatings) {
+                HStack(spacing: viewLayout.value(standard: 5, large: 10) * iconScale) {
+                    ItemRatingIcon(
+                        rating: rating,
+                        value: value,
+                        height: viewLayout.value(standard: 16, large: 32) * iconScale
+                    )
+                    Text(value, format: .itemRating(rating, showsPercentSign: attributes.hasAdditionalRatings))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
                 }
-                .labelStyle(.attributeBadgeOutline)
-            }
-        }
-
-        @ContentBuilder
-        private func CommunityRating() -> some View {
-            if let communityRating = item.communityRating {
-                Label {
-                    Text(communityRating, format: .communityRating)
-                } icon: {
-                    Image(systemName: "star.fill")
-                        .accessibilityHidden(true)
-                }
-                .labelStyle(.attributeBadgeOutline)
+                .fixedSize()
+                .accessibilityElement(children: .combine)
             }
         }
 

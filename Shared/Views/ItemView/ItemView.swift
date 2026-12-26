@@ -32,6 +32,9 @@ struct ItemView: View {
     @Router
     private var router
 
+    @StoredValue(.User.itemViewAttributes)
+    private var attributes
+
     @State
     private var deleteViewModel: ItemEditorViewModel
     @State
@@ -44,6 +47,13 @@ struct ItemView: View {
     init(provider: ItemContentGroupProvider) {
         self.deleteViewModel = ItemEditorViewModel(item: provider.item)
         self.viewModel = ContentGroupViewModel(provider: provider)
+    }
+
+    /// `nil` when no rating of the server plugin is selected, so that nothing is requested.
+    private var additionalRatingsRevision: Int? {
+        guard attributes.hasAdditionalRatings else { return nil }
+
+        return viewModel.provider.additionalRatingsRevision
     }
 
     private var isCompact: Bool {
@@ -154,10 +164,21 @@ struct ItemView: View {
         .toolbarTitleDisplayMode(.inline)
         .navigationTitle(provider.item.displayText)
         .refreshable {
+            let revision = viewModel.provider.additionalRatingsRevision
             await viewModel.background.refresh()
+
+            // The item itself is only fetched again when it has pending changes
+            if viewModel.provider.additionalRatingsRevision == revision {
+                viewModel.provider.invalidateAdditionalRatings()
+            }
         }
         .onFirstAppear {
             viewModel.refresh()
+        }
+        .task(id: additionalRatingsRevision) {
+            guard additionalRatingsRevision != nil else { return }
+
+            await viewModel.provider.loadAdditionalRatings()
         }
         .environmentObject(focusCoordinator)
         .confirmationDialog(

@@ -24,6 +24,8 @@ extension CustomizeSettingsView {
 
         @StoredValue(.User.enabledTrailers)
         private var enabledTrailers
+        @StoredValue(.User.itemViewAttributes)
+        private var itemViewAttributes
 
         @Default(.Customization.itemBarActionButtons)
         private var barActionButtons
@@ -47,6 +49,14 @@ extension CustomizeSettingsView {
                     PlatformPicker(L10n.style, selection: $itemViewType)
                 } header: {
                     Text(L10n.itemView.localizedCapitalized)
+                }
+
+                Section {
+                    ChevronButton(L10n.mediaAttributes.localizedCapitalized) {
+                        router.route(to: .itemViewAttributes(selection: $itemViewAttributes))
+                    }
+                } footer: {
+                    Text(L10n.additionalRatingsDescription)
                 }
 
                 Section {

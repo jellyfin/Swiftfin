@@ -163,7 +163,7 @@ extension StoredValues.Keys {
         static var itemViewAttributes: Key<[ItemViewAttribute]> {
             CurrentUserKey(
                 field: "itemViewAttributes",
-                default: ItemViewAttribute.allCases
+                default: ItemViewAttribute.defaultAttributes
             )
         }
 

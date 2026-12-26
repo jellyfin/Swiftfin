@@ -112,6 +112,7 @@ extension ItemView {
                         ItemView.Description(item: provider.item)
 
                         ItemView.AttributesHStack(
+                            additionalRatings: provider.additionalRatings,
                             attributes: attributes,
                             item: provider.item,
                             selectedMediaSource: provider.playbackIntent?.mediaSource,

@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Algorithms
 import Engine
 import JellyfinAPI
 import SwiftUI
@@ -15,9 +16,10 @@ struct AboutItemGroup: ContentGroup {
     let id: String
     @SharedBaseItem
     var item: BaseItemDto
+    let provider: ItemContentGroupProvider
 
     func body(with viewModel: Empty) -> Body {
-        Body(item: item)
+        Body(item: item, provider: provider)
     }
 
     struct Body: View {
@@ -28,8 +30,12 @@ struct AboutItemGroup: ContentGroup {
         @Router
         private var router
 
+        @StoredValue(.User.itemViewAttributes)
+        private var attributes
+
         @SharedBaseItem
         var item: BaseItemDto
+        let provider: ItemContentGroupProvider
 
         private struct AboutCard<Content: View>: View {
 
@@ -134,47 +140,32 @@ struct AboutItemGroup: ContentGroup {
             .aspectRatio(cardAspectRatio, contentMode: .fit)
         }
 
+        private var ratings: [ItemRating] {
+            attributes
+                .compactMap(\.rating)
+                .filter { $0.value(for: item, additionalRatings: provider.additionalRatings) != nil }
+        }
+
         @ContentBuilder
-        private func ratingsCard(criticRating: Float, communityRating: Float) -> some View {
+        private func ratingsCard(for ratings: [ItemRating]) -> some View {
+            let isCompact = viewLayout.isAccessibilitySize || ratings.count > 2
+
             AboutCard(
                 title: Text(L10n.ratings),
                 action: {}
             ) {
-                if criticRating > -1 {
-                    HStack {
-                        Group {
-                            if criticRating >= 60 {
-                                Image(.tomatoFresh)
-                                    .symbolRenderingMode(.multicolor)
-                                    .foregroundStyle(.green, .red)
-                            } else {
-                                Image(.tomatoRotten)
-                                    .symbolRenderingMode(.monochrome)
-                                    .foregroundStyle(.green)
-                            }
-                        }
-                        .font(.largeTitle)
-                        .accessibilityHidden(true)
-
-                        Text(criticRating, format: .criticRating)
-                            .fontWeight(.semibold)
-                    }
-                }
-
-                if communityRating > -1 {
-                    HStack {
-                        Image(systemName: "star.fill")
-                            .symbolRenderingMode(.multicolor)
-                            .foregroundStyle(.yellow)
-                            .font(.largeTitle)
-                            .accessibilityHidden(true)
-
-                        Text(communityRating, format: .communityRating)
-                            .fontWeight(.semibold)
-                    }
-                }
+                RatingsGrid(
+                    additionalRatings: provider.additionalRatings,
+                    isCompact: isCompact,
+                    item: item,
+                    ratings: ratings,
+                    showsPercentSign: attributes.hasAdditionalRatings
+                )
+                .frame(minWidth: isCompact ? cardHeight * 0.8 : nil, alignment: .leading)
             }
-            .aspectRatio(1, contentMode: .fit)
+            .accessibilityRemoveTraits(.isButton)
+            // Up to two ratings fit a square, more ratings use the width they need
+            .frame(width: isCompact ? nil : cardHeight)
         }
 
         private var cardHeight: CGFloat {
@@ -196,11 +187,8 @@ struct AboutItemGroup: ContentGroup {
                             }
                         }
 
-                        if item.criticRating != nil || item.communityRating != nil {
-                            ratingsCard(
-                                criticRating: item.criticRating ?? -1,
-                                communityRating: item.communityRating ?? -1
-                            )
+                        if ratings.isNotEmpty {
+                            ratingsCard(for: ratings)
                         }
                     }
                     .edgePadding(.horizontal)
@@ -219,6 +207,74 @@ struct AboutItemGroup: ContentGroup {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(L10n.about)
+        }
+    }
+}
+
+extension AboutItemGroup {
+
+    /// Shows up to two ratings as a list of large rows and more ratings as a compact grid.
+    ///
+    /// The height of the card is fixed while its width is not, so accessibility
+    /// text sizes use a single row that grows horizontally.
+    private struct RatingsGrid: View {
+
+        @AdaptiveLayout
+        private var viewLayout
+
+        @ScaledMetric(relativeTo: .title2)
+        private var iconScale = 1.0
+
+        let additionalRatings: AdditionalRatings?
+        let isCompact: Bool
+        @SharedBaseItem
+        var item: BaseItemDto
+        let ratings: [ItemRating]
+        let showsPercentSign: Bool
+
+        private var columnCount: Int {
+            if viewLayout.isAccessibilitySize {
+                max(1, ratings.count)
+            } else {
+                ratings.count > 3 ? 2 : 1
+            }
+        }
+
+        private var iconHeight: CGFloat {
+            let height: CGFloat = isCompact
+                ? viewLayout.value(standard: 26, large: 54)
+                : viewLayout.value(standard: 38, large: 76)
+            return height * iconScale
+        }
+
+        private var spacing: CGFloat {
+            viewLayout.value(standard: 8, large: 16)
+        }
+
+        @ContentBuilder
+        var body: some View {
+            Grid(
+                alignment: .leading,
+                horizontalSpacing: spacing * 2,
+                verticalSpacing: spacing
+            ) {
+                ForEach(Array(ratings.chunks(ofCount: columnCount)), id: \.first) { row in
+                    GridRow {
+                        ForEach(row, id: \.self) { rating in
+                            if let value = rating.value(for: item, additionalRatings: additionalRatings) {
+                                HStack(spacing: spacing) {
+                                    ItemRatingIcon(rating: rating, value: value, height: iconHeight)
+
+                                    Text(value, format: .itemRating(rating, showsPercentSign: showsPercentSign))
+                                        .fontWeight(.semibold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .lineLimit(1)
+            .fixedSize()
         }
     }
 }
