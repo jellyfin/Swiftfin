@@ -117,6 +117,10 @@ extension VideoPlayer.PlaybackControls.Toolbar {
                 AudioOffset()
             case .autoPlay:
                 AutoPlay()
+            #if os(iOS)
+            case .audioOnly:
+                AudioOnly()
+            #endif
             case .pictureInPicture:
                 PictureInPicture()
             case .playbackSpeed:

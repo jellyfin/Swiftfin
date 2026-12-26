@@ -77,6 +77,8 @@ final class MediaSession {
     var commandError: String?
     private(set) var intent: PlaybackIntent
     private(set) var isSeeking = false
+    /// Session-scoped: carries across queue advances until explicitly turned off.
+    private(set) var isAudioOnly = false
     private var isAdvancingQueue = false
     let logger = Logger.swiftfin()
     private(set) var playbackItem: MediaPlayerItem?
@@ -312,6 +314,7 @@ final class MediaSession {
 
         var intent = intent
         intent.queue = queue
+        intent.configuration.audioOnly = isAudioOnly
 
         core.cancelAll()
         playbackTransitions.reset()
@@ -723,6 +726,15 @@ final class MediaSession {
         Task {
             await MediaProgressReporter.discard(playbackItem, session: session)
         }
+    }
+
+    func setAudioOnly(_ enabled: Bool) {
+        guard canControlPlayback, isAudioOnly != enabled else { return }
+
+        isAudioOnly = enabled
+        var intent = currentIntent()
+        intent.configuration.audioOnly = enabled
+        resolve(intent)
     }
 
     func setBitrate(bitrate: PlaybackBitrate) {

@@ -178,6 +178,8 @@ internal enum L10n {
   internal static let audioIsExternal = L10n.tr("Localizable", "audioIsExternal", fallback: "The audio track is external and requires transcoding")
   /// Audio offset
   internal static let audioOffset = L10n.tr("Localizable", "audioOffset", fallback: "Audio offset")
+  /// Audio only
+  internal static let audioOnly = L10n.tr("Localizable", "audioOnly", fallback: "Audio only")
   /// The audio profile is not supported
   internal static let audioProfileNotSupported = L10n.tr("Localizable", "audioProfileNotSupported", fallback: "The audio profile is not supported")
   /// Audio sample rate

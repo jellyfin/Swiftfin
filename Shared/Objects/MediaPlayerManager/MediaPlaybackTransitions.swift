@@ -32,6 +32,7 @@ final class MediaPlaybackTransitions {
         guard let mediaSession,
               !mediaSession.isRemotePlayback,
               mediaSession.item.mediaType != .audio,
+              !mediaSession.isAudioOnly,
               Defaults[.VideoPlayer.Transition.pauseOnBackground] else { return }
 
         let provider = mediaSession.player as? MediaPlayerPictureInPictureProviding

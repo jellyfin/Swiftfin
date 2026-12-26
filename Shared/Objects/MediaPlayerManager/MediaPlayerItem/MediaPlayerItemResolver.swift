@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import Get
 import JellyfinAPI
 import Logging
 
@@ -132,6 +133,8 @@ enum MediaPlayerItemResolver {
                 item: item,
                 mediaSource: mediaSource,
                 playSessionID: playSessionID,
+                audioOnly: configuration.audioOnly,
+                audioStreamIndex: configuration.audioStreamIndex,
                 userSession: userSession,
                 logger: logger
             )
@@ -215,11 +218,43 @@ enum MediaPlayerItemResolver {
         item: BaseItemDto,
         mediaSource: MediaSourceInfo,
         playSessionID: String,
+        audioOnly: Bool,
+        audioStreamIndex: Int?,
         userSession: UserSession,
         logger: Logger
     ) throws -> URL {
         guard let itemID = item.id else {
             throw ErrorMessage("No item ID while building online media player item!")
+        }
+
+        // Audio-only transcodes drop the video stream, so the server's video HLS path is not used.
+        // HLS keeps an absolute timeline (like the video path), so resume seeks land correctly.
+        // A progressive mp3 stream starts at 0 and cannot honor the absolute resume position.
+        if audioOnly, item.mediaType == .video {
+            logger.trace("Making audio-only HLS transcode URL for item \(itemID)")
+
+            let parameters = Paths.GetAudioStreamParameters(
+                container: "ts",
+                isStatic: false,
+                tag: mediaSource.eTag ?? item.etag,
+                playSessionID: playSessionID,
+                segmentContainer: "ts",
+                mediaSourceID: mediaSource.id ?? itemID,
+                audioCodec: "aac",
+                liveStreamID: mediaSource.liveStreamID,
+                audioStreamIndex: audioStreamIndex
+            )
+
+            let request = Request<Data>(
+                path: "/Audio/\(itemID)/master.m3u8",
+                query: parameters.asQuery,
+                id: "GetHlsAudioStream"
+            )
+            guard let url = userSession.client.url(with: request, queryAPIKey: true) else {
+                throw ErrorMessage("Unable to make audio stream URL")
+            }
+
+            return url
         }
 
         if let transcodingPath = mediaSource.transcodingURL {

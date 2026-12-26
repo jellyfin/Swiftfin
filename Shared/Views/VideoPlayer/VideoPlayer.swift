@@ -23,6 +23,23 @@ struct VideoPlayer: View {
 
     let mediaSession: MediaSession
 
+    @ContentBuilder
+    private var audioOnlyArtwork: some View {
+        ZStack {
+            Color.black
+
+            ImageView(mediaSession.item.imageSources(
+                for: .portrait,
+                environment: .init(maxWidth: 1920)
+            ))
+            .failure {
+                Color.black
+            }
+            .aspectRatio(contentMode: .fit)
+        }
+        .accessibilityHidden(true)
+    }
+
     #if os(iOS)
     @ContentBuilder
     private var remotePlaybackBody: some View {
@@ -52,6 +69,22 @@ struct VideoPlayer: View {
             mediaSession: mediaSession,
             videoSize: { (mediaSession.player as? any VideoMediaPlayer)?.videoState.videoSize ?? .zero }
         ) { videoLayout in
+            if mediaSession.isAudioOnly {
+                // Keep the video surface mounted and cover it, so the last frame cannot show
+                // through when the surface is torn down.
+                if let player = mediaSession.player as? any VideoMediaPlayer {
+                    return ZStack {
+                        player.videoPlayerBody(layout: videoLayout)
+                            .eraseToAnyView()
+                            .accessibilityHidden(true)
+                        audioOnlyArtwork
+                    }
+                    .eraseToAnyView()
+                }
+
+                return audioOnlyArtwork.eraseToAnyView()
+            }
+
             if let player = mediaSession.player as? any VideoMediaPlayer {
                 return player.videoPlayerBody(layout: videoLayout)
                     .eraseToAnyView()

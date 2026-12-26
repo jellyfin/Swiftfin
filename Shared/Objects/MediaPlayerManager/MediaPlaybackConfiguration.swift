@@ -21,6 +21,7 @@ struct MediaPlaybackConfiguration {
     private(set) var followsSystemCaptionPreferences = true
     private(set) var automaticTrackDefaults: MediaPlaybackPreferences.Selection?
 
+    var audioOnly = false
     var requestedBitrate = Defaults[.VideoPlayer.Playback.appMaximumBitrate]
     var bitrateTestSize = Defaults[.VideoPlayer.Playback.appMaximumBitrateTest]
     var compatibilityMode = Defaults[.VideoPlayer.Playback.compatibilityMode]

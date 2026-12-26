@@ -27,6 +27,7 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
     case subtitles
     case subtitleOffset
     #if os(iOS)
+    case audioOnly
     case gestureLock
     case playbackDestination
     case rotate
@@ -63,6 +64,8 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
         case .subtitleOffset:
             L10n.subtitleOffset
         #if os(iOS)
+        case .audioOnly:
+            L10n.audioOnly
         case .gestureLock:
             L10n.gestureLock
         case .playbackDestination:
@@ -117,6 +120,7 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
         case .aspectFill: "arrow.up.left.and.arrow.down.right"
         case .audio: "speaker.wave.2.fill"
         case .audioOffset: "waveform.path"
+        case .audioOnly: "video.slash"
         case .autoPlay: usesLiquidGlassSymbols ? "play.fill" : "play.circle.fill"
         case .playbackDestination: "airplayvideo"
         case .rotate: "rectangle.landscape.rotate"
@@ -138,6 +142,7 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
         switch self {
         case .aspectFill: "arrow.down.right.and.arrow.up.left"
         case .audio: "speaker.wave.2"
+        case .audioOnly: "video"
         case .autoPlay: UIDevice.supportsLiquidGlass ? "stop" : "stop.circle"
         case .gestureLock: "lock.open.fill"
         case .pictureInPicture: "pip.exit"
@@ -175,14 +180,22 @@ enum VideoPlayerActionButton: String, Displayable, Equatable, Identifiable, Stor
         .playNextItem,
     ]
 
-    static let defaultMenuActionButtons: [VideoPlayerActionButton] = [
-        .audio,
-        .audioOffset,
-        .subtitles,
-        .subtitleOffset,
-        .playbackSpeed,
-        .sleepTimer,
-        .pictureInPicture,
-        .playbackSettings,
-    ].filter(\.isSupported)
+    static let defaultMenuActionButtons: [VideoPlayerActionButton] = {
+        var buttons: [VideoPlayerActionButton] = [
+            .audio,
+            .audioOffset,
+            .subtitles,
+            .subtitleOffset,
+            .playbackSpeed,
+            .sleepTimer,
+            .pictureInPicture,
+            .playbackSettings,
+        ]
+
+        #if os(iOS)
+        buttons.append(.audioOnly)
+        #endif
+
+        return buttons.filter(\.isSupported)
+    }()
 }
