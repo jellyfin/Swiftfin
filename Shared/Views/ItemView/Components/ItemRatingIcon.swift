@@ -19,27 +19,34 @@ struct ItemRatingIcon: View {
         switch rating {
         case .critics where value >= 60:
             artwork(.ratingTomato)
+
         case .critics:
             Image(.tomatoRotten)
                 .resizable()
                 .scaledToFit()
                 .foregroundStyle(.green)
+
         case .community:
             Image(systemName: "star.fill")
                 .resizable()
                 .scaledToFit()
                 .foregroundStyle(.yellow)
+
         case .audience:
             artwork(.ratingPopcorn)
+
         case .imdb:
             artwork(.ratingImdb)
+
         case .kinopoisk:
             artwork(.ratingKinopoisk)
+
         case .tmdb:
             artwork(.ratingTmdb)
         }
     }
 
+    @ContentBuilder
     private func artwork(_ resource: ImageResource) -> some View {
         Image(resource)
             .renderingMode(.original)
