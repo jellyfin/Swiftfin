@@ -56,7 +56,7 @@ extension ChevronButton {
 extension ChevronButton where Label == Text {
 
     init(
-        _ title: String,
+        _ title: some Displayable,
         external: Bool = false,
         action: @escaping () -> Void
     ) {
@@ -64,7 +64,7 @@ extension ChevronButton where Label == Text {
             external: external,
             action: action
         ) {
-            Text(title)
+            title.displayText
         }
     }
 }
@@ -72,22 +72,8 @@ extension ChevronButton where Label == Text {
 extension ChevronButton where Label == ChevronButtonValueContent<Text, Text> {
 
     init(
-        _ title: String,
-        content: String,
-        external: Bool = false,
-        action: @escaping () -> Void
-    ) {
-        self.init(
-            title,
-            content: Text(content),
-            external: external,
-            action: action
-        )
-    }
-
-    init(
-        _ title: String,
-        content: Text,
+        _ title: some Displayable,
+        content: some Displayable,
         external: Bool = false,
         action: @escaping () -> Void
     ) {
@@ -96,9 +82,9 @@ extension ChevronButton where Label == ChevronButtonValueContent<Text, Text> {
             action: action
         ) {
             ChevronButtonValueContent {
-                Text(title)
+                title.displayText
             } value: {
-                content
+                content.displayText
             }
         }
     }
@@ -107,7 +93,7 @@ extension ChevronButton where Label == ChevronButtonValueContent<Text, Text> {
 extension ChevronButton {
 
     init<Value: View>(
-        _ title: String,
+        _ title: some Displayable,
         external: Bool = false,
         action: @escaping () -> Void,
         @ContentBuilder content: @escaping () -> Value
@@ -117,7 +103,7 @@ extension ChevronButton {
             action: action
         ) {
             ChevronButtonValueContent {
-                Text(title)
+                title.displayText
             } value: {
                 content()
             }
@@ -128,7 +114,7 @@ extension ChevronButton {
 extension ChevronButton where Label == ChevronButtonLabelContent<SwiftUI.Label<Text, Image>> {
 
     init(
-        _ title: String,
+        _ title: some Displayable,
         systemName: String,
         external: Bool = false,
         action: @escaping () -> Void
@@ -138,13 +124,13 @@ extension ChevronButton where Label == ChevronButtonLabelContent<SwiftUI.Label<T
             action: action
         ) {
             ChevronButtonLabelContent {
-                SwiftUI.Label { Text(title) } icon: { Image(systemName: systemName) }
+                SwiftUI.Label(title, systemImage: systemName)
             }
         }
     }
 
     init(
-        _ title: String,
+        _ title: some Displayable,
         image: ImageResource,
         external: Bool = false,
         action: @escaping () -> Void
@@ -154,7 +140,7 @@ extension ChevronButton where Label == ChevronButtonLabelContent<SwiftUI.Label<T
             action: action
         ) {
             ChevronButtonLabelContent {
-                SwiftUI.Label { Text(title) } icon: { Image(image) }
+                SwiftUI.Label { title.displayText } icon: { Image(image) }
             }
         }
     }
@@ -163,24 +149,8 @@ extension ChevronButton where Label == ChevronButtonLabelContent<SwiftUI.Label<T
 extension ChevronButton where Label == ChevronButtonValueContent<SwiftUI.Label<Text, Image>, Text> {
 
     init(
-        _ title: String,
-        content: String,
-        systemName: String,
-        external: Bool = false,
-        action: @escaping () -> Void
-    ) {
-        self.init(
-            title,
-            content: Text(content),
-            systemName: systemName,
-            external: external,
-            action: action
-        )
-    }
-
-    init(
-        _ title: String,
-        content: Text,
+        _ title: some Displayable,
+        content: some Displayable,
         systemName: String,
         external: Bool = false,
         action: @escaping () -> Void
@@ -190,9 +160,9 @@ extension ChevronButton where Label == ChevronButtonValueContent<SwiftUI.Label<T
             action: action
         ) {
             ChevronButtonValueContent {
-                SwiftUI.Label { Text(title) } icon: { Image(systemName: systemName) }
+                SwiftUI.Label(title, systemImage: systemName)
             } value: {
-                content
+                content.displayText
             }
         }
     }

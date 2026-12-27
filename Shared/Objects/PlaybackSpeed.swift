@@ -6,8 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import Foundation
+import SwiftUI
 
 enum PlaybackSpeed: CaseIterable, Displayable, Hashable, RawRepresentable, Storable {
 
@@ -69,8 +69,8 @@ enum PlaybackSpeed: CaseIterable, Displayable, Hashable, RawRepresentable, Stora
         }
     }
 
-    var displayTitle: String {
-        rawValue.formatted(.playbackRate(precision: 2))
+    var displayText: Text {
+        Text(rawValue, format: .playbackRate)
     }
 
     static var allCases: [PlaybackSpeed] {

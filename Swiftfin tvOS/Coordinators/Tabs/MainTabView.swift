@@ -77,7 +77,7 @@ struct MainTabView: View {
                     .trackingFrame(for: .tabView)
                 } label: {
                     Label(
-                        tab.item.displayTitle,
+                        tab.item,
                         systemImage: tab.item.systemImage
                     )
                     .symbolRenderingMode(.monochrome)

@@ -7,7 +7,6 @@
 //
 
 import Defaults
-import Foundation
 import JellyfinAPI
 
 /// The playback options carried from a request through resolution and the lifetime of its item.
@@ -40,8 +39,6 @@ struct MediaPlaybackConfiguration {
     var disabledSubtitleTracks: SubtitleTrackSelection?
     var continuation: MediaPlaybackContinuation?
     var segmentHistory: VideoPlayerOverlayActionStore.SegmentHistory?
-
-    init() {}
 
     func mediaSource(in item: BaseItemDto) -> MediaSourceInfo? {
         if let mediaSourceID {

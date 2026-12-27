@@ -64,7 +64,7 @@ struct LayoutEditorSections: View {
                         ChevronButton {
                             editView(view)
                         } label: {
-                            Label(view.displayTitle, systemImage: view.systemImage)
+                            Label(view)
                         }
                     } else {
                         Label(configuration.title(for: tab.destination), systemImage: configuration.icon(for: tab.destination))
@@ -102,7 +102,7 @@ struct LayoutEditorSections: View {
             Section(L10n.userViews) {
                 ForEach(configuration.views) { view in
                     ChevronButton { editView(view) } label: {
-                        Label(view.displayTitle, systemImage: view.systemImage)
+                        Label(view)
                     }
                     .swipeActions {
                         Button(L10n.delete, systemImage: "trash", role: .destructive) {

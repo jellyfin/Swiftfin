@@ -16,7 +16,7 @@ extension VideoPlayer.PlaybackControls {
         func makeBody(configuration: Configuration) -> some View {
             Menu(configuration)
                 .menuStyle(.button)
-                .buttonStyle(OverlayButtonStyle(isInBar: true, isMenu: true))
+                .buttonStyle(OverlayButtonStyle(isMenu: true))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(.primary, .secondary)
         }
@@ -27,24 +27,44 @@ extension VideoPlayer.PlaybackControls {
         @AdaptiveLayout
         private var viewLayout
 
+        @Namespace
+        private var glassNamespace
+
+        var sizing: OverlayButtonStyle.Sizing = .toolbar
+
         @ContentBuilder
         func body(content: Content) -> some View {
-            content
-                .font(.system(size: viewLayout.isLarge ? 30 : 20, weight: .semibold))
-                .buttonStyle(OverlayButtonStyle(isInBar: true))
-                #if os(iOS)
-                .if(UIDevice.supportsLiquidGlass) { view in
-                    view
-                        .backport
-                        .glassEffect(.regular.interactive(true), in: .capsule)
+            Group {
+                if #available(iOS 26.0, tvOS 26.0, *), UIDevice.supportsLiquidGlass {
+                    GlassEffectContainer(spacing: 8) {
+                        content
+                            .glassEffectUnion(
+                                id: sizing == .toolbar && !viewLayout.isLarge ? "toolbar" : nil,
+                                namespace: glassNamespace
+                            )
+                    }
+                } else {
+                    content
                 }
-                #endif
+            }
+            .font(viewLayout.playerButtonMetrics.font)
+            .buttonStyle(OverlayButtonStyle(sizing: sizing))
+            .menuStyle(OverlayMenuStyle())
+            #if os(iOS)
+            .if(sizing == .playback) { view in
+                view.background { EmptyHitTestView() }
+            }
+            #endif
         }
     }
 
     struct OverlayButtonStyle: ButtonStyle {
 
-        private static let padding: CGFloat = 8
+        enum Sizing {
+
+            case toolbar
+            case playback
+        }
 
         @AdaptiveLayout
         private var viewLayout
@@ -53,6 +73,10 @@ extension VideoPlayer.PlaybackControls {
         private var isEnabled
         @Environment(\.isFocused)
         private var isFocused
+        #if os(iOS)
+        @Environment(\.verticalSizeClass)
+        private var verticalSizeClass
+        #endif
 
         @Environment(ViewState.self)
         private var viewState
@@ -60,12 +84,21 @@ extension VideoPlayer.PlaybackControls {
         @State
         private var interactionID = UUID()
 
-        var isInBar: Bool = false
+        var sizing: Sizing = .toolbar
         var isMenu: Bool = false
-        var symbolEffectSpeed: Double = 1
 
         private var labelSize: CGFloat? {
-            isInBar && viewLayout.isLarge ? viewLayout.toolbarButtonSize - 2 * Self.padding : nil
+            switch sizing {
+            case .toolbar: viewLayout.playerButtonMetrics.contentSize
+            case .playback: nil
+            }
+        }
+
+        private var padding: CGFloat {
+            switch sizing {
+            case .toolbar: viewLayout.playerButtonMetrics.padding
+            case .playback: 0
+            }
         }
 
         private var interaction: ViewState.Interaction {
@@ -75,6 +108,11 @@ extension VideoPlayer.PlaybackControls {
         @ContentBuilder
         func makeBody(configuration: Configuration) -> some View {
             styledLabel(configuration)
+                #if os(iOS)
+                    .contentShape(.interaction, Rectangle())
+                #else
+                    .contentShape(.circle)
+                #endif
                 .onChange(of: configuration.isPressed) {
                     // Button menus remain pressed through their nested menu hierarchy.
                     viewState.setInteraction(interaction, active: configuration.isPressed)
@@ -87,29 +125,32 @@ extension VideoPlayer.PlaybackControls {
         @ContentBuilder
         private func label(_ configuration: Configuration) -> some View {
             configuration.label
-                .foregroundStyle(isEnabled ? isFocused ? AnyShapeStyle(Color.black) : AnyShapeStyle(HierarchicalShapeStyle.primary) :
-                    AnyShapeStyle(Color.gray)
+                .foregroundStyle(
+                    isEnabled ? isFocused ? AnyShapeStyle(Color.black) : AnyShapeStyle(HierarchicalShapeStyle.primary) :
+                        AnyShapeStyle(Color.gray)
                 )
                 .labelStyle(.iconOnly)
+                .if(sizing == .toolbar) { label in
+                    #if os(iOS)
+                    label
+                        .font(UIDevice.supportsLiquidGlass ? .body.weight(.medium) : .body)
+                        .imageScale(UIDevice.supportsLiquidGlass || verticalSizeClass != .compact ? .large : .medium)
+                        .dynamicTypeSize(.large ... .xxLarge)
+                    #else
+                    label.imageScale(.small)
+                    #endif
+                }
                 // Menu's outer frame does not size the styled label or its focus surface.
                 .frame(width: labelSize, height: labelSize)
-                .contentTransition(.symbolEffect(.replace, options: .speed(symbolEffectSpeed)))
+                .contentTransition(.symbolEffect(.replace, options: .speed(2)))
         }
 
         @ContentBuilder
         private func styledLabel(_ configuration: Configuration) -> some View {
             if #available(iOS 26.0, tvOS 26.0, *), UIDevice.supportsLiquidGlass {
-                if isInBar, !viewLayout.isLarge {
-                    // The bar supplies one glass surface for all of its buttons.
-                    label(configuration)
-                        .padding(Self.padding)
-                        .contentShape(Rectangle())
-                } else {
-                    label(configuration)
-                        .padding(Self.padding)
-                        .glassEffect(.regular.tint(isFocused ? .white : nil).interactive(isEnabled), in: .circle)
-                        .contentShape(.circle)
-                }
+                label(configuration)
+                    .padding(padding)
+                    .glassEffect(.regular.tint(isFocused ? .white : nil).interactive(isEnabled), in: .capsule)
             } else {
                 legacyLabel(configuration)
             }
@@ -118,9 +159,10 @@ extension VideoPlayer.PlaybackControls {
         @ContentBuilder
         private func legacyLabel(_ configuration: Configuration) -> some View {
             label(configuration)
-                .scaleEffect(configuration.isPressed ? 0.8 : 1)
+                .scaleEffect(configuration.isPressed && sizing == .toolbar ? 0.8 : 1)
+                .opacity(configuration.isPressed && sizing == .playback ? 0.6 : 1)
                 .animation(.bouncy(duration: 0.25, extraBounce: 0.25), value: configuration.isPressed)
-                .padding(Self.padding / 2)
+                .padding(padding / 2)
                 .animation(nil, value: configuration.isPressed)
                 .background {
                     Circle()
@@ -128,12 +170,15 @@ extension VideoPlayer.PlaybackControls {
                         .scaleEffect(configuration.isPressed ? 1 : 0.9)
                 }
                 .animation(.linear(duration: 0.1).delay(configuration.isPressed ? 0.2 : 0), value: configuration.isPressed)
-                .padding(Self.padding / 2)
+                .padding(padding / 2)
                 #if os(tvOS)
                 .backport
                 .glassEffect(.regular.tint(isFocused ? .white : nil), in: .circle)
+                #else
+                .if(sizing == .playback) { label in
+                    label.backport.glassEffect(.regular, in: .circle)
+                }
                 #endif
-                .contentShape(.circle)
         }
     }
 }

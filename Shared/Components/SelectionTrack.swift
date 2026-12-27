@@ -12,7 +12,7 @@ struct SelectionTrack<Elements: RandomAccessCollection, ID: Hashable>: View {
 
     private let elements: Elements
     private let id: KeyPath<Elements.Element, ID>
-    private let title: KeyPath<Elements.Element, String>
+    private let title: KeyPath<Elements.Element, Text>
     private let selection: ID?
     private let focus: FocusState<ID?>.Binding
     private let spacing: CGFloat
@@ -21,7 +21,7 @@ struct SelectionTrack<Elements: RandomAccessCollection, ID: Hashable>: View {
     init(
         _ elements: Elements,
         id: KeyPath<Elements.Element, ID>,
-        title: KeyPath<Elements.Element, String>,
+        title: KeyPath<Elements.Element, Text>,
         selection: ID?,
         focus: FocusState<ID?>.Binding,
         spacing: CGFloat = 20,
@@ -48,8 +48,10 @@ struct SelectionTrack<Elements: RandomAccessCollection, ID: Hashable>: View {
     var body: some View {
         HStack(spacing: spacing) {
             ForEach(elements, id: id) { element in
-                Button(element[keyPath: title]) {
+                Button {
                     action(element)
+                } label: {
+                    element[keyPath: title]
                 }
                 .focused(focus, equals: element[keyPath: id])
                 .isSelected(setID == element[keyPath: id])
@@ -71,7 +73,7 @@ extension SelectionTrack where Elements.Element: Identifiable & Displayable, ID 
         self.init(
             elements,
             id: \.id,
-            title: \.displayTitle,
+            title: \.displayText,
             selection: selection,
             focus: focus,
             spacing: spacing,

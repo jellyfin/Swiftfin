@@ -11,14 +11,18 @@ import Defaults
 import FactoryKit
 import Foundation
 import JellyfinAPI
+import SwiftUI
 
 struct DefaultContentGroupProvider: ContentGroupProvider {
 
     @Injected(\.currentUserSession)
     private var userSession: UserSession?
 
-    let displayTitle: String = L10n.home
     let id: String = "default-content-group-provider"
+
+    var displayText: Text {
+        L10n.home
+    }
 
     var refreshRequests: AnyPublisher<ContentGroupRefreshRequest, Never> {
         let libraryChanges = (userSession?.userLibraryChanges ?? Combine.Empty().eraseToAnyPublisher())

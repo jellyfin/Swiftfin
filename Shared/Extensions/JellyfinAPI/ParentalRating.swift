@@ -6,12 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
 extension ParentalRating: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         self.name ?? L10n.unknown
     }
 }
@@ -25,6 +25,10 @@ extension ParentalRating: @retroactive Identifiable {
 
 // TODO: I don't think this is a ParentalRating?
 extension UnratedItem: Displayable {
+
+    var displayText: Text {
+        displayTitle
+    }
 
     var displayTitle: String {
         switch self {

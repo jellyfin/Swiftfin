@@ -7,6 +7,7 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 struct LiveTVGroupProvider: ContentGroupProvider {
 
@@ -17,7 +18,7 @@ struct LiveTVGroupProvider: ContentGroupProvider {
         case recordings
         case schedule
 
-        var displayTitle: String {
+        var displayText: Text {
             switch self {
             case .channels:
                 L10n.channels
@@ -67,11 +68,13 @@ struct LiveTVGroupProvider: ContentGroupProvider {
     }
 
     let id: String = "live-tv"
-    let displayTitle: String = L10n.liveTV
+
+    var displayText: Text {
+        L10n.liveTV
+    }
 
     func makeGroups(environment: Empty) async throws -> [any ContentGroup] {
         PillGroup(
-            displayTitle: "",
             id: "live-tv-channels",
             elements: [QuickLink.channels, .guide, .recordings, .schedule]
         ) { router, pill in

@@ -33,7 +33,7 @@ struct NextUpLibrary: BaseItemKindLibrary {
 
     init(
         environment: Environment? = nil,
-        parent: TitledLibraryParent = .init(displayTitle: L10n.nextUp, id: "next-up"),
+        parent: TitledLibraryParent = .init(title: L10n.nextUp, id: "next-up"),
         parentID: String? = nil,
         seriesID: String? = nil
     ) {

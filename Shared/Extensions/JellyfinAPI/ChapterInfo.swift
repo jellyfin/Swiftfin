@@ -12,7 +12,7 @@ import SwiftUI
 
 extension ChapterInfo: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         name ?? .emptyDash
     }
 }
@@ -34,24 +34,24 @@ extension ChapterInfo {
     struct FullInfo: Poster {
 
         let chapterInfo: ChapterInfo
-        let displayTitle: String
         let id: Int
         let imageSource: ImageSource?
         let preferredPosterDisplayType: PosterDisplayType = .landscape
         let systemImage: String = "film"
 
+        var displayText: Text {
+            chapterInfo
+        }
+
         var startSeconds: Duration {
             chapterInfo.startSeconds ?? .zero
         }
-
-        var subtitle: String?
 
         init(
             chapterInfo: ChapterInfo,
             imageSource: ImageSource? = nil
         ) {
             self.chapterInfo = chapterInfo
-            self.displayTitle = chapterInfo.displayTitle
             self.id = chapterInfo.hashValue
             self.imageSource = imageSource
         }
@@ -71,10 +71,10 @@ extension ChapterInfo {
         }
 
         func posterAccessibility(configuration: PosterConfiguration) -> PosterAccessibility {
-            let startTime = PosterAccessibility.duration(startSeconds)
+            let startTime = startSeconds.formatted(.runtime.accessibilityFormat)
 
             return PosterAccessibility(
-                label: displayTitle,
+                label: displayText,
                 value: L10n.posterAccessibilityStartTime(startTime)
             )
         }
@@ -109,7 +109,8 @@ private struct ChapterPosterLabel: View {
     @ContentBuilder
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(chapter.chapterInfo.displayTitle)
+            chapter.chapterInfo
+                .displayText
                 .font(.subheadline)
                 .fontWeight(.semibold)
                 .foregroundStyle(.primary)

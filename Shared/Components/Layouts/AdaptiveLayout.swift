@@ -92,7 +92,7 @@ struct ViewLayout: Equatable {
     }
 
     var toolbarButtonSize: CGFloat {
-        value(standard: 44, large: 56)
+        playerButtonMetrics.height
     }
 
     var userGridColumns: AdaptiveColumns {

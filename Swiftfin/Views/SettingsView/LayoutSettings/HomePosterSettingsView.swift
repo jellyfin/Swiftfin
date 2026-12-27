@@ -28,7 +28,7 @@ struct HomePosterSettingsView: View {
                 size: $libraryStyle.posterSize.coalesce(group.defaultSettings.size)
             )
         }
-        .navigationTitle(group.displayTitle)
+        .navigationTitle(group.displayText)
     }
 }
 
@@ -51,12 +51,10 @@ extension HomePosterSettingsView {
 
         @ContentBuilder
         var body: some View {
-            ChevronButton(group.displayTitle) {
+            ChevronButton(group, content: libraryStyle.posterDisplayType) {
                 router.route(to: NavigationRoute(id: "home-posters-\(group.rawValue)") {
                     HomePosterSettingsView(group: group)
                 })
-            } content: {
-                Text(libraryStyle.posterDisplayType.displayTitle)
             }
         }
     }

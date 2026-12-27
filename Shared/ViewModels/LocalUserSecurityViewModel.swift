@@ -7,11 +7,12 @@
 //
 
 import FactoryKit
-import Foundation
 import KeychainSwift
 
+@Observable
 final class LocalUserSecurityViewModel: ViewModel {
 
+    @ObservationIgnored
     @Injected(\.keychainService)
     var keychain
 

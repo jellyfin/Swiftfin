@@ -6,11 +6,11 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
-import Foundation
+import SwiftUI
 
 protocol ItemFilter: Displayable {
 
+    var displayTitle: String { get }
     var value: String { get }
 
     // TODO: Should this be optional if the concrete type
@@ -22,6 +22,10 @@ extension ItemFilter {
 
     var asAnyItemFilter: AnyItemFilter {
         .init(displayTitle: displayTitle, value: value)
+    }
+
+    var displayText: Text {
+        Text(verbatim: displayTitle)
     }
 }
 

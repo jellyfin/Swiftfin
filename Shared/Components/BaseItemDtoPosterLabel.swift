@@ -29,10 +29,10 @@ struct BaseItemDtoPosterLabel: View {
         }
     }
 
-    private var episodeLocator: String? {
+    private var episodeLocator: EpisodeLocator? {
         guard item.type == .episode else { return nil }
 
-        return item.seasonEpisodeLabel ?? item.episodeLocator
+        return item.seasonEpisodeLocator ?? item.episodeLocator
     }
 
     private var subtitle: String? {
@@ -94,7 +94,7 @@ struct BaseItemDtoPosterLabel: View {
         } else if hasSubtitle {
             DotHStack {
                 if let episodeLocator {
-                    Text(episodeLocator)
+                    episodeLocator.displayText
                         .fixedSize()
                         .layoutPriority(1)
                 }
@@ -119,7 +119,7 @@ struct BaseItemDtoPosterLabel: View {
             if isTitlePresented || hasSubtitle {
                 VStack(alignment: .leading, spacing: 2) {
                     if isTitlePresented {
-                        Text(item.displayTitle)
+                        item.displayText
                             .font(.footnote)
                             .multilineTextAlignment(.leading)
                             .lineLimit(hasSubtitle ? 1 : 2, reservesSpace: true)

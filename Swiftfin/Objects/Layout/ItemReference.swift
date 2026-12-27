@@ -8,6 +8,7 @@
 
 import Foundation
 import JellyfinAPI
+import SwiftUI
 
 struct ItemReference: Codable, Hashable, Identifiable, Displayable, SystemImageable {
 
@@ -39,6 +40,10 @@ struct ItemReference: Codable, Hashable, Identifiable, Displayable, SystemImagea
 
     var displayTitle: String {
         name.isEmpty ? L10n.unknown : name
+    }
+
+    var displayText: Text {
+        displayTitle
     }
 
     var systemImage: String {

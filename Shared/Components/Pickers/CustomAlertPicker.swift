@@ -16,24 +16,24 @@ where Value.RawValue: Equatable {
     @State
     private var isPresentingCustomValue: Bool = false
 
-    private let title: String
+    private let title: Text
     private let selection: Binding<Value>
-    private let customTitle: String
-    private let customDescription: String
+    private let customTitle: Text
+    private let customDescription: Text
     private let customContent: (Binding<Value>) -> CustomContent
 
     init(
-        title: String,
+        title: some Displayable,
         selection: Binding<Value>,
-        customTitle: String,
-        customDescription: String,
+        customTitle: some Displayable,
+        customDescription: some Displayable,
         @ContentBuilder customContent: @escaping (Binding<Value>) -> CustomContent
     ) {
-        self._customValue = State(initialValue: selection.wrappedValue)
-        self.title = title
+        self.customValue = selection.wrappedValue
+        self.title = title.displayText
         self.selection = selection
-        self.customTitle = customTitle
-        self.customDescription = customDescription
+        self.customTitle = customTitle.displayText
+        self.customDescription = customDescription.displayText
         self.customContent = customContent
     }
 
@@ -57,14 +57,15 @@ where Value.RawValue: Equatable {
 
     @ContentBuilder
     private var picker: some View {
-        Picker(title, selection: pickerSelection) {
+        Picker(selection: pickerSelection) {
             ForEach(Value.allCases.asArray, id: \.self) { value in
-                Text(value.displayTitle)
+                value.displayText
                     .tag(value as Value?)
             }
 
             if matchingPreset(for: selection.wrappedValue) == nil {
-                Text(selection.wrappedValue.displayTitle)
+                selection.wrappedValue
+                    .displayText
                     .tag(selection.wrappedValue as Value?)
             }
 
@@ -72,15 +73,17 @@ where Value.RawValue: Equatable {
 
             Text(L10n.custom)
                 .tag(nil as Value?)
+        } label: {
+            title
         } currentValueLabel: {
-            Text(selection.wrappedValue.displayTitle)
+            selection.wrappedValue.displayText
         }
     }
 
     @ContentBuilder
     private var content: some View {
         #if os(tvOS)
-        ListRowMenu(title, subtitle: Text(selection.wrappedValue.displayTitle)) {
+        ListRowMenu(title, subtitle: selection.wrappedValue) {
             picker
         }
         #else
@@ -100,7 +103,7 @@ where Value.RawValue: Equatable {
                     selection.wrappedValue = matchingPreset(for: customValue) ?? customValue
                 }
             } message: {
-                Text(customDescription)
+                customDescription
             }
     }
 }

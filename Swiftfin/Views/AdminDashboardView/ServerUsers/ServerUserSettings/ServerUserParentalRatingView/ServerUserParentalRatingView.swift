@@ -15,16 +15,14 @@ struct ServerUserParentalRatingView: View {
     private var router
 
     @State
-    private var parentalRatingsViewModel: PagingLibraryViewModel<ParentalRatingLibrary>
+    private var parentalRatingsViewModel = PagingLibraryViewModel(library: ParentalRatingLibrary())
     @State
     private var tempPolicy: UserPolicy
 
-    @StateObject
-    private var viewModel: ServerUserAdminViewModel
+    private let viewModel: ServerUserAdminViewModel
 
     init(viewModel: ServerUserAdminViewModel) {
-        self._parentalRatingsViewModel = State(initialValue: .init(library: .init()))
-        self._viewModel = StateObject(wrappedValue: viewModel)
+        self.viewModel = viewModel
 
         guard let policy = viewModel.user.policy else {
             preconditionFailure("User policy cannot be empty.")
@@ -76,13 +74,12 @@ struct ServerUserParentalRatingView: View {
             viewModel.refresh()
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 
     @ContentBuilder
@@ -110,11 +107,12 @@ struct ServerUserParentalRatingView: View {
         Section {
             ForEach(UnratedItem.allCases.sorted(using: \.displayTitle), id: \.self) { item in
                 Toggle(
-                    item.displayTitle,
                     isOn: $tempPolicy.blockUnratedItems
                         .coalesce([])
                         .contains(item)
-                )
+                ) {
+                    item.displayText
+                }
             }
         } header: {
             Text(L10n.blockUnratedItems)

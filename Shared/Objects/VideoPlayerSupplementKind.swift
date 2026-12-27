@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
+import SwiftUI
 
 enum VideoPlayerSupplementType: String, CaseIterable, Displayable, Equatable, Identifiable, Storable, SystemImageable,
                                 SupportedCaseIterable {
@@ -17,7 +17,7 @@ enum VideoPlayerSupplementType: String, CaseIterable, Displayable, Equatable, Id
     case playbackInformation
     case people
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .info:
             L10n.info

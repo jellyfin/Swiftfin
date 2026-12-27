@@ -120,12 +120,12 @@ struct ContentViewEditorView: View {
             Section {
                 ForEach(view.groups) { group in
                     if isEditing {
-                        Label(group.displayTitle, systemImage: group.systemImage)
+                        Label(group)
                     } else {
                         ChevronButton {
                             routeToGroup(group)
                         } label: {
-                            Label(group.displayTitle, systemImage: group.systemImage)
+                            Label(group)
                         }
                     }
                 }
@@ -162,7 +162,7 @@ struct ContentViewEditorView: View {
                 editMode = .inactive
             }
         }
-        .navigationTitle(view.displayTitle)
+        .navigationTitle(view.displayText)
         .toolbarTitleDisplayMode(.inline)
         .navigationBarCloseButton { router.dismiss() }
         .toolbar {
@@ -191,7 +191,7 @@ private struct AddGroupSheet: View {
 
     @ContentBuilder
     private func row(_ source: ContentGroupSource) -> some View {
-        Button(source.displayTitle, systemImage: source.systemImage) {
+        Button(source) {
             onSelect(source)
         }
         .foregroundStyle(.primary)

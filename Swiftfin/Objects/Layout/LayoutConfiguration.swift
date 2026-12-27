@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 struct LayoutConfiguration: Hashable, Storable {
 
@@ -24,11 +24,11 @@ struct LayoutConfiguration: Hashable, Storable {
         tabs.count < Self.maximumTabCount
     }
 
-    func title(for destination: TabDestination) -> String {
+    func title(for destination: TabDestination) -> Text {
         if case let .contentView(id) = destination {
-            return view(withID: id)?.displayTitle ?? destination.displayTitle
+            return view(withID: id)?.displayText ?? destination.displayText
         }
-        return destination.displayTitle
+        return destination.displayText
     }
 
     func icon(for destination: TabDestination) -> String {

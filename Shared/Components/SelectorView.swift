@@ -96,7 +96,7 @@ extension SelectorView where Element: Displayable, Label == Text {
             selection: selection,
             sources: sources,
             type: type,
-            label: { Text($0.displayTitle) }
+            label: \.displayText
         )
     }
 
@@ -104,7 +104,7 @@ extension SelectorView where Element: Displayable, Label == Text {
         self.init(
             selection: selection,
             sources: sources,
-            label: { Text($0.displayTitle) }
+            label: \.displayText
         )
     }
 }

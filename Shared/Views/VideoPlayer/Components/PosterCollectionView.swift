@@ -59,13 +59,12 @@ extension VideoPlayer {
 
         @ContentBuilder
         private func elementRow(_ element: Data.Element) -> some View {
-            ListRow(insets: .init(horizontal: viewLayout.edgePadding)) {
+            ListRow {
                 PosterImage(item: element, type: displayType, size: size)
                     .overlay { element.posterOverlay(for: displayType).posterStyle(displayType) }
                     .subtleShadow()
                     .hoverEffect(.highlight)
                     .frame(width: 110)
-                    .padding(.vertical, 8)
             } content: {
                 content(element)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -94,14 +93,13 @@ extension VideoPlayer {
                     id: \.id,
                     layout: .columns(
                         1,
-                        insets: viewLayout.edgeInsets,
+                        insets: viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets),
                         itemSpacing: viewLayout.itemSpacing,
                         lineSpacing: viewLayout.itemSpacing
                     ),
                     viewProvider: elementRow
                 )
-                .padding(.leading, viewState.supplementInsets.leading)
-                .padding(.trailing, viewState.supplementInsets.trailing)
+                .contentInsetAdjustmentBehavior(.never)
             } regularView: {
                 CollectionHStack(
                     uniqueElements: data,
@@ -111,12 +109,7 @@ extension VideoPlayer {
                 )
                 .initialElement(id: initialElementID)
                 .clipsToBounds(false)
-                .insets(EdgeInsets(
-                    top: 0,
-                    leading: max(viewState.supplementInsets.leading, viewLayout.edgePadding),
-                    bottom: 0,
-                    trailing: max(viewState.supplementInsets.trailing, viewLayout.edgePadding)
-                ))
+                .insets(viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets))
                 .itemSpacing(viewLayout.itemSpacing)
                 .scrollBehavior(.continuousLeadingEdge)
                 .contentInsetAdjustmentBehavior(.never)

@@ -17,13 +17,11 @@ struct DeviceDetailsView: View {
     @Router
     private var router
 
-    @ObservedObject
-    private var viewModel: DevicesViewModel
-
     @State
     private var temporaryCustomName: String?
 
     private let device: DeviceInfoDto
+    private let viewModel: DevicesViewModel
 
     init(device: DeviceInfoDto, viewModel: DevicesViewModel) {
         self.device = device
@@ -66,8 +64,7 @@ struct DeviceDetailsView: View {
         }
         .navigationTitle(L10n.device)
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
             }
         }
@@ -98,6 +95,6 @@ struct DeviceDetailsView: View {
             }
             .disabled(temporaryCustomName == device.customName)
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

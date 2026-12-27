@@ -6,11 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import FactoryKit
-import JellyfinAPI
 import SwiftUI
-
-// TODO: static width for tvOS
 
 extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
@@ -25,62 +21,45 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
         @Environment(MediaSession.self)
         private var mediaSession
 
-        @StateObject
-        private var viewModel: ServerUserAdminViewModel
-
         @Toaster
         private var toaster
 
-        private var isAutoPlayEnabled: Bool {
-            mediaSession.userSession.userData.configuration?.enableNextEpisodeAutoPlay == true
-        }
-
-        private var systemImage: String {
-            if isAutoPlayEnabled {
-                VideoPlayerActionButton.autoPlay.systemImage
-            } else {
-                VideoPlayerActionButton.autoPlay.secondarySystemImage
-            }
-        }
-
-        init() {
-            let user = Container.shared.currentUserSession()?.userData ?? UserDto()
-
-            self._viewModel = StateObject(wrappedValue: ServerUserAdminViewModel(user: user))
-        }
-
         @ContentBuilder
         var body: some View {
+            let userSession = mediaSession.userSession
+            let isAutoPlayEnabled = userSession.isAutoPlayEnabled
+            let autoPlay = VideoPlayerActionButton.autoPlay
+
             Button {
-                let newValue = !isAutoPlayEnabled
+                Task { [toaster] in
+                    let enabled = !userSession.isAutoPlayEnabled
+                    toaster.present(
+                        "\(L10n.autoPlay) \(enabled ? L10n.on : L10n.off)",
+                        systemName: enabled ? "play.circle.fill" : "stop.circle"
+                    )
 
-                var userConfiguration = viewModel.user.configuration ?? UserConfiguration()
-                userConfiguration.enableNextEpisodeAutoPlay = newValue
-                viewModel.updateConfiguration(userConfiguration)
-
+                    do {
+                        try await userSession.setAutoPlay(enabled)
+                    } catch {
+                        toaster.present(error.localizedDescription, systemName: "exclamationmark.triangle")
+                    }
+                }
             } label: {
                 Label(
                     L10n.autoPlay,
-                    systemImage: systemImage
+                    systemImage: isAutoPlayEnabled ? autoPlay.systemImage : autoPlay.secondarySystemImage
                 )
 
                 if isInMenu {
-                    Text(isAutoPlayEnabled ? "On" : "Off")
+                    Text(isAutoPlayEnabled ? L10n.on : L10n.off)
                 }
             }
+            .accessibilityValue(isAutoPlayEnabled ? L10n.on : L10n.off)
             .if(isInMenu && !viewLayout.isLarge) { button in
                 button
                     .id(isAutoPlayEnabled)
             }
-            .disabled(mediaSession.queue == nil || viewModel.background.is(.updating))
-            .errorMessage($viewModel.error)
-            .onReceive(viewModel.events) { _ in
-                if isAutoPlayEnabled {
-                    toaster.present("Auto Play on", systemName: "play.circle.fill")
-                } else {
-                    toaster.present("Auto Play off", systemName: "stop.circle")
-                }
-            }
+            .disabled(mediaSession.queue == nil)
         }
     }
 }

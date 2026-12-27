@@ -6,13 +6,15 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum MediaSegmentAction: String, CaseIterable, Displayable, Storable {
 
     case off
     case ask
     case skip
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .off:
             L10n.off

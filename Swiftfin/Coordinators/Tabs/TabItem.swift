@@ -12,20 +12,20 @@ import SwiftUI
 struct TabItem: Displayable, @MainActor Identifiable, @MainActor Hashable {
 
     let id: String
-    let displayTitle: String
+    let displayText: Text
     let systemImage: String
     let destination: TabDestination?
     let content: AnyView
 
     init(
         id: String,
-        title: String,
+        title: some Displayable,
         systemImage: String,
         destination: TabDestination? = nil,
         @ContentBuilder content: () -> some View
     ) {
         self.id = id
-        self.displayTitle = title
+        self.displayText = title.displayText
         self.systemImage = systemImage
         self.destination = destination
         self.content = AnyView(content())

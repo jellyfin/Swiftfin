@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 enum AdminTabDestination: String, CaseIterable, Codable, Hashable, Identifiable, Displayable, SystemImageable {
 
@@ -18,7 +18,7 @@ enum AdminTabDestination: String, CaseIterable, Codable, Hashable, Identifiable,
         rawValue
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .dashboard:
             L10n.dashboard

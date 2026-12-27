@@ -46,12 +46,12 @@ struct FilterView: View {
                     selector(group: element)
                 } header: {
                     if type.group.count > 1 {
-                        Text(element.displayTitle)
+                        element.displayText
                     }
                 }
             }
         }
-        .navigationTitle(type.displayTitle)
+        .navigationTitle(type.displayText)
         .toolbarTitleDisplayMode(.inline)
         .navigationBarCloseButton {
             router.dismiss()

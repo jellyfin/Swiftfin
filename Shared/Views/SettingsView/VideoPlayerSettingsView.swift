@@ -63,6 +63,8 @@ struct VideoPlayerSettingsView: View {
     #if os(iOS)
     @Default(.VideoPlayer.Transition.automaticPictureInPicture)
     private var automaticPictureInPicture
+    @Default(.VideoPlayer.startInLandscape)
+    private var startInLandscape
     #endif
 
     // MARK: - Timestamp Defaults
@@ -73,13 +75,8 @@ struct VideoPlayerSettingsView: View {
     @Router
     private var router
 
-    @StateObject
-    private var viewModel: ServerUserAdminViewModel
-
-    init() {
-        _viewModel =
-            StateObject(wrappedValue: ServerUserAdminViewModel(user: Container.shared.currentUserSession()?.userData ?? UserDto()))
-    }
+    @State
+    private var viewModel = ServerUserAdminViewModel(user: Container.shared.currentUserSession()?.userData ?? UserDto())
 
     private func updateConfiguration(_ modify: (inout UserConfiguration) -> Void) {
         guard viewModel.user.id != nil, var configuration = viewModel.user.configuration else { return }
@@ -142,6 +139,10 @@ struct VideoPlayerSettingsView: View {
 
             #if os(iOS)
             Toggle(L10n.automaticPictureInPicture, isOn: $automaticPictureInPicture)
+
+            if UIDevice.isPhone {
+                Toggle(L10n.startInLandscape, isOn: $startInLandscape)
+            }
             #endif
         }
     }
@@ -223,11 +224,8 @@ struct VideoPlayerSettingsView: View {
     @ContentBuilder
     private var resumeSettings: some View {
         Section {
-            Stepper(L10n.resumeOffset, value: $resumeOffset, in: 0 ... 30, step: 1) {
-                LabeledContent(L10n.resumeOffset) {
-                    Text(resumeOffset, format: SecondFormatter())
-                        .foregroundStyle(.secondary)
-                }
+            Stepper(L10n.resumeOffset, value: $resumeOffset, in: 0 ... 30) {
+                Text(Duration.seconds($0), format: .units(allowed: [.seconds], width: .narrow))
             }
 
             Toggle(L10n.autoPlay, isOn: Binding(
@@ -385,27 +383,27 @@ struct VideoPlayerSettingsView: View {
             Text(L10n.forceSubtitleBurnInMessage)
         } learnMore: {
             LabeledContent(
-                SubtitlePlaybackMode.default.displayTitle,
+                SubtitlePlaybackMode.default,
                 value: SubtitlePlaybackMode.default.description
             )
 
             LabeledContent(
-                SubtitlePlaybackMode.always.displayTitle,
+                SubtitlePlaybackMode.always,
                 value: SubtitlePlaybackMode.always.description
             )
 
             LabeledContent(
-                SubtitlePlaybackMode.onlyForced.displayTitle,
+                SubtitlePlaybackMode.onlyForced,
                 value: SubtitlePlaybackMode.onlyForced.description
             )
 
             LabeledContent(
-                SubtitlePlaybackMode.none.displayTitle,
+                SubtitlePlaybackMode.none,
                 value: SubtitlePlaybackMode.none.description
             )
 
             LabeledContent(
-                SubtitlePlaybackMode.smart.displayTitle,
+                SubtitlePlaybackMode.smart,
                 value: SubtitlePlaybackMode.smart.description
             )
         }

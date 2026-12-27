@@ -8,11 +8,16 @@
 
 import CoreTransferable
 import JellyfinAPI
+import SwiftUI
 
 extension MediaSourceInfo: Displayable {
 
     var displayTitle: String {
         name ?? .emptyDash
+    }
+
+    var displayText: Text {
+        displayTitle
     }
 }
 

@@ -6,9 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import FactoryKit
-import Foundation
 import JellyfinAPI
 
 // MARK: keys
@@ -38,10 +36,7 @@ extension StoredValues.Keys {
 
 // MARK: values
 
-extension ServerState: Defaults.Serializable {}
 extension ServerState: Storable {}
-extension PublicSystemInfo: @retroactive Defaults.Serializable {}
-extension PublicSystemInfo: Storable {}
 
 extension StoredValues.Keys {
 

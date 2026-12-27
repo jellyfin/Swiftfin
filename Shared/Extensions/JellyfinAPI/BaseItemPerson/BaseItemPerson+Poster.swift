@@ -7,7 +7,6 @@
 //
 
 import FactoryKit
-import Foundation
 import JellyfinAPI
 import SwiftUI
 
@@ -19,8 +18,8 @@ extension BaseItemPerson: Poster {
         .portrait
     }
 
-    var subtitle: String? {
-        displayRole
+    var subtitleText: Text? {
+        displayRole?.displayText
     }
 
     var systemImage: String {

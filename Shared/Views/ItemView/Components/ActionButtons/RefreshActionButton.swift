@@ -12,18 +12,15 @@ extension ItemActionButtons {
 
     struct Refresh: View {
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         @Router
         private var router
 
         @ContentBuilder
         var body: some View {
-            Button(
-                ItemActionButton.refresh.displayTitle,
-                systemImage: ItemActionButton.refresh.systemImage
-            ) {
+            Button(ItemActionButton.refresh) {
                 router.route(to: .itemMetadataRefresh(viewModel: .init(item: provider.item)))
             }
         }

@@ -7,11 +7,15 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 struct PeopleComponentEditor: ItemComponentEditor {
 
     let description: String = L10n.peopleDescription
-    let displayTitle: String = L10n.people
+
+    var displayText: Text {
+        L10n.people
+    }
 
     func elements(in item: BaseItemDto) -> [BaseItemPerson] {
         item.people ?? []

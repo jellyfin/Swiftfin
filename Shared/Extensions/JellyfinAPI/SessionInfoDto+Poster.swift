@@ -14,12 +14,12 @@ extension SessionInfoDto: Poster {
 
     typealias Environment = BaseItemDto.Environment
 
-    var displayTitle: String {
+    var displayText: Text {
         userName ?? L10n.unknown
     }
 
-    var subtitle: String? {
-        nowPlayingItem?.displayTitle ?? deviceName
+    var subtitleText: Text? {
+        nowPlayingItem?.displayText ?? deviceName?.displayText
     }
 
     var preferredPosterDisplayType: PosterDisplayType {
@@ -35,40 +35,35 @@ extension SessionInfoDto: Poster {
     }
 
     func posterAccessibility(configuration: PosterConfiguration) -> PosterAccessibility {
-        var details: [String?] = [client, deviceName]
+        var details: [any Displayable?] = [client, deviceName]
 
         if let nowPlayingItem, let playState {
             details.append(playState.isPaused == true ? L10n.pause : L10n.play)
 
-            let position = PosterAccessibility.duration(playState.position ?? .zero)
-
-            if let runtime = nowPlayingItem.runtime {
-                details.append(L10n.playbackPositionOfTotal(position, PosterAccessibility.duration(runtime)))
-            } else {
-                details.append(position)
-            }
+            let position = playState.position ?? .zero
+            details.append(Text(position, format: .playbackPosition(total: nowPlayingItem.runtime).accessibilityFormat))
 
             details.append(playMethodDisplayTitle)
 
             if playState.playMethod == .transcode {
-                details.append(contentsOf: transcodingInfo?.transcodeReasons?.map(\.displayTitle) ?? [])
+                details.append(contentsOf: transcodingInfo?.transcodeReasons ?? [])
             }
         }
 
         return PosterAccessibility(
-            label: PosterAccessibility.joined([displayTitle, nowPlayingItem?.displayTitle]),
-            value: PosterAccessibility.joined(details)
+            labels: [self, nowPlayingItem],
+            values: details
         )
     }
 
     @ContentBuilder
     var posterLabel: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(displayTitle)
+            displayText
                 .font(.footnote)
                 .lineLimit(1, reservesSpace: true)
 
-            Text(subtitle ?? .emptyDash)
+            (subtitleText ?? Text(verbatim: .emptyDash))
                 .font(.caption)
                 .fontWeight(.medium)
                 .foregroundStyle(.secondary)
@@ -187,7 +182,7 @@ private struct SessionPosterOverlay: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
 
                 ProgressIndicator(
-                    title: (playState.position ?? .zero).formatted(.runtime),
+                    title: Text(playState.position ?? .zero, format: .runtime),
                     progress: playbackProgress,
                     posterDisplayType: displayType
                 ) {

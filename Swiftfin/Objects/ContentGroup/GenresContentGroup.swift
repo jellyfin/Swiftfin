@@ -12,16 +12,16 @@ import SwiftUI
 struct GenresContentGroup: ContentGroup {
 
     let id: String
-    let displayTitle: String
+    let title: Text
     let viewModel: GenresContentGroupViewModel
 
     var _shouldBeResolved: Bool {
         viewModel.genres.isNotEmpty
     }
 
-    init(id: String, displayTitle: String, configuration: GenresGroupConfiguration) {
+    init(id: String, title: some Displayable, configuration: GenresGroupConfiguration) {
         self.id = id
-        self.displayTitle = displayTitle
+        self.title = title.displayText
         self.viewModel = .init(configuration: configuration)
     }
 
@@ -31,7 +31,7 @@ struct GenresContentGroup: ContentGroup {
         let itemTypes = viewModel.itemTypes
 
         PillGroup(
-            displayTitle: displayTitle,
+            title: title,
             id: id,
             elements: viewModel.genres
         ) { router, genre in
@@ -46,7 +46,7 @@ struct GenresContentGroup: ContentGroup {
                         useRememberedFilters: false,
                         useRememberedGrouping: false
                     ),
-                    displayTitle: genre
+                    title: genre.displayText
                 )
             )
         }

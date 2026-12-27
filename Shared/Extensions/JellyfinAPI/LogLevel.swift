@@ -49,7 +49,7 @@ extension LogLevel: SystemImageable, Displayable {
         }
     }
 
-    public var displayTitle: String {
+    public var displayText: Text {
         rawValue
     }
 }

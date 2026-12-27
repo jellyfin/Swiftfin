@@ -14,7 +14,6 @@ import SwiftUI
 @MainActor
 struct MediaInfoSupplement {
 
-    let displayTitle: String = L10n.info
     @SharedBaseItem
     var item: BaseItemDto
 
@@ -27,6 +26,10 @@ struct MediaInfoSupplement {
 }
 
 extension MediaInfoSupplement: VideoPlayerSupplement {
+
+    nonisolated var displayText: Text {
+        L10n.info
+    }
 
     @ContentBuilder
     var body: some View {
@@ -46,44 +49,49 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
         @SharedBaseItem
         private var item: BaseItemDto
 
-        @StateObject
+        @State
         private var recordingViewModel: RecordingTimerViewModel
-
         @State
         private var endsAtLabel: String?
 
         init(item: BaseItemDto) {
             self.item = item
-            self._recordingViewModel = StateObject(wrappedValue: RecordingTimerViewModel(item: item))
+            self.recordingViewModel = RecordingTimerViewModel(item: item)
+        }
+
+        private var overview: String? {
+            ($item.overview ?? $item.currentProgramOverview)?.plainText
+        }
+
+        private var textSpacing: CGFloat {
+            viewLayout.supplementCardInset / 3
         }
 
         @ContentBuilder
         private var accessoryView: some View {
-            VStack(alignment: .leading) {
-                DotHStack {
-                    if item.type == .episode {
-                        if let premiereDateLabel = item.premiereDateLabel {
-                            Text(premiereDateLabel)
-                        }
-
-                        if let seasonEpisodeLocator = item.seasonEpisodeLabel {
-                            Text(seasonEpisodeLocator)
-                        }
-                    } else if let premiereYear = item.premiereDateYear {
-                        Text(premiereYear)
+            DotHStack {
+                if item.type == .episode {
+                    if let premiereDateLabel = item.premiereDateLabel {
+                        Text(premiereDateLabel)
                     }
 
-                    if let runtime = item.runTimeLabel {
-                        Text(runtime)
+                    if let locator = item.seasonEpisodeLocator {
+                        locator.displayText
                     }
+                } else if let premiereYear = item.premiereDateYear {
+                    Text(premiereYear)
+                }
 
-                    if let officialRating = item.officialRating {
-                        Text(officialRating)
-                    }
+                if let runtime = item.runtime {
+                    Text(runtime, format: .hourMinuteNarrow)
+                }
 
-                    if let endsAtLabel {
-                        Text(endsAtLabel)
-                    }
+                if let officialRating = item.officialRating {
+                    Text(officialRating)
+                }
+
+                if let endsAtLabel {
+                    Text(endsAtLabel)
                 }
             }
             .onChange(of: mediaSession.seconds, initial: true) { _, seconds in
@@ -97,7 +105,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
 
         @ContentBuilder
         private var recordButtons: some View {
-            VStack {
+            VStack(spacing: viewLayout.supplementCardInset) {
                 Button(role: recordingViewModel.recordingTimer != nil ? .destructive : nil) {
                     recordingViewModel.toggleRecording()
                 } label: {
@@ -114,7 +122,6 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                     .font(.subheadline)
                     .fontWeight(.semibold)
                 }
-                .buttonStyle(.supplementAction)
                 .frame(height: viewLayout.supplementLogoHeight)
 
                 if recordingViewModel.program?.isSeries == true {
@@ -131,10 +138,10 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                         .font(.subheadline)
                         .fontWeight(.semibold)
                     }
-                    .buttonStyle(.supplementAction)
                     .frame(height: viewLayout.supplementLogoHeight)
                 }
             }
+            .buttonStyle(.supplementAction)
             .enabled(recordingViewModel.canManageRecordings)
             #if os(tvOS)
             .focusSection()
@@ -145,7 +152,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
             .onReceive(Notifications[.recordingTimersDidChange].publisher) {
                 recordingViewModel.refresh()
             }
-            .errorMessage($recordingViewModel.error)
+            .errorAlert(recordingViewModel.events)
         }
 
         @ContentBuilder
@@ -173,10 +180,8 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                 compactView
             } regularView: {
                 regularContent
-                    .edgePadding()
             }
-            .padding(.leading, viewState.supplementInsets.leading)
-            .padding(.trailing, viewState.supplementInsets.trailing)
+            .padding(viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets))
             .task(id: item.currentProgram?.id) {
                 await recordingViewModel.refresh()
             }
@@ -184,21 +189,21 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
 
         @ContentBuilder
         private var compactView: some View {
-            VStack(alignment: .leading) {
-                Text(item.displayTitle)
+            VStack(alignment: .leading, spacing: textSpacing) {
+                item.displayText
                     .fontWeight(.semibold)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
                 if let currentProgram = item.currentProgram {
-                    Text(currentProgram.displayTitle)
+                    currentProgram.displayText
                         .fontWeight(.semibold)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .foregroundStyle(.secondary)
                 }
 
-                if let overview = item.overview ?? item.currentProgram?.overview {
+                if let overview {
                     Text(overview)
                         .font(.subheadline)
                         .fontWeight(.regular)
@@ -211,21 +216,19 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                 if !item.isLiveStream {
                     fromBeginningButton
                         .frame(maxWidth: .infinity)
-                        .frame(height: 40)
-                        .padding(.vertical)
+                        .padding(.top, viewLayout.supplementCardInset)
                 } else if item.canBeRecorded {
                     recordButtons
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical)
+                        .padding(.top, viewLayout.supplementCardInset)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .edgePadding()
         }
 
         @ContentBuilder
         private var regularContent: some View {
-            HStack(alignment: .bottom, spacing: viewLayout.edgePadding) {
+            HStack(alignment: .bottom, spacing: viewLayout.supplementCardInset) {
                 // TODO: determine what to do with non-portrait (channel, home video) images
                 //       - use aspect ratio?
                 PosterImage(
@@ -233,18 +236,22 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                     type: item.preferredPosterDisplayType,
                     contentMode: .fit
                 )
-                .posterCornerRadius(item.preferredPosterDisplayType)
+                #if os(tvOS)
+                .clipShape(RoundedRectangle(cornerRadius: viewLayout.supplementCardContentCornerRadius))
+                #else
+                    .posterCornerRadius(item.preferredPosterDisplayType)
+                #endif
                 .withViewContext(.isOverComplexContent)
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(item.displayTitle)
+                VStack(alignment: .leading, spacing: textSpacing) {
+                    item.displayText
                         .font(.callout)
                         .fontWeight(.semibold)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
 
                     if let currentProgram = item.currentProgram {
-                        Text(currentProgram.displayTitle)
+                        currentProgram.displayText
                             .font(.callout)
                             .fontWeight(.semibold)
                             .lineLimit(2)
@@ -252,7 +259,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                             .foregroundStyle(.secondary)
                     }
 
-                    if let overview = item.overview ?? item.currentProgram?.overview {
+                    if let overview {
                         Text(overview)
                             .font(.subheadline)
                             .fontWeight(.regular)
@@ -270,9 +277,8 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                         Label(L10n.fromBeginning, systemImage: "play.fill")
                             .font(.subheadline)
                             .fontWeight(.semibold)
-                            .padding()
-                            .edgePadding(.horizontal)
-                            .frame(height: viewLayout.supplementRowHeight)
+                            .padding(.horizontal, viewLayout.supplementCardInset)
+                            .frame(height: viewLayout.supplementLogoHeight)
                     } content: {
                         fromBeginningButton
                     }
@@ -284,15 +290,13 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
 
         @ContentBuilder
         var largeView: some View {
+            let cardShape = RoundedRectangle(cornerRadius: viewLayout.supplementCardCornerRadius)
+
             regularContent
-                .edgePadding(.horizontal)
-                .padding(.vertical, viewLayout.edgePadding / 2)
-                .background {
-                    RoundedRectangle(cornerRadius: 32)
-                        .fill(Material.thin)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 32))
-                .edgePadding()
+                .padding(viewLayout.supplementCardInset)
+                .background(.thinMaterial, in: cardShape)
+                .clipShape(cardShape)
+                .padding(viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets))
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .focusable(item.isLiveStream && (!item.canBeRecorded || !recordingViewModel.canManageRecordings))
                 .focusSection()

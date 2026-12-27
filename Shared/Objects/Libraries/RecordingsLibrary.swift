@@ -13,7 +13,7 @@ struct RecordingsLibrary: BaseItemKindLibrary {
     let libraryItemTypes: [BaseItemKind] = [.movie, .episode, .video]
     let parent: TitledLibraryParent
 
-    init(parent: TitledLibraryParent = .init(displayTitle: L10n.recordings, id: "recordings")) {
+    init(parent: TitledLibraryParent = .init(title: L10n.recordings, id: "recordings")) {
         self.parent = parent
     }
 

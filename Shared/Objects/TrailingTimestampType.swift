@@ -6,12 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum TrailingTimestampType: String, CaseIterable, Displayable, Storable {
 
     case timeLeft
     case totalTime
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .timeLeft:
             L10n.timeLeft

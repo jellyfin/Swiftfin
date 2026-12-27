@@ -20,7 +20,7 @@ struct PosterGroup<Library: PagingLibrary>: ContentGroup where Library.Element: 
         }
     }
 
-    let displayTitle: String
+    let displayText: Text
     let environment: Environment
     let id: String
     let library: Library
@@ -36,13 +36,13 @@ struct PosterGroup<Library: PagingLibrary>: ContentGroup where Library.Element: 
     init(
         id: String = UUID().uuidString,
         library: Library,
-        displayTitle: String? = nil,
+        title: any Displayable? = nil,
         posterDisplayType: PosterDisplayType = .portrait,
         posterSize: PosterDisplayType.Size = .small,
         libraryStyleKey: StoredValues.Key<LibraryStyle>? = nil,
-        environment: Environment
+        environment: Environment = .default
     ) {
-        self.displayTitle = displayTitle ?? library.parent.displayTitle
+        self.displayText = title?.displayText ?? library.parent.displayText
         self.environment = environment
         self.id = id
         self.library = library
@@ -50,26 +50,6 @@ struct PosterGroup<Library: PagingLibrary>: ContentGroup where Library.Element: 
         self.posterDisplayType = posterDisplayType
         self.posterSize = posterSize
         self.viewModel = .init(library: library, pageSize: 20)
-    }
-
-    init(
-        id: String = UUID().uuidString,
-        library: Library,
-        displayTitle: String? = nil,
-        posterDisplayType: PosterDisplayType = .portrait,
-        posterSize: PosterDisplayType.Size = .small,
-        libraryStyleKey: StoredValues.Key<LibraryStyle>? = nil,
-        _viewContext: ViewContext? = nil
-    ) {
-        self.init(
-            id: id,
-            library: library,
-            displayTitle: displayTitle,
-            posterDisplayType: posterDisplayType,
-            posterSize: posterSize,
-            libraryStyleKey: libraryStyleKey,
-            environment: .init(viewContext: _viewContext ?? .init())
-        )
     }
 
     @ContentBuilder

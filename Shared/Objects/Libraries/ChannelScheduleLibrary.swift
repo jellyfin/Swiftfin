@@ -21,7 +21,7 @@ struct ChannelScheduleLibrary: BaseItemKindLibrary {
         self.channelID = channel.id
         self.startDate = startDate
         self.parent = .init(
-            displayTitle: channel.displayTitle,
+            title: channel,
             id: "channel-programs-\(channel.id ?? "unknown")"
         )
     }

@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Engine
 import JellyfinAPI
 import SwiftUI
 
@@ -164,12 +165,12 @@ struct LayoutItemPickerView: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(item.displayTitle)
+                    item.displayText
                         .foregroundStyle(.primary)
                         .lineLimit(2)
 
                     if let subtitle = subtitle(for: item) {
-                        Text(subtitle)
+                        subtitle
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
@@ -192,26 +193,26 @@ struct LayoutItemPickerView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func subtitle(for item: BaseItemDto) -> String? {
-        var components: [String] = []
+    private func subtitle(for item: BaseItemDto) -> Text? {
+        var components: [Text] = []
 
         if let type = item.type {
-            components.append(type.displayTitle.localizedCapitalized)
+            components.append(type.displayTitle.localizedCapitalized.displayText)
         }
 
-        if item.type == .episode, let episode = item.seasonEpisodeLabel {
-            components.append(episode)
+        if item.type == .episode, let episode = item.seasonEpisodeLocator {
+            components.append(episode.displayText)
         }
 
         if let parentTitle = item.parentTitle,
-           parentTitle != item.displayTitle {
+           parentTitle != item.displayText {
             components.append(parentTitle)
         }
 
         if let productionYear = item.productionYear {
-            components.append(productionYear.description)
+            components.append(productionYear.description.displayText)
         }
 
-        return components.isEmpty ? nil : components.joined(separator: " • ")
+        return components.joined(separator: Text(verbatim: " • "))
     }
 }

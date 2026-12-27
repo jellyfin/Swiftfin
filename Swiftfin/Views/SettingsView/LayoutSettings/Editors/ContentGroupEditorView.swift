@@ -279,7 +279,7 @@ struct ContentGroupEditorView: View {
             Section(L10n.liveTV) {
                 Picker(L10n.liveTV, selection: configuration.element) {
                     ForEach(LiveTVElement.allCases, id: \.self) { element in
-                        Label(element.displayTitle, systemImage: element.systemImage)
+                        Label(element)
                             .tag(element)
                     }
                 }
@@ -339,13 +339,13 @@ struct ContentGroupEditorView: View {
                     L10n.name,
                     value: $group.value.title,
                     format: .nilIfEmptyString,
-                    prompt: Text(group.value.source.displayTitle)
+                    prompt: group.value.source.displayText
                 )
             }
 
             configurationEditor
         }
-        .navigationTitle(group.value.displayTitle)
+        .navigationTitle(group.value.displayText)
         .toolbarTitleDisplayMode(.inline)
     }
 }

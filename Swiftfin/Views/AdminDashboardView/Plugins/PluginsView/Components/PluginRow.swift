@@ -12,11 +12,10 @@ extension PluginsView {
 
     struct PluginRow: View {
 
-        @ObservedObject
-        var viewModel: PluginDetailsViewModel
-
         @Router
         private var router
+
+        let viewModel: PluginDetailsViewModel
 
         @ContentBuilder
         var body: some View {
@@ -31,7 +30,8 @@ extension PluginsView {
                 .frame(width: 110, height: 110 / 1.77)
             } content: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(viewModel.plugin.displayTitle)
+                    viewModel.plugin
+                        .displayText
                         .fontWeight(.semibold)
                         .lineLimit(2)
 
@@ -43,7 +43,9 @@ extension PluginsView {
                             }
 
                             if let status = viewModel.plugin.status {
-                                LabeledContent(L10n.status, value: status.displayTitle)
+                                LabeledContent(L10n.status) {
+                                    status.displayText
+                                }
                             }
                         } else if let description = viewModel.plugin.description {
                             Text(description)

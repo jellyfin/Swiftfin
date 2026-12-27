@@ -12,13 +12,13 @@ import SwiftUI
 struct PlaybackAdjustmentSupplement {
 
     let id: String
-    let displayTitle: String
+    let displayText: Text
     let value: (MediaSession) -> Binding<Double>
     let range: ClosedRange<Double>
     let step: Double
     let presets: [Double]
     let resetValue: Double
-    let formatValue: (Double) -> String
+    let formatValue: (Double) -> Text
 
     var preferredFocusID: String {
         "\(VideoPlayer.ViewState.Focus.supplementContent(id)).slider"
@@ -49,7 +49,7 @@ extension PlaybackAdjustmentSupplement: VideoPlayerSupplement {
         private var content: some View {
             PlaybackAdjustmentSlider(
                 value: supplement.value(mediaSession),
-                title: supplement.displayTitle,
+                title: supplement.displayText,
                 range: supplement.range,
                 step: supplement.step,
                 presets: supplement.presets,
@@ -59,22 +59,23 @@ extension PlaybackAdjustmentSupplement: VideoPlayerSupplement {
             )
             .frame(maxWidth: viewLayout.isLarge ? 1200 : 700)
             .frame(maxWidth: .infinity)
-            .edgePadding(.horizontal)
-            .padding(.vertical, viewLayout.isLarge ? 24 : 12)
-            .padding(.leading, viewState.supplementInsets.leading)
-            .padding(.trailing, viewState.supplementInsets.trailing)
-            .scrollIfLargerThanContainer()
-            .padding(.bottom, viewState.supplementInsets.bottom)
+            .padding(viewLayout.supplementContentInsets(safeArea: viewState.supplementInsets))
         }
 
         @ContentBuilder
         var standardView: some View {
-            content
+            ScrollView {
+                content
+            }
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
         }
 
         @ContentBuilder
         var largeView: some View {
-            content
+            standardView
                 .focusSection()
         }
     }
@@ -85,7 +86,7 @@ extension PlaybackAdjustmentSupplement {
     static var audioOffset: Self {
         offset(
             id: "PlaybackAdjustment-audioOffset",
-            title: L10n.audioOffset,
+            title: Text(L10n.audioOffset),
             keyPath: \.audioOffset
         )
     }
@@ -93,7 +94,7 @@ extension PlaybackAdjustmentSupplement {
     static var subtitleOffset: Self {
         offset(
             id: "PlaybackAdjustment-subtitleOffset",
-            title: L10n.subtitleOffset,
+            title: Text(L10n.subtitleOffset),
             keyPath: \.subtitleOffset
         )
     }
@@ -101,7 +102,7 @@ extension PlaybackAdjustmentSupplement {
     static var secondarySubtitleOffset: Self {
         offset(
             id: "PlaybackAdjustment-secondarySubtitleOffset",
-            title: L10n.secondarySubtitleOffset,
+            title: Text(L10n.secondarySubtitleOffset),
             keyPath: \.secondarySubtitleOffset
         )
     }
@@ -109,7 +110,7 @@ extension PlaybackAdjustmentSupplement {
     static func playbackSpeed(range: ClosedRange<Double>) -> Self {
         Self(
             id: "PlaybackAdjustment-speed",
-            displayTitle: L10n.playbackSpeed,
+            displayText: Text(L10n.playbackSpeed),
             value: { mediaSession in
                 Binding(get: { mediaSession.effectiveRate }, set: { mediaSession.rate = $0 })
             },
@@ -117,7 +118,7 @@ extension PlaybackAdjustmentSupplement {
             step: 0.05,
             presets: [0.5, 0.75, 1, 1.25, 1.5, 2],
             resetValue: 1,
-            formatValue: { $0.formatted(.playbackRate(precision: 2)) }
+            formatValue: { Text($0, format: .playbackRate) }
         )
     }
 
@@ -130,7 +131,7 @@ extension PlaybackAdjustmentSupplement {
 
         return Self(
             id: "PlaybackAdjustment-sleepTimer",
-            displayTitle: L10n.sleepTimer,
+            displayText: Text(L10n.sleepTimer),
             value: { _ in
                 Binding(
                     get: { (sleepTimer.deadline?.timeIntervalSince(start) ?? 0) / 60 },
@@ -142,19 +143,19 @@ extension PlaybackAdjustmentSupplement {
             presets: [15, 30, 60, 120, 240, 360],
             resetValue: 1,
             formatValue: { minutes in
-                start.addingTimeInterval(minutes * 60).formatted(date: .omitted, time: .shortened)
+                Text(start.addingTimeInterval(minutes * 60), format: .sleepTimerDeadline())
             }
         )
     }
 
     private static func offset(
         id: String,
-        title: String,
+        title: Text,
         keyPath: ReferenceWritableKeyPath<MediaPlayerItem, Duration>
     ) -> Self {
         Self(
             id: id,
-            displayTitle: title,
+            displayText: title,
             value: { mediaSession in
                 Binding(
                     get: { Double((mediaSession.playbackItem?[keyPath: keyPath] ?? .zero).microseconds) / 1000 },
@@ -166,8 +167,7 @@ extension PlaybackAdjustmentSupplement {
             presets: [-1000, -500, 0, 500, 1000],
             resetValue: 0,
             formatValue: { value in
-                Duration.milliseconds(Int64(value.rounded()))
-                    .formatted(.playbackOffset)
+                Text(Duration.milliseconds(Int64(value.rounded())), format: .playbackOffset)
             }
         )
     }

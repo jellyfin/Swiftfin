@@ -11,14 +11,13 @@ import SwiftUI
 
 struct ServerUserMediaAccessView: View {
 
-    @ObservedObject
-    private var viewModel: ServerUserAdminViewModel
-
     @Router
     private var router
 
     @State
     private var tempPolicy: UserPolicy
+
+    private let viewModel: ServerUserAdminViewModel
 
     init(viewModel: ServerUserAdminViewModel) {
         self.viewModel = viewModel
@@ -69,13 +68,12 @@ struct ServerUserMediaAccessView: View {
                 viewModel.refresh()
             }
             .onReceive(viewModel.events) { event in
-                switch event {
-                case .updated:
+                if case .updated = event {
                     UIDevice.feedback(.success)
                     router.dismiss()
                 }
             }
-            .errorMessage($viewModel.error)
+            .errorAlert(viewModel.events)
     }
 
     @ContentBuilder
@@ -99,11 +97,12 @@ struct ServerUserMediaAccessView: View {
             Section {
                 ForEach(viewModel.libraries, id: \.id) { library in
                     Toggle(
-                        library.displayTitle,
                         isOn: $tempPolicy.enabledFolders
                             .coalesce([])
                             .contains(library.id!)
-                    )
+                    ) {
+                        library.displayText
+                    }
                 }
             }
         }
@@ -125,11 +124,12 @@ struct ServerUserMediaAccessView: View {
                     id: \.id
                 ) { library in
                     Toggle(
-                        library.displayTitle,
                         isOn: $tempPolicy.enableContentDeletionFromFolders
                             .coalesce([])
                             .contains(library.id!)
-                    )
+                    ) {
+                        library.displayText
+                    }
                 }
             }
         }

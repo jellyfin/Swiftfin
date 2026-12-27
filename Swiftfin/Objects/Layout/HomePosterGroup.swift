@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 enum HomePosterGroup: String, Codable, CaseIterable, Displayable, Identifiable {
 
@@ -21,7 +21,7 @@ enum HomePosterGroup: String, Codable, CaseIterable, Displayable, Identifiable {
         "home-\(rawValue)"
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .resume: L10n.continue
         case .nextUp: L10n.nextUp
@@ -67,7 +67,7 @@ enum HomePosterGroup: String, Codable, CaseIterable, Displayable, Identifiable {
             posterDisplayType: defaultSettings.displayType,
             posterSize: defaultSettings.size,
             libraryStyleKey: libraryStyleKey,
-            _viewContext: viewContext
+            environment: .init(viewContext: viewContext)
         )
     }
 

@@ -112,7 +112,13 @@ struct LayoutFilterEditor: View {
                 Text(filters.traits.isEmpty ? L10n.all : "\(filters.traits.count)")
             }
 
-            Picker(L10n.sort, selection: sortBy, onlySupported: true)
+            Picker(L10n.sort, selection: sortBy) {
+                ForEach(ItemSortBy.supportedCases, id: \.self) { option in
+                    option.displayText
+                        .tag(option)
+                }
+            }
+
             Picker(L10n.order, selection: sortOrder)
         } header: {
             HStack {

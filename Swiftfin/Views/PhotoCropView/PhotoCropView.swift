@@ -55,9 +55,11 @@ struct PhotoCropView: View {
             if showsRatioPresets {
                 ToolbarItem(placement: .bottomBar) {
                     HStack(spacing: 8) {
-                        ForEach(AspectRatios.allCases) { preset in
-                            Button(preset.displayTitle) {
+                        ForEach(AspectRatios.allCases, id: \.self) { preset in
+                            Button {
                                 coordinator.setAspectRatio(preset.ratio)
+                            } label: {
+                                Text(preset.label, format: .aspectRatio)
                             }
                             .isSelected(coordinator.selectedRatio == preset.ratio)
                         }

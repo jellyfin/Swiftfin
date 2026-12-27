@@ -6,8 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
 struct ContentViewGroupProvider: ContentGroupProvider {
 
@@ -17,8 +17,8 @@ struct ContentViewGroupProvider: ContentGroupProvider {
         configuration.id
     }
 
-    var displayTitle: String {
-        configuration.displayTitle
+    var displayText: Text {
+        configuration
     }
 
     func makeGroups(environment: Empty) -> [any ContentGroup] {
@@ -36,12 +36,12 @@ struct ContentViewGroupProvider: ContentGroupProvider {
             PosterGroup(
                 id: group.id,
                 library: ItemLibrary(
-                    parent: configuration.library?.baseItem ?? BaseItemDto(name: group.displayTitle),
+                    parent: configuration.library?.baseItem ?? BaseItemDto(name: group.title.isNilOrEmpty ? L10n.libraries : group.title),
                     filters: configuration.filters,
                     useRememberedFilters: false,
                     useRememberedGrouping: false
                 ),
-                displayTitle: group.displayTitle,
+                title: group,
                 posterDisplayType: configuration.poster.displayType,
                 posterSize: configuration.poster.size
             )
@@ -52,13 +52,13 @@ struct ContentViewGroupProvider: ContentGroupProvider {
                 library: ResumeItemsLibrary(
                     mediaTypes: nil,
                     itemTypes: configuration.itemTypes,
-                    parent: .init(displayTitle: group.displayTitle, id: group.id),
+                    parent: .init(title: group, id: group.id),
                     parentID: configuration.parent?.id,
                     searchTerm: configuration.searchTerm
                 ),
                 posterDisplayType: configuration.poster.displayType,
                 posterSize: configuration.poster.size,
-                _viewContext: .isInResume
+                environment: .init(viewContext: .isInResume)
             )
 
         case let .nextUp(configuration):
@@ -69,7 +69,7 @@ struct ContentViewGroupProvider: ContentGroupProvider {
                         enableRewatching: configuration.enableRewatching,
                         maxNextUp: TimeInterval(configuration.maxDays ?? 0) * 24 * 60 * 60
                     ),
-                    parent: .init(displayTitle: group.displayTitle, id: group.id),
+                    parent: .init(title: group, id: group.id),
                     parentID: configuration.library?.id,
                     seriesID: configuration.series?.id
                 ),
@@ -86,7 +86,7 @@ struct ContentViewGroupProvider: ContentGroupProvider {
         case let .genres(configuration):
             GenresContentGroup(
                 id: group.id,
-                displayTitle: group.displayTitle,
+                title: group,
                 configuration: configuration
             )
         }
@@ -100,7 +100,7 @@ struct ContentViewGroupProvider: ContentGroupProvider {
         switch configuration.element {
         case .quickLinks:
             PillGroup(
-                displayTitle: group.displayTitle,
+                title: group.displayText,
                 id: group.id,
                 elements: [LiveTVGroupProvider.QuickLink.channels, .recordings]
             ) { router, link in
@@ -110,7 +110,7 @@ struct ContentViewGroupProvider: ContentGroupProvider {
         case .onNow:
             PosterGroup(
                 id: group.id,
-                library: RecommendedProgramsLibrary(parent: .init(displayTitle: group.displayTitle, id: group.id)),
+                library: RecommendedProgramsLibrary(parent: .init(title: group, id: group.id)),
                 posterDisplayType: configuration.poster.displayType,
                 posterSize: configuration.poster.size
             )
@@ -118,7 +118,7 @@ struct ContentViewGroupProvider: ContentGroupProvider {
         case .recordings:
             PosterGroup(
                 id: group.id,
-                library: RecordingsLibrary(parent: .init(displayTitle: group.displayTitle, id: group.id)),
+                library: RecordingsLibrary(parent: .init(title: group, id: group.id)),
                 posterDisplayType: configuration.poster.displayType,
                 posterSize: configuration.poster.size
             )
@@ -128,7 +128,7 @@ struct ContentViewGroupProvider: ContentGroupProvider {
                 id: group.id,
                 library: ProgramsLibrary(
                     section: section,
-                    parent: .init(displayTitle: group.displayTitle, id: group.id)
+                    parent: .init(title: group, id: group.id)
                 ),
                 posterDisplayType: configuration.poster.displayType,
                 posterSize: configuration.poster.size

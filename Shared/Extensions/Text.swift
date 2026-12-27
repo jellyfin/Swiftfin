@@ -8,21 +8,11 @@
 
 import SwiftUI
 
-protocol WithText {
+extension Text: Displayable {}
 
-    var textBody: Text { get }
-}
+extension Text {
 
-extension Text: WithText {
-
-    var textBody: Text {
+    var displayText: Text {
         self
-    }
-}
-
-extension String: WithText {
-
-    var textBody: Text {
-        Text(self)
     }
 }

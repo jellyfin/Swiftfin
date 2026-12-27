@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 enum TabDestination: Codable, Hashable, Displayable, SystemImageable {
 
@@ -22,7 +22,7 @@ enum TabDestination: Codable, Hashable, Displayable, SystemImageable {
         [.home, .search, .media, .liveTV] + (isAdministrator ? AdminTabDestination.allCases.map(admin) : [])
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .home:
             L10n.home
@@ -35,9 +35,9 @@ enum TabDestination: Codable, Hashable, Displayable, SystemImageable {
         case .contentView:
             L10n.userView
         case let .item(item):
-            item.displayTitle
+            item
         case let .admin(destination):
-            destination.displayTitle
+            destination
         }
     }
 

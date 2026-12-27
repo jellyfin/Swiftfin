@@ -7,7 +7,6 @@
 //
 
 import Combine
-import Foundation
 import MediaAccessibilityKit
 
 /// Observes system preferences only for the lifetime of an attached item.

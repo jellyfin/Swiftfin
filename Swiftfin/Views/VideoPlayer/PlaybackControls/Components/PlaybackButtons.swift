@@ -9,8 +9,6 @@
 import Defaults
 import SwiftUI
 
-// TODO: adjust button sizes/padding on compact/regular?
-
 extension VideoPlayer.PlaybackControls {
 
     struct PlaybackButtons: View {
@@ -45,9 +43,10 @@ extension VideoPlayer.PlaybackControls {
                 )
                 .font(.system(size: 36, weight: .bold, design: .default))
                 .labelStyle(.iconOnly)
-                .frame(width: 44, height: 44)
-                .padding(16)
+                .frame(width: 92, height: 92)
+                .contentShape(.interaction, Rectangle())
             }
+            .accessibilityIdentifier("playPauseButton")
             .disabled(!mediaSession.canControlPlayback)
         }
 
@@ -81,50 +80,64 @@ extension VideoPlayer.PlaybackControls {
                     jumpForwardButton
                 }
             }
-            .buttonStyle(OverlayButtonStyle(symbolEffectSpeed: 2))
+            .modifier(OverlayBarButtonStyleModifier(sizing: .playback))
             .padding(.horizontal, 50)
         }
     }
 
     private struct JumpButton: View {
 
+        @Environment(\.accessibilityReduceMotion)
+        private var reduceMotion
+
         @State
-        private var rotationTrigger = false
-        @State
-        private var lastRotationStart: ContinuousClock.Instant?
+        private var isRotating = false
 
         let interval: MediaJumpInterval
         let isForward: Bool
         let action: () -> Void
 
         @ContentBuilder
+        private var icon: some View {
+            let symbol = Image(systemName: isForward ? interval.systemImage : interval.secondarySystemImage)
+            let rotation: Angle = isRotating ? .degrees(isForward ? 360 : -360) : .zero
+            let ringCenter = UnitPoint(x: 0.5, y: 0.545)
+
+            if case .custom = interval {
+                symbol.rotationEffect(rotation, anchor: ringCenter)
+            } else {
+                symbol
+                    .foregroundStyle(.clear, .primary)
+                    .rotationEffect(rotation, anchor: ringCenter)
+                    .overlay {
+                        symbol.foregroundStyle(.primary, .clear)
+                    }
+            }
+        }
+
+        @ContentBuilder
         var body: some View {
             Button {
                 action()
 
-                let now = ContinuousClock.now
+                guard !reduceMotion, !isRotating else { return }
 
-                // A burst gets one finite effect. Further taps still seek immediately,
-                // but cannot queue rotations that outlive the user's interaction.
-                guard lastRotationStart.map({ $0.duration(to: now) >= .milliseconds(500) }) ?? true
-                else { return }
-
-                lastRotationStart = now
-                rotationTrigger.toggle()
+                withAnimation(.interpolatingSpring(mass: 2, stiffness: 270, damping: 36)) {
+                    isRotating = true
+                } completion: {
+                    isRotating = false
+                }
             } label: {
-                Image(systemName: isForward ? interval.systemImage : interval.secondarySystemImage)
-                    .symbolEffect(
-                        isForward ? .rotate.clockwise.byLayer : .rotate.counterClockwise.byLayer,
-                        options: .nonRepeating.speed(10),
-                        value: rotationTrigger
-                    )
+                icon
+                    .symbolRenderingMode(.palette)
                     .font(.system(size: 28, weight: .regular))
-                    .frame(width: 32, height: 32)
-                    .padding(8)
+                    .frame(width: 64, height: 64)
+                    .contentShape(.interaction, Rectangle())
             }
             .foregroundStyle(.primary)
+            .accessibilityIdentifier(isForward ? "jumpForwardButton" : "jumpBackwardButton")
             .accessibilityLabel(isForward ? L10n.jumpForward : L10n.jumpBackward)
-            .accessibilityValue(interval.rawValue.formatted(Duration.UnitsFormatStyle(allowedUnits: [.seconds], width: .wide)))
+            .accessibilityValue(Text(interval.rawValue, format: .units(allowed: [.seconds])))
         }
     }
 }

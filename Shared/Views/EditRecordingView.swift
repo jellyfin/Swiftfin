@@ -11,9 +11,6 @@ import SwiftUI
 
 struct EditRecordingView: View {
 
-    @ObservedObject
-    private var viewModel: RecordingTimerViewModel
-
     @Router
     private var router
 
@@ -22,9 +19,11 @@ struct EditRecordingView: View {
     @State
     private var seriesRecordingTimer: SeriesTimerInfoDto?
 
+    private let viewModel: RecordingTimerViewModel
+
     init(viewModel: RecordingTimerViewModel, isSeries: Bool) {
         self.viewModel = viewModel
-        self._recordingTimer = State(initialValue: viewModel.recordingTimer ?? TimerInfoDto())
+        self.recordingTimer = viewModel.recordingTimer ?? TimerInfoDto()
         self._seriesRecordingTimer = State(initialValue: isSeries ? viewModel.seriesRecordingTimer : nil)
     }
 
@@ -84,8 +83,13 @@ struct EditRecordingView: View {
             }
 
             Picker(L10n.airTime, selection: seriesRecordingTimer.isRecordAnyTime.coalesce(false)) {
-                Text(seriesRecordingTimer.wrappedValue.startDate?.formatted(date: .omitted, time: .shortened) ?? L10n.airTime)
-                    .tag(false)
+                let airTime = if let startDate = seriesRecordingTimer.wrappedValue.startDate {
+                    Text(startDate, format: Date.FormatStyle(date: .omitted, time: .shortened))
+                } else {
+                    Text(L10n.airTime)
+                }
+
+                airTime.tag(false)
 
                 Text(L10n.anytime)
                     .tag(true)
@@ -148,12 +152,11 @@ struct EditRecordingView: View {
             }
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

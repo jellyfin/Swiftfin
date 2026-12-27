@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 struct ContentViewConfiguration: Codable, Hashable, Identifiable, Displayable, SystemImageable {
 
@@ -27,7 +27,7 @@ struct ContentViewConfiguration: Codable, Hashable, Identifiable, Displayable, S
         self.groups = groups
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         name.isEmpty ? L10n.userView : name
     }
 

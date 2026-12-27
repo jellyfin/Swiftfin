@@ -259,7 +259,7 @@ extension VideoPlayer.UIContainerViewController {
                 viewState.mediaSession?.rate = multiplier.rawValue
 
                 viewState.toastProxy.present(
-                    Text(multiplier.displayTitle),
+                    multiplier.displayText,
                     systemName: "forward.fill"
                 )
 

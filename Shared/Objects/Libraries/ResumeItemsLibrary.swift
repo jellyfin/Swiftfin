@@ -23,7 +23,7 @@ struct ResumeItemsLibrary: BaseItemKindLibrary {
     init(
         mediaTypes: [MediaType]? = [.video],
         itemTypes: [BaseItemKind] = [],
-        parent: TitledLibraryParent = .init(displayTitle: L10n.continue, id: "continue-watching"),
+        parent: TitledLibraryParent = .init(title: L10n.continue, id: "continue-watching"),
         parentID: String? = nil,
         searchTerm: String? = nil
     ) {

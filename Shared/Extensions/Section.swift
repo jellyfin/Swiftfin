@@ -11,14 +11,14 @@ import SwiftUI
 extension Section where Parent == Text, Footer == Text, Content: View {
 
     init(
-        _ header: String,
-        footer: String,
+        _ header: some Displayable,
+        footer: some Displayable,
         @ContentBuilder content: @escaping () -> Content
     ) {
         self.init(content: content) {
-            Text(header)
+            header.displayText
         } footer: {
-            Text(footer)
+            footer.displayText
         }
     }
 }
@@ -29,29 +29,14 @@ extension Section where Parent == Text, Footer == Text, Content: View {
 @MainActor
 func Section(
     _ title: String,
+    footer: any Displayable? = nil,
     @ContentBuilder content: @escaping () -> some View,
     @LabeledContentBuilder learnMore: @escaping () -> AnyView
 ) -> some View {
     Section(
         title,
         content: content,
-        footer: { EmptyView() },
-        learnMore: learnMore
-    )
-}
-
-@ContentBuilder
-@MainActor
-func Section(
-    _ title: String,
-    footer: String,
-    @ContentBuilder content: @escaping () -> some View,
-    @LabeledContentBuilder learnMore: @escaping () -> AnyView
-) -> some View {
-    Section(
-        title,
-        content: content,
-        footer: { Text(footer) },
+        footer: { footer?.displayText },
         learnMore: learnMore
     )
 }

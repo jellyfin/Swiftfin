@@ -63,6 +63,9 @@ extension VideoPlayer {
 
     private struct OverlayActionButton: View {
 
+        @AdaptiveLayout
+        private var viewLayout
+
         @Environment(ViewState.self)
         private var viewState
 
@@ -76,12 +79,23 @@ extension VideoPlayer {
 
         @ContentBuilder
         var body: some View {
+            let metrics = viewLayout.playerButtonMetrics
             let offset = dismissalOffset ?? dragOffset
 
             Button {
                 viewState.performOverlayAction(action.id)
             } label: {
                 action.label
+                    .font(metrics.font)
+                    .fontWeight(.semibold)
+                    .padding(.horizontal, metrics.actionHorizontalPadding)
+                    .padding(.vertical, metrics.padding)
+                    .frame(minHeight: metrics.height)
+                    #if os(iOS)
+                    .contentShape(.interaction, Rectangle())
+                    #else
+                    .contentShape(Capsule())
+                    #endif
             }
             .buttonStyle(OverlayActionButtonStyle())
             .coordinatedFocus(action.focusID)
@@ -122,9 +136,6 @@ extension VideoPlayer {
 
     private struct OverlayActionButtonStyle: ButtonStyle {
 
-        @AdaptiveLayout
-        private var viewLayout
-
         @Environment(\.isFocused)
         private var isFocused
         @Environment(\.isEnabled)
@@ -135,15 +146,13 @@ extension VideoPlayer {
         @ContentBuilder
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .font(.headline)
-                .fontWeight(.semibold)
                 .foregroundStyle(.black)
                 .symbolRenderingMode(.monochrome)
-                .padding(.horizontal, viewLayout.isLarge ? 28 : 20)
-                .padding(.vertical, viewLayout.isLarge ? 16 : 10)
-                .frame(minHeight: 44)
-                .background(.white, in: Capsule())
-                .contentShape(Capsule())
+                .background {
+                    Capsule()
+                        .fill(.white)
+                        .allowsHitTesting(false)
+                }
                 .scaleEffect(isFocused && !reduceMotion ? 1.08 : 1)
                 .shadow(color: .black.opacity(isFocused ? 0.5 : 0.2), radius: isFocused ? 12 : 4)
                 .opacity(isEnabled ? (configuration.isPressed ? 0.65 : 1) : 0.5)

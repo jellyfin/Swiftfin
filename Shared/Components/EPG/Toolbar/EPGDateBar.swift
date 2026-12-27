@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import SwiftUI
 
 // TODO: Have pills use `SelectionTrack` instead
@@ -27,7 +26,7 @@ struct EPGDateBar: View {
         AlternateLayoutView {
             ZStack {
                 ForEach(viewModel.availableDates, id: \.self) { date in
-                    Text(date.formatted(.dateTime.weekday(.abbreviated).day()))
+                    Text(date, format: .guideDate(includesMonth: false))
                 }
 
                 Image(systemName: "paintpalette")

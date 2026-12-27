@@ -13,7 +13,10 @@ import SwiftUI
 extension VideoPlayer.PlaybackControls {
 
     func startSpeedBoost() {
-        guard mediaSession.canControlPlayback, !isSpeedBoosting, speedBoostTimer == nil else { return }
+        guard mediaSession.canControlPlayback,
+              !mediaSession.item.isLiveStream,
+              !isSpeedBoosting,
+              speedBoostTimer == nil else { return }
 
         viewState.setInteraction(.speedBoost, active: true)
 
@@ -27,7 +30,7 @@ extension VideoPlayer.PlaybackControls {
                 mediaSession.rate = multiplier.rawValue
 
                 toaster.present(
-                    Text(multiplier.displayTitle),
+                    multiplier.displayText,
                     systemName: "forward.fill"
                 )
             }

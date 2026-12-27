@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 enum ContentGroupSource: Codable, Hashable, Displayable, SystemImageable {
 
@@ -16,7 +16,7 @@ enum ContentGroupSource: Codable, Hashable, Displayable, SystemImageable {
     case liveTV(LiveTVGroupConfiguration)
     case genres(GenresGroupConfiguration)
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case let .library(configuration):
             configuration.library?.displayTitle ?? L10n.libraries
@@ -25,7 +25,7 @@ enum ContentGroupSource: Codable, Hashable, Displayable, SystemImageable {
         case .nextUp:
             L10n.nextUp
         case let .liveTV(configuration):
-            configuration.element.displayTitle
+            configuration.element
         case .genres:
             L10n.genres
         }

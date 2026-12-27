@@ -11,12 +11,10 @@ import SwiftUI
 
 struct ItemImageDetailView: View {
 
-    @ObservedObject
-    var viewModel: ItemImageViewModel
-
     @Router
     private var router
 
+    let viewModel: ItemImageViewModel
     let imageInfo: ImageInfo
 
     private var imageSource: ImageSource? {
@@ -52,10 +50,9 @@ struct ItemImageDetailView: View {
 
             Section(L10n.details) {
                 if let width = imageInfo.width, let height = imageInfo.height {
-                    LabeledContent(
-                        L10n.dimensions,
-                        value: "\(width) x \(height)"
-                    )
+                    LabeledContent(L10n.dimensions) {
+                        Text(.init(width: width, height: height), format: .pixelDimensions)
+                    }
                 }
 
                 if let index = imageInfo.imageIndex {
@@ -105,15 +102,11 @@ struct ItemImageDetailView: View {
             }
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .deleted:
+            if case .deleted = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
-
-            case .updated:
-                break
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

@@ -7,11 +7,12 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, SystemImageable {
 
     typealias Group = (
-        displayTitle: String,
+        displayText: Text,
         keyPath: KeyPath<ItemFilterCollection, [AnyItemFilter]>,
         setter: @MainActor ([AnyItemFilter], FilterViewModel) -> Void,
         selectorType: SelectorType
@@ -28,7 +29,7 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
     case years
     case category
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .audioLanguage:
             L10n.audio
@@ -58,7 +59,7 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
         switch self {
         case .audioLanguage:
             (
-                displayTitle: displayTitle,
+                displayText: displayText,
                 keyPath: \ItemFilterCollection.audioLanguages.asAnyItemFilter,
                 setter: { $1.currentFilters.audioLanguages = $0.map(ItemLanguage.init) },
                 selectorType: .multi
@@ -66,7 +67,7 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
 
         case .category:
             (
-                displayTitle: displayTitle,
+                displayText: displayText,
                 keyPath: \ItemFilterCollection.categories.asAnyItemFilter,
                 setter: { $1.currentFilters.categories = $0.map(ChannelCategory.init) },
                 selectorType: .multi
@@ -74,7 +75,7 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
 
         case .genres:
             (
-                displayTitle: displayTitle,
+                displayText: displayText,
                 keyPath: \ItemFilterCollection.genres.asAnyItemFilter,
                 setter: { $1.currentFilters.genres = $0.map(ItemGenre.init) },
                 selectorType: .multi
@@ -82,7 +83,7 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
 
         case .letter:
             (
-                displayTitle: displayTitle,
+                displayText: displayText,
                 keyPath: \ItemFilterCollection.letter.asAnyItemFilter,
                 setter: { $1.currentFilters.letter = $0.map(ItemLetter.init) },
                 selectorType: .single
@@ -90,7 +91,7 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
 
         case .officialRatings:
             (
-                displayTitle: displayTitle,
+                displayText: displayText,
                 keyPath: \ItemFilterCollection.officialRatings.asAnyItemFilter,
                 setter: { $1.currentFilters.officialRatings = $0.map(ItemOfficialRating.init) },
                 selectorType: .multi
@@ -98,13 +99,13 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
 
         case .sortBy:
             (
-                displayTitle: L10n.order,
+                displayText: Text(L10n.order),
                 keyPath: \ItemFilterCollection.sortOrder.asAnyItemFilter,
                 setter: { $1.currentFilters.sortOrder = $0.map(ItemSortOrder.init) },
                 selectorType: .single
             )
             (
-                displayTitle: displayTitle,
+                displayText: displayText,
                 keyPath: \ItemFilterCollection.sortBy.asAnyItemFilter,
                 setter: { $1.currentFilters.sortBy = $0.map(ItemSortBy.init) },
                 selectorType: .single
@@ -112,7 +113,7 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
 
         case .subtitleLanguage:
             (
-                displayTitle: displayTitle,
+                displayText: displayText,
                 keyPath: \ItemFilterCollection.subtitleLanguages.asAnyItemFilter,
                 setter: { $1.currentFilters.subtitleLanguages = $0.map(ItemLanguage.init) },
                 selectorType: .multi
@@ -120,7 +121,7 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
 
         case .tags:
             (
-                displayTitle: displayTitle,
+                displayText: displayText,
                 keyPath: \ItemFilterCollection.tags.asAnyItemFilter,
                 setter: { $1.currentFilters.tags = $0.map(ItemTag.init) },
                 selectorType: .multi
@@ -128,7 +129,7 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
 
         case .traits:
             (
-                displayTitle: displayTitle,
+                displayText: displayText,
                 keyPath: \ItemFilterCollection.traits.asAnyItemFilter,
                 setter: { $1.currentFilters.traits = $0.map(ItemTrait.init) },
                 selectorType: .multi
@@ -136,7 +137,7 @@ enum ItemFilterType: String, CaseIterable, Displayable, Identifiable, Storable, 
 
         case .years:
             (
-                displayTitle: displayTitle,
+                displayText: displayText,
                 keyPath: \ItemFilterCollection.years.asAnyItemFilter,
                 setter: { $1.currentFilters.years = $0.map(ItemYear.init) },
                 selectorType: .multi

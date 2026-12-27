@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import SwiftUI
 
 enum ServerLogType: String, CaseIterable, Displayable, SystemImageable {
@@ -17,7 +16,7 @@ enum ServerLogType: String, CaseIterable, Displayable, SystemImageable {
     case system
     case other
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .directStream:
             L10n.directStream

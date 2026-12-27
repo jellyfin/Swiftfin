@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 struct ContentGroupConfiguration: Codable, Hashable, Identifiable, Displayable, SystemImageable {
 
@@ -24,11 +24,11 @@ struct ContentGroupConfiguration: Codable, Hashable, Identifiable, Displayable, 
         self.source = source
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         if let title, !title.isEmpty {
             title
         } else {
-            source.displayTitle
+            source
         }
     }
 

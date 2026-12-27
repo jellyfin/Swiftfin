@@ -207,8 +207,8 @@ extension SeriesEpisodeContentGroup {
             switch element {
             case .empty:
                 EpisodeStateCard(
-                    title: L10n.noResults,
-                    subHeader: .emptyDash,
+                    title: Text(L10n.noResults),
+                    subHeader: String.emptyDash.displayText,
                     content: L10n.noEpisodesAvailable,
                     systemImage: nil,
                     action: {}
@@ -220,8 +220,8 @@ extension SeriesEpisodeContentGroup {
 
             case let .error(error):
                 EpisodeStateCard(
-                    title: L10n.error,
-                    subHeader: .emptyDash,
+                    title: Text(L10n.error),
+                    subHeader: String.emptyDash.displayText,
                     content: error.localizedDescription,
                     systemImage: "arrow.clockwise",
                     action: refresh
@@ -229,8 +229,8 @@ extension SeriesEpisodeContentGroup {
 
             case .loading:
                 EpisodeStateCard(
-                    title: String.random(count: 10 ..< 20),
-                    subHeader: String.random(count: 7 ..< 12),
+                    title: String.random(count: 10 ..< 20).displayText,
+                    subHeader: String.random(count: 7 ..< 12).displayText,
                     content: String.random(count: 20 ..< 80),
                     systemImage: nil,
                     action: {}

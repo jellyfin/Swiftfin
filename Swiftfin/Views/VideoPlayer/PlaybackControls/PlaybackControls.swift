@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import SwiftUI
 
 extension VideoPlayer {
@@ -23,6 +22,9 @@ extension VideoPlayer {
         @Environment(MediaSession.self)
         private var mediaSession
 
+        @Toaster
+        private var toaster
+
         private var isScrubbing: Bool {
             viewState.isScrubbing
         }
@@ -31,6 +33,7 @@ extension VideoPlayer {
         private var supplementContent: some View {
             VideoPlayer.UIContainerViewController.SupplementContainerView()
                 .frame(height: viewState.supplementHeight)
+                .animation(nil, value: viewState.supplementHeight)
                 .frame(
                     height: max(0, viewState.supplementVisibleHeight - viewState.systemInsets.bottom),
                     alignment: .top
@@ -58,8 +61,12 @@ extension VideoPlayer {
                 PlaybackButtons()
                     .isVisible(viewState.visibleElements.contains(.playbackButtons))
                     .enabled(viewState.visibleElements.contains(.playbackButtons))
+                    .allowsHitTesting(viewState.visibleElements.contains(.playbackButtons))
             } progress: {
                 PlaybackProgress()
+                    .animation(nil, value: viewState.layoutSize.width)
+                    .animation(nil, value: viewState.systemInsets.leading)
+                    .animation(nil, value: viewState.systemInsets.trailing)
                     .isVisible(viewState.isPresentingProgress)
                     .enabled(viewState.isPresentingProgress)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,17 +87,14 @@ extension VideoPlayer {
             } supplements: {
                 supplementContent
             } toast: {
-                if viewState.toastProxy.isPresenting {
+                if toaster.isPresenting {
                     OverlayToastContent()
-                        .environmentObject(viewState.toastProxy)
                         .transition(.offset(y: -20).combined(with: .opacity))
                 }
             }
             .modifier(VideoPlayer.KeyCommandsModifier())
-            .environmentObject(viewState.toastProxy)
             .animation(.linear(duration: 0.1), value: isScrubbing)
             .animation(.bouncy(duration: 0.25), value: viewState.presentation)
-            .animation(.easeInOut(duration: 0.2), value: viewState.toastProxy.isPresenting)
             .disabled(mediaSession.state == .error)
         }
     }

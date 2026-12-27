@@ -117,7 +117,7 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                     .tag(-1)
 
                 ForEach(streams(secondary: secondary), id: \.index) { stream in
-                    Text(stream.displayTitle ?? L10n.unknown)
+                    stream.displayText
                         .tag(stream.index ?? -1)
                 }
             } label: {
@@ -125,7 +125,7 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
                 if let stream = streams(secondary: secondary)
                     .first(property: \.index, equalTo: playbackItem.subtitleTrackIndex(secondary: secondary)) {
-                    Text(stream.displayTitle ?? L10n.unknown)
+                    stream.displayText
                 } else {
                     Text(L10n.none)
                 }

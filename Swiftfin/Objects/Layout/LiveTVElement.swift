@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 enum LiveTVElement: CaseIterable, Codable, Hashable, Displayable, SystemImageable {
 
@@ -18,7 +18,7 @@ enum LiveTVElement: CaseIterable, Codable, Hashable, Displayable, SystemImageabl
     static let allCases: [Self] = [.quickLinks, .onNow, .recordings] +
         [ProgramSection.series, .movies, .kids, .sports, .news].map(Self.programCategory)
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .quickLinks:
             L10n.liveTV
@@ -27,7 +27,7 @@ enum LiveTVElement: CaseIterable, Codable, Hashable, Displayable, SystemImageabl
         case .recordings:
             L10n.recordings
         case let .programCategory(section):
-            section.displayTitle
+            section
         }
     }
 

@@ -8,19 +8,18 @@
 
 import Foundation
 import JellyfinAPI
+import SwiftUI
 
 extension CountryInfo: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         if let twoLetterISORegionName, let name = Locale.current.localizedString(forRegionCode: twoLetterISORegionName) {
-            return name
+            name
+        } else if let threeLetterISORegionName, let name = Locale.current.localizedString(forRegionCode: threeLetterISORegionName) {
+            name
+        } else {
+            displayName ?? L10n.unknown
         }
-
-        if let threeLetterISORegionName, let name = Locale.current.localizedString(forRegionCode: threeLetterISORegionName) {
-            return name
-        }
-
-        return displayName ?? L10n.unknown
     }
 }
 

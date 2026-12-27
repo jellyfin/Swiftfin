@@ -31,7 +31,7 @@ struct PosterGroupSettingsEditor: View {
     var body: some View {
         Picker(L10n.style, selection: $displayType) {
             ForEach(PosterDisplayType.allCases, id: \.self) { type in
-                Label(type.displayTitle, systemImage: type.systemImage)
+                Label(type)
                     .tag(type)
             }
         }

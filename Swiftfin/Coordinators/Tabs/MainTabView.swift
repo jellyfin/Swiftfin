@@ -54,17 +54,29 @@ struct MainTabView: View {
     }
 
     @ContentBuilder
+    private var settingsButton: some View {
+        if let userSession = userSessionManager.currentSession {
+            SettingsBarButton(userSession: userSession) {
+                isSettingsPresented = true
+            }
+        }
+    }
+
+    @ContentBuilder
     private func tabRoot(_ tab: TabCoordinator.TabData) -> some View {
         NavigationInjectionView(coordinator: tab.coordinator) {
             tab.item
                 .content
                 .withViewContext(.isTabRoot)
                 .toolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        if let userSession = userSessionManager.currentSession {
-                            SettingsBarButton(userSession: userSession) {
-                                isSettingsPresented = true
-                            }
+                    if #available(iOS 27, *) {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            settingsButton
+                        }
+                        .contentMarginsRemoved()
+                    } else {
+                        ToolbarItem(placement: .primaryAction) {
+                            settingsButton
                         }
                     }
                 }
@@ -82,7 +94,7 @@ struct MainTabView: View {
                     tabRoot(tab)
                 } label: {
                     Label(
-                        tab.item.displayTitle,
+                        tab.item,
                         systemImage: tab.item.systemImage
                     )
                     .symbolRenderingMode(.monochrome)

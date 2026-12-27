@@ -15,12 +15,14 @@ struct LatestInLibrary: BaseItemKindLibrary {
     let libraryItemTypes: [BaseItemKind]
     let parent: TitledLibraryParent
 
+    private let parentID: String?
+
     init(library: BaseItemDto) {
-        self.parent = .init(
-            displayTitle: L10n.latestWithString(library.displayTitle),
-            id: library.id
-        )
+        let title = L10n.latestWithString(library.displayTitle)
+
+        self.parent = .init(title: title, id: library.id ?? title)
         self.libraryItemTypes = library.supportedItemTypes
+        self.parentID = library.id
     }
 
     func retrievePage(
@@ -31,7 +33,7 @@ struct LatestInLibrary: BaseItemKindLibrary {
         parameters.enableUserData = true
         parameters.fields = PosterSubtitleField.itemFields
         parameters.limit = pageState.pageSize
-        parameters.parentID = parent.id
+        parameters.parentID = parentID
         parameters.userID = pageState.userSession.user.id
 
         let request = Paths.getLatestMedia(parameters: parameters)

@@ -7,6 +7,7 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 extension BaseItemDto: LibraryParent {
 
@@ -14,6 +15,10 @@ extension BaseItemDto: LibraryParent {
 
         let displayTitle: String
         let id: String
+
+        var displayText: Text {
+            displayTitle
+        }
 
         static let episodes = Grouping(displayTitle: L10n.episodes, id: "episodes")
         static let folders = Grouping(displayTitle: L10n.folders, id: "folders")
@@ -24,6 +29,10 @@ extension BaseItemDto: LibraryParent {
 
     var libraryType: BaseItemKind? {
         type
+    }
+
+    var pagingLibraryID: String {
+        id ?? displayTitle
     }
 
     var groupings: (defaultSelection: Grouping, elements: [Grouping])? {
@@ -93,7 +102,7 @@ extension BaseItemDto: LibraryParent {
     }
 
     func isRecursiveCollection(for grouping: Grouping?) -> Bool {
-        guard !isFolderCollection, grouping != .folders else { return false }
+        guard !isFolderCollection, grouping != .folders, libraryType != .boxSet else { return false }
         guard let collectionType, libraryType != .userView else { return true }
 
         if grouping == .episodes || grouping == .seasons {
