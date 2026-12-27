@@ -80,15 +80,38 @@ final class MediaSession {
     private var isAdvancingQueue = false
     let logger = Logger.swiftfin()
     private(set) var playbackItem: MediaPlayerItem?
-    private(set) var playbackRequestStatus: PlaybackRequestStatus = .playing
+    private(set) var playbackRequestStatus: PlaybackRequestStatus = .playing {
+        didSet {
+            if playbackRequestStatus == .paused {
+                endSpeedBoost()
+            }
+        }
+    }
+
     private(set) var playbackState = PlaybackState()
     private(set) var player: any MediaPlayer?
+    private(set) var localPlayer: any MediaPlayer?
     private let progressReporter: MediaProgressReporter
     let queue: any MediaPlayerQueue?
 
-    var rate: Double = Defaults[.VideoPlayer.Playback.playbackRate] {
-        didSet {
-            Defaults[.VideoPlayer.Playback.playbackRate] = rate
+    private var preferredRate = Defaults[.VideoPlayer.Playback.playbackRate]
+    private(set) var speedBoostRate: Double?
+    private(set) var rewindRate: Double?
+
+    var isRewinding: Bool {
+        rewindRate != nil
+    }
+
+    var rate: Double {
+        get {
+            can(.changePlaybackRate) ? (speedBoostRate ?? preferredRate) : 1
+        }
+        set {
+            guard can(.changePlaybackRate) else { return }
+
+            speedBoostRate = nil
+            preferredRate = newValue
+            Defaults[.VideoPlayer.Playback.playbackRate] = newValue
             player?.setRate(effectiveRate)
         }
     }
@@ -101,16 +124,30 @@ final class MediaSession {
         return min(max(rate, range.lowerBound), range.upperBound)
     }
 
+    func beginSpeedBoost(_ rate: Double) -> Bool {
+        guard can(.boostPlaybackSpeed), speedBoostRate == nil, rate.isFinite, let player else { return false }
+
+        let target = min(rate, player.supportedRates.upperBound)
+        guard target > effectiveRate else { return false }
+
+        speedBoostRate = target
+        player.setRate(target)
+        return true
+    }
+
+    @discardableResult
+    func endSpeedBoost() -> Double? {
+        guard speedBoostRate != nil else { return nil }
+
+        speedBoostRate = nil
+        player?.setRate(effectiveRate)
+        return effectiveRate
+    }
+
     var isRemotePlayback: Bool {
         player?.playbackLocation == .remote
     }
 
-    var canReturnToLocalPlayback: Bool {
-        isRemotePlayback && localPlayer != nil && state != .stopped && state != .error
-    }
-
-    @ObservationIgnored
-    private var localPlayer: any MediaPlayer?
     @ObservationIgnored
     private var handoffRecovery: (player: any MediaPlayer, intent: PlaybackIntent)?
     @ObservationIgnored
@@ -120,6 +157,7 @@ final class MediaSession {
 
     private(set) var seconds: Duration = .zero
     private(set) var observedSeconds: Duration = .zero
+    private(set) var hasPlaybackPosition = false
 
     @ObservationIgnored
     private var hasReportedPlayback = false
@@ -147,12 +185,9 @@ final class MediaSession {
         player != nil && state != .error && state != .stopped
     }
 
-    var canControlPlayback: Bool {
-        (state == .preparing || state == .playback) && playbackState.isReady
-    }
-
-    var canSeek: Bool {
-        canControlPlayback && playbackState.isSeekable && !item.isLiveStream
+    var isActivelyPlaying: Bool {
+        state == .playback && playbackState.isReady && playbackRequestStatus == .playing
+            && playbackState.isPlaying && !isRewinding && activity == nil
     }
 
     enum Activity: Equatable {
@@ -194,8 +229,36 @@ final class MediaSession {
         playbackItem?.baseItem ?? intent.item
     }
 
+    var itemRuntime: Duration? {
+        if let playbackItem {
+            return playbackItem.runtime
+        }
+
+        return intent.item.runtime
+    }
+
+    var progressPosition: Duration {
+        if hasPlaybackPosition || seconds > .zero {
+            return seconds
+        }
+
+        return intent.configuration.startPosition(for: intent.item)
+    }
+
     var duration: Duration? {
-        playbackState.duration ?? item.runtime
+        playbackState.duration ?? itemRuntime
+    }
+
+    var nextChapterStart: Duration? {
+        playbackItem?.chapters.split(after: seconds, sortedBy: \.startSeconds).after.first?.startSeconds
+    }
+
+    var previousChapterStart: Duration? {
+        guard let started = playbackItem?.chapters.split(after: seconds, sortedBy: \.startSeconds).atOrBefore,
+              let current = started.last,
+              let previous = started.dropLast().last else { return nil }
+
+        return seconds - current.startSeconds > .seconds(3) ? current.startSeconds : previous.startSeconds
     }
 
     var playbackBitrate: PlaybackBitrate {
@@ -275,10 +338,9 @@ final class MediaSession {
     /// Re-negotiate for each destination, retaining the local engine and desired transport state.
     @discardableResult
     func transfer(to destination: any MediaPlayer) -> Task<Void, Never>? {
-        guard let player,
+        guard hasActivePlayback,
+              let player,
               player !== destination,
-              state != .stopped,
-              state != .error,
               destination.mediaSession == nil else { return nil }
 
         let snapshot = currentIntent()
@@ -291,16 +353,16 @@ final class MediaSession {
 
     @discardableResult
     func returnToLocalPlayback() -> Task<Void, Never>? {
-        guard canReturnToLocalPlayback, let localPlayer else { return nil }
+        guard can(.returnToLocalPlayback), let localPlayer else { return nil }
 
         handoffRecovery = nil
         return resolve(currentIntent(), using: localPlayer)
     }
 
     private func currentIntent() -> PlaybackIntent {
-        guard playbackItem != nil else { return intent }
+        guard let playbackItem else { return intent }
 
-        var intent = playbackItem?.resumingIntent(at: seconds) ?? intent
+        var intent = playbackItem.resumingIntent(at: seconds)
         intent.queue = queue
         return intent
     }
@@ -457,12 +519,12 @@ final class MediaSession {
             commandError = L10n.unableToTransferPlayback
             return
         }
-        if canReturnToLocalPlayback {
+        if can(.returnToLocalPlayback) {
             returnToLocalPlayback()
             commandError = L10n.remotePlaybackFailed
             return
         }
-        if canControlPlayback {
+        if can(.controlPlayback) {
             intent = currentIntent()
             intent.configuration.startSeconds = observedSeconds
         }
@@ -517,6 +579,7 @@ final class MediaSession {
 
         guard queueAdvanceTask == nil else { return }
 
+        endSpeedBoost()
         isAdvancingQueue = true
         let id = resolutionID
         queueAdvanceTask = Task { [weak self] in
@@ -554,9 +617,26 @@ final class MediaSession {
     }
 
     func togglePlayPause() {
-        guard canControlPlayback else { return }
+        guard can(.controlPlayback) else { return }
 
         setPlaybackRequestStatus(status: playbackRequestStatus == .playing ? .paused : .playing)
+    }
+
+    func beginRewind(_ rate: Double) -> Bool {
+        guard can(.rewind), rate.isFinite, rate > 0 else { return false }
+
+        rewindRate = rate
+        player?.pause()
+        return true
+    }
+
+    func endRewind() {
+        guard isRewinding else { return }
+
+        rewindRate = nil
+        if playbackRequestStatus == .playing, can(.controlPlayback) {
+            player?.play()
+        }
     }
 
     func retry() {
@@ -567,7 +647,7 @@ final class MediaSession {
 
     /// Native controls (such as AVKit PiP) can change the desired transport state.
     func playerDidRequestPlayback(_ status: PlaybackRequestStatus, from player: any MediaPlayer) {
-        guard self.player === player, canControlPlayback else { return }
+        guard self.player === player, can(.controlPlayback), !isRewinding else { return }
 
         playbackRequestStatus = status
     }
@@ -577,6 +657,9 @@ final class MediaSession {
 
         if playbackState != snapshot {
             playbackState = snapshot
+            if !can(.boostPlaybackSpeed) {
+                endSpeedBoost()
+            }
         }
 
         if state == .preparing, snapshot.isReady, resolutionTask == nil {
@@ -606,6 +689,10 @@ final class MediaSession {
     func playerDidUpdatePosition(_ position: Duration, from player: any MediaPlayer) {
         guard self.player === player, playbackItem != nil, state == .preparing || state == .playback else { return }
 
+        if !hasPlaybackPosition, state == .playback, position > .zero {
+            hasPlaybackPosition = true
+        }
+
         timeline.observe(position)
         publishTimeline()
         playbackEventSubject.send(.positionChanged)
@@ -613,14 +700,25 @@ final class MediaSession {
 
     @discardableResult
     func seek(to position: Duration) -> Bool {
-        guard canSeek else { return false }
+        requestSeek(to: position, isJump: false)
+    }
+
+    @discardableResult
+    func seek(by offset: Duration) -> Bool {
+        requestSeek(to: seconds + offset, isJump: true)
+    }
+
+    private func requestSeek(to position: Duration, isJump: Bool) -> Bool {
+        guard can(.seek) else { return false }
 
         let origin = seconds
         let previousRequest = timeline.pending?.id
 
-        timeline.requestSeek(to: position, duration: duration)
+        timeline.requestSeek(to: position, duration: duration, isJump: isJump)
 
         if let request = timeline.pending, request.id != previousRequest {
+            hasPlaybackPosition = true
+            endSpeedBoost()
             playbackEventSubject.send(.seekRequested(request, origin: origin))
         }
 
@@ -629,11 +727,6 @@ final class MediaSession {
         scheduleSeek()
 
         return true
-    }
-
-    @discardableResult
-    func seek(by offset: Duration) -> Bool {
-        seek(to: seconds + offset)
     }
 
     private func scheduleSeek() {
@@ -648,7 +741,7 @@ final class MediaSession {
             }
 
             guard let self, let request = timeline.beginSeek() else { return }
-            guard canSeek else {
+            guard can(.seek) else {
                 playerDidCompleteSeek(request, position: nil, from: player)
                 return
             }
@@ -706,10 +799,13 @@ final class MediaSession {
     }
 
     private func resetPlayback() {
+        speedBoostRate = nil
+        rewindRate = nil
         seekDispatchTask = nil
         seekTimeoutTask = nil
         player?.cancelSeek()
 
+        hasPlaybackPosition = false
         timeline.reset()
         playbackState = PlaybackState()
         publishTimeline()
@@ -726,7 +822,7 @@ final class MediaSession {
     }
 
     func setBitrate(bitrate: PlaybackBitrate) {
-        guard canControlPlayback else { return }
+        guard can(.controlPlayback) else { return }
 
         var intent = currentIntent()
         intent.configuration.requestedBitrate = bitrate
@@ -734,7 +830,7 @@ final class MediaSession {
     }
 
     func setResolution(resolution: PlaybackResolution) {
-        guard canControlPlayback else { return }
+        guard can(.controlPlayback) else { return }
 
         var intent = currentIntent()
         intent.configuration.maxResolution = resolution
@@ -743,7 +839,7 @@ final class MediaSession {
 
     /// An item requests a new stream after changing its own playback configuration.
     func reload(_ item: MediaPlayerItem) {
-        guard playbackItem === item, canControlPlayback else { return }
+        guard playbackItem === item, can(.controlPlayback) else { return }
 
         resolve(item.resumingIntent(at: seconds))
     }

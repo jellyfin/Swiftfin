@@ -38,7 +38,7 @@ final class PlaybackTemporaryFiles {
 
     /// Downloads the provider's images in order, one at a time, ahead of use.
     ///
-    /// Stops at the first image that fails, since trickplay doesn't say how many sheets exist.
+    /// Stops at the first failure, including the end of a series with no known sheet count.
     func download(for provider: PreviewImageProvider) {
         guard !isRemoved, preloadTask == nil else { return }
 
@@ -59,8 +59,10 @@ final class PlaybackTemporaryFiles {
         if let latestImage, latestImage.id == id {
             image = latestImage.image
         } else {
+            // Keep shared downloads running but skip decoding a sheet we have already left.
+            latestImage?.image.cancel()
             image = Task { [weak self] in
-                guard let file = await self?.file(for: id) else { return nil }
+                guard !Task.isCancelled, let file = await self?.file(for: id), !Task.isCancelled else { return nil }
 
                 return await UIImage(contentsOfFile: file.path)?.byPreparingForDisplay()
             }
@@ -71,11 +73,11 @@ final class PlaybackTemporaryFiles {
         let value = await image.value
 
         // Let a later lookup retry a failed image.
-        if value == nil, latestImage?.id == id {
+        if value == nil, latestImage?.image == image {
             latestImage = nil
         }
 
-        return value
+        return isRemoved ? nil : value
     }
 
     /// Downloads once and shares the result. Cancelling a caller doesn't cancel the download.
@@ -148,6 +150,7 @@ final class PlaybackTemporaryFiles {
         preloadTask?.cancel()
         files.values.forEach { $0.cancel() }
         files.removeAll()
+        latestImage?.image.cancel()
         latestImage = nil
 
         session.invalidateAndCancel()

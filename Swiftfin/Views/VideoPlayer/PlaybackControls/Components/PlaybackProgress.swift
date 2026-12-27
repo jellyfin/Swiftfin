@@ -19,15 +19,17 @@ import SwiftUI
 
 extension VideoPlayer.PlaybackControls {
 
-    struct PlaybackProgress: View {
+    struct PlaybackProgressContent: View {
 
         private struct GlassSliderStyle: SliderContainerStyle {
+
+            let positionAnimation: PlaybackPositionAnimation
 
             @ContentBuilder
             func makeBody(configuration: SliderContainerStyleConfiguration) -> some View {
                 CapsuleSliderStyle()
                     .makeBody(configuration: configuration)
-                    .animation(.linear(duration: 0.05), value: configuration.value)
+                    .animation(positionAnimation.animation(at: configuration.progress), value: configuration.progress)
                     .background {
                         // Glass must not composite or clip the expanding progress fill.
                         Color.clear
@@ -50,8 +52,6 @@ extension VideoPlayer.PlaybackControls {
 
         @Environment(ViewState.self)
         private var viewState
-        @Environment(\.accessibilityReduceMotion)
-        private var reduceMotion
         @Environment(MediaSession.self)
         private var mediaSession
 
@@ -59,16 +59,21 @@ extension VideoPlayer.PlaybackControls {
         private var isAccessibilityFocused: Bool
 
         @State
-        private var announcedSeconds: Duration = .zero
+        private var focusedSeconds: Duration?
 
         @State
         private var currentTranslation: CGPoint = .zero
+        @GestureState
+        private var isPressed = false
 
-        @State
-        private var sliderSize: CGSize = .zero
+        let positionAnimation: PlaybackPositionAnimation
 
         private var isScrubbing: Bool {
             viewState.isScrubbing
+        }
+
+        private var isActive: Bool {
+            isScrubbing || (isPressed && mediaSession.can(.seek))
         }
 
         private var isLoading: Bool {
@@ -79,45 +84,8 @@ extension VideoPlayer.PlaybackControls {
             isScrubbing && (currentTranslation.y >= 60)
         }
 
-        private var previewXOffset: CGFloat {
-            guard sliderSize.width.isFinite, sliderSize.width > 0 else { return 0 }
-
-            let videoWidth = 85 * videoSizeAspectRatio
-            let p = (sliderSize.width * scrubbedProgress) - (videoWidth / 2)
-
-            return clamp(p, min: 0, max: max(0, sliderSize.width - videoWidth))
-        }
-
-        private var scrubbedProgress: Double {
-            guard let runtime = mediaSession.item.runtime, runtime > .zero else { return 0 }
-
-            let progress = scrubbedSeconds / runtime
-            guard progress.isFinite else { return 0 }
-
-            return clamp(progress, min: 0, max: 1)
-        }
-
         private var scrubbedSeconds: Duration {
             viewState.scrubbedSeconds
-        }
-
-        private var videoSizeAspectRatio: CGFloat {
-            guard let aspectRatio = (mediaSession.player as? any VideoMediaPlayer)?
-                .videoState
-                .videoSize
-                .aspectRatio
-            else {
-                return 1.77
-            }
-
-            return clamp(aspectRatio, min: 0.25, max: 4)
-        }
-
-        private var sliderTotal: Double {
-            let total = (mediaSession.item.runtime ?? .zero).seconds
-            guard total.isFinite, total > 0 else { return 1 }
-
-            return total
         }
 
         @ContentBuilder
@@ -149,19 +117,16 @@ extension VideoPlayer.PlaybackControls {
             AlternateLayoutView {
                 EmptyHitTestView()
                     .frame(height: 10)
-                    .trackingSize($sliderSize)
             } content: {
                 SliderContainer(
-                    value: Bindable(viewState).scrubbedSeconds.map(
-                        getter: { $0.seconds },
-                        setter: { .seconds($0) }
-                    ),
-                    total: sliderTotal,
-                    isScrollingEnabled: mediaSession.canSeek
+                    value: Bindable(viewState).scrubbedPercentage,
+                    total: 100,
+                    isScrollingEnabled: mediaSession.can(.seek)
                 )
                 .translation($currentTranslation)
                 .valueDamping(isSlowScrubbing ? 0.1 : 1)
                 .gesturePadding(30)
+                .minimumDragDistance(3)
                 .onEditingChanged { newValue in
                     if newValue {
                         viewState.beginScrub()
@@ -170,27 +135,33 @@ extension VideoPlayer.PlaybackControls {
                     }
                 }
                 .onEditingCancelled { viewState.cancelScrub() }
-                .sliderContainerStyle(GlassSliderStyle())
+                .sliderContainerStyle(GlassSliderStyle(positionAnimation: positionAnimation))
                 .if(chapterSlider) { view in
                     view.ifLet(mediaSession.item.chapters) { view, chapters in
                         if chapters.isEmpty {
                             view
                         } else {
-                            view.inverseMask { ChapterTrackMask(chapters: chapters, runtime: mediaSession.item.runtime ?? .zero) }
+                            view.inverseMask { ChapterTrackMask(chapters: chapters, runtime: mediaSession.itemRuntime ?? .zero) }
                         }
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: isScrubbing ? 20 : 10)
-                .foregroundStyle(mediaSession.canSeek ? Color.white : Color.gray)
-                .phaseAnimator(isLoading && !reduceMotion ? [false, true] : [false]) { content, dimmed in
+                .frame(height: isActive ? 20 : 10)
+                .simultaneousGesture(
+                    SpatialEventGesture().updating($isPressed) { events, pressed, _ in
+                        pressed = events.contains { $0.phase == .active }
+                    },
+                    isEnabled: mediaSession.can(.seek)
+                )
+                .foregroundStyle(mediaSession.can(.seek) ? Color.white : Color.gray)
+                .phaseAnimator(isLoading ? [false, true] : [false]) { content, dimmed in
                     content.opacity(dimmed ? 0.8 : 1)
                 } animation: { _ in
                     .easeInOut(duration: 1.1)
                 }
             }
             .frame(height: 10)
-            .disabled(!mediaSession.canSeek)
+            .disabled(!mediaSession.can(.seek))
         }
 
         private func accessibilityAdjust(_ direction: AccessibilityAdjustmentDirection) {
@@ -202,41 +173,36 @@ extension VideoPlayer.PlaybackControls {
 
             guard interval != .zero, mediaSession.seek(by: interval) else { return }
 
-            announcedSeconds = mediaSession.seconds
+            focusedSeconds = isAccessibilityFocused ? mediaSession.seconds : nil
         }
 
         @ContentBuilder
         var body: some View {
-            VStack(spacing: 5) {
+            VStack(spacing: 9) {
                 if mediaSession.item.isLiveStream {
                     liveIndicator
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     capsuleSlider
-                        .trackingSize($sliderSize)
                         .accessibilityElement()
                         .accessibilityLabel(L10n.playbackPosition)
-                        .accessibilityValue(Text(announcedSeconds, format: .playbackPosition(total: mediaSession.item.runtime)))
-                        .accessibilityAdjustableAction(accessibilityAdjust)
+                        .modifier(VideoPlayer.PlaybackPositionAccessibilityValue { focusedSeconds ?? scrubbedSeconds })
+                        .if(mediaSession.can(.seek)) { $0.accessibilityAdjustableAction(accessibilityAdjust) }
                         .accessibilityFocused($isAccessibilityFocused)
                         .contentShape(.accessibility, Rectangle().inset(by: -15))
+                        .overlay {
+                            PlaybackStatusBubble(isEditing: isScrubbing, positionAnimation: positionAnimation)
+                        }
 
-                    SplitTimeStamp()
-                        .offset(y: isScrubbing ? 5 : 0)
+                    SplitTimeStamp(positionAnimation: positionAnimation)
+                        .offset(y: isActive ? 5 : 0)
                 }
             }
             .frame(maxWidth: .infinity)
-            .animation(.bouncy(duration: 0.4, extraBounce: 0.1), value: isScrubbing)
+            .animation(.bouncy(duration: 0.25, extraBounce: 0.1), value: isActive)
             .overlay(alignment: .topLeading) {
-                if isScrubbing, let previewImageProvider = mediaSession.playbackItem?.previewImageProvider {
-                    PreviewImageView(previewImageProvider: previewImageProvider)
-                        .aspectRatio(videoSizeAspectRatio, contentMode: .fit)
-                        .frame(height: 85)
-                        .posterBorder()
-                        .cornerRadius(ratio: 1 / 30, of: \.width)
-                        .offset(x: previewXOffset, y: -100)
-                        .accessibilityHidden(true)
-                }
+                ScrubPreview(height: 85, spacing: 15, positionAnimation: positionAnimation)
+                    .accessibilityHidden(true)
             }
             .overlay(alignment: .bottom) {
                 if isSlowScrubbing {
@@ -246,19 +212,36 @@ extension VideoPlayer.PlaybackControls {
                         .accessibilityHidden(true)
                 }
             }
+            .onChange(of: isPressed && mediaSession.can(.seek)) { _, pressed in
+                viewState.setInteraction(.seekPress, active: pressed)
+            }
+            .onDisappear {
+                viewState.setInteraction(.seekPress, active: false)
+            }
             .onChange(of: isSlowScrubbing) {
                 guard isScrubbing else { return }
 
                 UIDevice.impact(.soft)
             }
-            .onChange(of: scrubbedSeconds) {
-                guard !isAccessibilityFocused else { return }
-
-                announcedSeconds = scrubbedSeconds
-            }
             .onChange(of: isAccessibilityFocused, initial: true) {
-                announcedSeconds = scrubbedSeconds
+                focusedSeconds = isAccessibilityFocused ? scrubbedSeconds : nil
             }
+        }
+    }
+}
+
+extension VideoPlayer {
+
+    struct PlaybackPositionAccessibilityValue: ViewModifier {
+
+        @Environment(MediaSession.self)
+        private var mediaSession
+
+        let position: () -> Duration
+
+        @ContentBuilder
+        func body(content: Content) -> some View {
+            content.accessibilityValue(Text(position(), format: .playbackPosition(total: mediaSession.itemRuntime)))
         }
     }
 }

@@ -19,22 +19,6 @@ struct MediaChaptersSupplement {
         let started = chapters.split(after: seconds, sortedBy: \.startSeconds).atOrBefore
         return (started.last ?? chapters.first)?.id
     }
-
-    func nextChapterStart(after seconds: Duration) -> Duration? {
-        chapters.split(after: seconds, sortedBy: \.startSeconds).after.first?.startSeconds
-    }
-
-    func previousChapterStart(before seconds: Duration) -> Duration? {
-        let started = chapters.split(after: seconds, sortedBy: \.startSeconds).atOrBefore
-        guard let current = started.last else { return chapters.first?.startSeconds }
-
-        // Restart the current chapter once playback is more than three seconds into it.
-        if seconds - current.startSeconds > .seconds(3) {
-            return current.startSeconds
-        }
-
-        return started.dropLast().last?.startSeconds ?? current.startSeconds
-    }
 }
 
 extension MediaChaptersSupplement: VideoPlayerSupplement {
@@ -58,9 +42,8 @@ extension MediaChaptersSupplement: VideoPlayerSupplement {
         var supplement: MediaChaptersSupplement
 
         private func select(chapter: ChapterInfo.FullInfo) {
-            guard let startSeconds = chapter.chapterInfo.startSeconds else { return }
+            guard let startSeconds = chapter.chapterInfo.startSeconds, mediaSession.seek(to: startSeconds) else { return }
 
-            mediaSession.seek(to: startSeconds)
             mediaSession.setPlaybackRequestStatus(status: .playing)
         }
 

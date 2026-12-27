@@ -38,7 +38,7 @@ private struct GestureViewRepresentable: PlatformViewRepresentable {
 
     func updateUIView(_ uiView: UIView, context: Context) {
         context.coordinator.longPressAction = context.environment.longPressAction
-        context.coordinator.panAction = context.environment.panAction
+        context.coordinator.panAction = context.environment.panGestureDirection.isEmpty ? nil : context.environment.panAction
         context.coordinator.pinchAction = context.environment.pinchAction
         context.coordinator.tapAction = context.environment.tapGestureAction
 
@@ -108,7 +108,7 @@ private struct GestureViewRepresentable: PlatformViewRepresentable {
 
         var tapAction: TapAction? {
             didSet {
-                doubleTouchGesture.isEnabled = tapAction != nil
+                doubleTouchGesture.isEnabled = tapAction?.allowsDoubleTouch == true
                 tapGesture.isEnabled = tapAction != nil
             }
         }

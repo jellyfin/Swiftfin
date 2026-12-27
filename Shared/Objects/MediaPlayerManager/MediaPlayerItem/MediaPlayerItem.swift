@@ -38,6 +38,12 @@ final class MediaPlayerItem {
         }
     }
 
+    var currentMediaSession: MediaSession? {
+        guard let mediaSession, mediaSession.playbackItem === self else { return nil }
+
+        return mediaSession
+    }
+
     let mediaSource: MediaSourceInfo
     let playSessionID: String
     private let runtimeTicks: Int?
@@ -98,6 +104,12 @@ final class MediaPlayerItem {
 
             return !isRebuildRequired(type: .subtitle, from: -1, to: index)
         }
+    }
+
+    var runtime: Duration? {
+        guard let runtimeTicks else { return sharedItem.snapshot.runtime }
+
+        return runtimeTicks > 0 ? .ticks(runtimeTicks) : nil
     }
 
     /// Applies local playback overrides to the latest shared metadata
@@ -176,7 +188,7 @@ final class MediaPlayerItem {
 
     /// Begin observations after the mediaSession has completed installation.
     func activate() {
-        guard let mediaSession, mediaSession.playbackItem === self else { return }
+        guard let mediaSession = currentMediaSession else { return }
 
         segments = MediaSegmentObserver(item: self)
 
@@ -193,10 +205,6 @@ final class MediaPlayerItem {
         PlaybackIntent(item: baseItem, configuration: with(configuration) {
             $0.startSeconds = max(.zero, position)
         })
-    }
-
-    var canSelectTracks: Bool {
-        mediaSession?.playbackItem === self && mediaSession?.canControlPlayback == true
     }
 
     /// Decides whether a track change can be performed by the player in place, or whether the server must produce a new stream.
@@ -292,7 +300,7 @@ final class MediaPlayerItem {
 
     /// Makes a requested sidecar available without changing persistent or temporary choices.
     func prepareSubtitle(at index: Int) async -> Bool {
-        guard !Task.isCancelled, mediaSession?.playbackItem === self else {
+        guard !Task.isCancelled, currentMediaSession != nil else {
             return false
         }
 

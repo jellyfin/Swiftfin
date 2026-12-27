@@ -59,7 +59,6 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                 button
                     .id(isAutoPlayEnabled)
             }
-            .disabled(mediaSession.queue == nil)
         }
     }
 }

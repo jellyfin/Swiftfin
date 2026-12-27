@@ -842,6 +842,10 @@ internal enum L10n {
   internal static let hint = L10n.tr("Localizable", "hint", fallback: "Hint")
   /// History
   internal static let history = L10n.tr("Localizable", "history", fallback: "History")
+  /// Hold left to rewind
+  internal static let holdLeftSpeed = L10n.tr("Localizable", "holdLeftSpeed", fallback: "Hold left to rewind")
+  /// Hold right to fast forward
+  internal static let holdRightSpeed = L10n.tr("Localizable", "holdRightSpeed", fallback: "Hold right to fast forward")
   /// Home
   internal static let home = L10n.tr("Localizable", "home", fallback: "Home")
   /// Horizontal pan

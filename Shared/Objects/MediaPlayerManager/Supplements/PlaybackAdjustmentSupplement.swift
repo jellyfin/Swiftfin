@@ -19,6 +19,7 @@ struct PlaybackAdjustmentSupplement {
     let presets: [Double]
     let resetValue: Double
     let formatValue: (Double) -> Text
+    var persistsAcrossItems = false
 
     var preferredFocusID: String {
         "\(VideoPlayer.ViewState.Focus.supplementContent(id)).slider"
@@ -144,7 +145,8 @@ extension PlaybackAdjustmentSupplement {
             resetValue: 1,
             formatValue: { minutes in
                 Text(start.addingTimeInterval(minutes * 60), format: .sleepTimerDeadline())
-            }
+            },
+            persistsAcrossItems: true
         )
     }
 

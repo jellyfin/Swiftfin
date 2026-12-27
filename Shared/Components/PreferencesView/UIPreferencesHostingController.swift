@@ -71,6 +71,10 @@ class UIPreferencesHostingController: UIHostingController<AnyView> {
                 keyCommand.subtitle = action.subtitle
                 keyCommand.wantsPriorityOverSystemBehavior = true
 
+                if #available(iOS 26, *) {
+                    keyCommand.repeatBehavior = .nonRepeatable
+                }
+
                 return keyCommand
             }
         }

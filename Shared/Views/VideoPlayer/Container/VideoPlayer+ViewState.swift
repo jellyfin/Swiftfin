@@ -62,7 +62,7 @@ extension VideoPlayer {
 
             case pan
             case pinch
-            case speedBoost
+            case seekPress
             case button(UUID)
             case menu(UUID)
         }
@@ -106,7 +106,8 @@ extension VideoPlayer {
 
         #if os(tvOS)
         private func focusPlaybackControls() {
-            focusCoordinator.focus(mediaSession?.item.isLiveStream == true ? Focus.controls : Focus.progress)
+            // The progress bar can receive focus before seeking is available.
+            focusCoordinator.focus(mediaSession?.item.isLiveStream == false ? Focus.progress : Focus.controls)
         }
 
         func updateOverlayActionFocus(previousIDs: [String] = []) {
@@ -149,6 +150,7 @@ extension VideoPlayer {
             didSet {
                 if isGestureLocked {
                     cancelScrub()
+                    mediaSession?.endSpeedBoost()
                     zoom.endInteraction()
                     setInteraction(.pan, active: false)
                     setInteraction(.pinch, active: false)
@@ -173,7 +175,11 @@ extension VideoPlayer {
         }
 
         var isScrubbing: Bool {
-            scrubPosition != nil
+            scrubOriginSeconds != nil
+        }
+
+        var scrubPreviewImageProvider: PreviewImageProvider? {
+            isScrubbing ? mediaSession?.playbackItem?.previewImageProvider : nil
         }
 
         var selectedSupplementID: String? {
@@ -284,16 +290,12 @@ extension VideoPlayer {
         var visibleElements: Set<Element> {
             guard !isGestureLocked else { return [] }
 
-            if isScrubbing {
-                return [.progress]
-            }
-
-            switch presentation {
+            switch isScrubbing ? .progress : presentation {
             case .hidden:
                 return []
 
             case .progress:
-                return [.progress]
+                return ViewLayout.platformDefault.isLarge ? [.progress, .dimming] : [.progress]
 
             case .controls:
                 var elements: Set<Element> = [.progress, .toolbar, .playbackButtons, .dimming]
@@ -321,31 +323,29 @@ extension VideoPlayer {
             }
         }
 
-        var originalPlaybackRate: Double?
-
         let focusCoordinator: FocusCoordinator = .init()
         let jumpProgressObserver: JumpProgressObserver = .init()
 
-        private var scrubPosition: Duration? {
+        private(set) var scrubOriginSeconds: Duration? {
             didSet {
-                if (oldValue == nil) != (scrubPosition == nil) {
-                    freezePlaybackTimeIfHidden()
-                    refreshAutoDismiss()
-                }
+                freezePlaybackTimeIfHidden()
+                refreshAutoDismiss()
             }
         }
+
+        private(set) var scrubPosition: Duration = .zero
 
         private var hiddenPlaybackSeconds: Duration = .zero
 
         /// Keep hidden progress mounted without observing the live timeline.
         /// Playback actions and new scrubs must still use the session's time.
         var playbackSeconds: Duration {
-            isPresentingProgress ? mediaSession?.seconds ?? .zero : hiddenPlaybackSeconds
+            isPresentingProgress ? mediaSession?.progressPosition ?? .zero : hiddenPlaybackSeconds
         }
 
         var scrubbedSeconds: Duration {
             get {
-                scrubPosition ?? playbackSeconds
+                isScrubbing ? scrubPosition : playbackSeconds
             }
             set {
                 guard isScrubbing else { return }
@@ -370,16 +370,14 @@ extension VideoPlayer {
         #if os(iOS)
         var panHandlingAction: any _PanHandlingAction?
         var didSwipe: Bool = false
-        var lastTapLocation: CGPoint?
+        var lastTap: (isLeft: Bool, time: ContinuousClock.Instant)?
 
         var isAccessibilityFocusOnVideo: Bool = false {
             didSet { refreshAutoDismiss() }
         }
 
         func cancelTapGesture() {
-            lastTapLocation = nil
-            jumpProgressObserver.timer.stop()
-            jumpProgressObserver.reset()
+            lastTap = nil
         }
         #endif
 
@@ -392,39 +390,47 @@ extension VideoPlayer {
 
         #endif
 
-        private(set) var scrubOriginSeconds: Duration?
+        @discardableResult
+        func beginSpeedBoost(_ rate: Double) -> Bool {
+            guard mediaSession?.beginSpeedBoost(rate) == true else { return false }
+
+            jumpProgressObserver.reset()
+            return true
+        }
 
         func beginScrub() {
-            guard !isScrubbing, !isGestureLocked, mediaSession?.canSeek == true else { return }
+            guard !isScrubbing, !isGestureLocked, let mediaSession, mediaSession.can(.seek) else { return }
 
-            scrubOriginSeconds = mediaSession?.seconds
-            scrubPosition = scrubOriginSeconds
+            jumpProgressObserver.reset()
+            scrubPosition = mediaSession.seconds
+            scrubOriginSeconds = scrubPosition
         }
 
         func commitScrub(resumePlayback: Bool = false) {
             guard isScrubbing else { return }
 
-            mediaSession?.seek(to: scrubbedSeconds)
-
-            if resumePlayback {
+            let target = scrubPosition
+            scrubOriginSeconds = nil
+            let didSeek = mediaSession?.seek(to: target) == true
+            if didSeek, resumePlayback {
                 mediaSession?.setPlaybackRequestStatus(status: .playing)
             }
-
-            scrubPosition = nil
-            scrubOriginSeconds = nil
         }
 
         func cancelScrub() {
             guard isScrubbing else { return }
 
-            scrubPosition = nil
             scrubOriginSeconds = nil
         }
 
         init(timer: PokeIntervalTimer? = nil) {
             self.timer = timer ?? .init(defaultInterval: ViewLayout.platformDefault.isLarge ? 10 : 5)
 
+            let jumpExpiration = jumpProgressObserver.expiration
+                .filter { [weak self] in self?.presentation == .progress }
+
             self.timer
+                .merge(with: jumpExpiration)
                 .sink { [weak self] in
                     guard let self, canAutoDismiss else { return }
 
@@ -457,14 +463,6 @@ extension VideoPlayer {
                     self.refreshAutoDismiss()
                 }
                 .store(in: &cancellables)
-
-            #if os(iOS)
-            jumpProgressObserver.timer
-                .sink { [weak self] in
-                    self?.lastTapLocation = nil
-                }
-                .store(in: &cancellables)
-            #endif
         }
 
         isolated deinit {}
@@ -473,6 +471,27 @@ extension VideoPlayer {
             sessionObservations.removeAll()
             self.mediaSession = mediaSession
             freezePlaybackTimeIfHidden()
+
+            mediaSession.playbackEvents
+                .sink { [weak self] event in
+                    guard case let .seekRequested(request, origin) = event, let self else { return }
+
+                    #if os(tvOS)
+                    // A system or remote seek supersedes an unconfirmed preview.
+                    if isScrubbing, self.mediaSession?.playbackRequestStatus == .paused {
+                        cancelScrub()
+                    }
+                    #endif
+
+                    guard request.isJump, !isGestureLocked, !isScrubbing, !isPresentingSupplement else {
+                        jumpProgressObserver.reset()
+                        return
+                    }
+
+                    showProgress()
+                    jumpProgressObserver.record(request.target - origin)
+                }
+                .store(in: &sessionObservations)
 
             var previousItem = mediaSession.playbackItem
             playbackItemDidChange()
@@ -510,18 +529,18 @@ extension VideoPlayer {
             }
             .store(in: &sessionObservations)
 
-            var previousActivity = (mediaSession.activity, mediaSession.canSeek)
+            var previousActivity = (mediaSession.activity, mediaSession.can(.seek))
             playbackActivityDidChange(canSeek: previousActivity.1)
 
             Task { [weak self, weak mediaSession] in
                 let activities = ObservableValues { [weak mediaSession] in
-                    (mediaSession?.activity, mediaSession?.canSeek == true)
+                    (mediaSession?.activity, mediaSession?.can(.seek) == true)
                 }
 
                 for await activity in activities {
                     guard !Task.isCancelled else { return }
                     guard let mediaSession,
-                          activity == (mediaSession.activity, mediaSession.canSeek),
+                          activity == (mediaSession.activity, mediaSession.can(.seek)),
                           previousActivity != activity else { continue }
 
                     previousActivity = activity
@@ -532,7 +551,9 @@ extension VideoPlayer {
         }
 
         private func playbackItemDidChange() {
-            if let selectedSupplementID {
+            if let adjustment = guestSupplement as? PlaybackAdjustmentSupplement, !adjustment.persistsAcrossItems {
+                selectedSupplementID = nil
+            } else if let selectedSupplementID {
                 if supplements.contains(where: { $0.id == selectedSupplementID }) {
                     transition(to: presentation)
                 } else {
@@ -545,14 +566,10 @@ extension VideoPlayer {
             }
 
             cancelScrub()
+            jumpProgressObserver.reset()
             freezePlaybackTimeIfHidden()
 
-            if let rate = originalPlaybackRate {
-                mediaSession?.rate = rate
-                originalPlaybackRate = nil
-            }
-
-            setInteraction(.speedBoost, active: false)
+            setInteraction(.seekPress, active: false)
 
             #if os(iOS)
             cancelTapGesture()
@@ -575,6 +592,11 @@ extension VideoPlayer {
         private func playbackActivityDidChange(canSeek: Bool) {
             if !canSeek {
                 cancelScrub()
+                jumpProgressObserver.reset()
+
+                if selectedSupplementID != nil, selectedSupplement == nil {
+                    selectedSupplementID = nil
+                }
             }
 
             refreshAutoDismiss()
@@ -582,7 +604,9 @@ extension VideoPlayer {
 
         func disconnect() {
             sessionObservations.removeAll()
+            mediaSession?.endSpeedBoost()
             cancelScrub()
+            jumpProgressObserver.reset()
             timer.stop()
 
             #if os(iOS)
@@ -718,10 +742,16 @@ extension VideoPlayer {
         }
 
         private func transition(to presentation: Presentation) {
+            #if os(tvOS)
+            if presentation != .controls, presentation != .progress {
+                cancelScrub()
+            }
+            #endif
+
             #if os(iOS)
             // A presentation change outside the tap handler ends the tap sequence.
             if self.presentation != presentation {
-                lastTapLocation = nil
+                cancelTapGesture()
             }
             #endif
 
@@ -734,6 +764,9 @@ extension VideoPlayer {
             let previousSupplementID = selectedSupplementID
 
             self.presentation = presentation
+            if !isPresentingProgress {
+                jumpProgressObserver.reset()
+            }
             freezePlaybackTimeIfHidden()
 
             if selectedSupplementID != guestSupplement?.id {
@@ -764,7 +797,7 @@ extension VideoPlayer {
                 return
             }
 
-            hiddenPlaybackSeconds = mediaSession?.seconds ?? .zero
+            hiddenPlaybackSeconds = mediaSession?.progressPosition ?? .zero
         }
     }
 }

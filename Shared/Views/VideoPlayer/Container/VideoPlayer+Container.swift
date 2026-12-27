@@ -173,7 +173,7 @@ extension VideoPlayer {
             private var isAccessibilityFocused: Bool
 
             @State
-            private var announcedSeconds: Duration = .zero
+            private var focusedSeconds: Duration?
             #endif
 
             let player: (VideoLayout) -> AnyView
@@ -205,6 +205,14 @@ extension VideoPlayer {
                     Group {
                         if viewState.isPresentingFullScreenSupplement {
                             Color.black.opacity(0.8)
+                        } else if ViewLayout.platformDefault.isLarge, !viewState.isPresentingSupplement {
+                            let progressOnly = !viewState.visibleElements.contains(.toolbar) && viewState.scrubPreviewImageProvider == nil
+
+                            LinearGradient(
+                                colors: [.clear, .black.opacity(0.55)],
+                                startPoint: UnitPoint(x: 0.5, y: progressOnly ? 0.68 : 0.35),
+                                endPoint: UnitPoint(x: 0.5, y: progressOnly ? 1 : 0.9)
+                            )
                         } else {
                             EasedGradient(
                                 colors: [.clear, .black],
@@ -215,6 +223,10 @@ extension VideoPlayer {
                     }
                     .isVisible(shouldPresentDimOverlay)
                     .accessibilityHidden(true)
+                    #if os(tvOS)
+                    .animation(.easeInOut(duration: 0.25), value: viewState.presentation)
+                    .animation(.linear(duration: 0.1), value: viewState.isScrubbing)
+                    #endif
                 }
                 .allowsHitTesting(false)
                 #if os(iOS)
@@ -225,7 +237,7 @@ extension VideoPlayer {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(L10n.video, isEnabled: !mediaSession.isRemotePlayback)
                 .accessibilityLabel(L10n.unlockPlaybackControls, isEnabled: viewState.isGestureLocked)
-                .accessibilityValue(Text(announcedSeconds, format: .playbackPosition(total: mediaSession.item.runtime)))
+                .modifier(PlaybackPositionAccessibilityValue { focusedSeconds ?? mediaSession.seconds })
                 .accessibilityHint(viewState.isGestureLocked ? .empty : L10n.playbackControlsAccessibilityHint)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("videoSurfaceControlsToggle")
@@ -241,7 +253,7 @@ extension VideoPlayer {
                 .accessibilitySortPriority(-1)
                 .onChange(of: isAccessibilityFocused) {
                     viewState.isAccessibilityFocusOnVideo = isAccessibilityFocused
-                    announcedSeconds = mediaSession.seconds
+                    focusedSeconds = isAccessibilityFocused ? mediaSession.seconds : nil
                 }
                 .onDisappear {
                     viewState.isAccessibilityFocusOnVideo = false
@@ -253,113 +265,146 @@ extension VideoPlayer {
 
                     isAccessibilityFocused = true
                 }
-                .onChange(of: mediaSession.seconds, initial: true) {
-                    guard !isAccessibilityFocused else { return }
-
-                    announcedSeconds = mediaSession.seconds
-                }
                 #endif
             }
         }
 
         private struct PlaybackControlsContainerView: View {
 
+            #if os(iOS)
+            @Default(.VideoPlayer.Gesture.doubleTouchGesture)
+            private var doubleTouchGesture
+            @Default(.VideoPlayer.Gesture.horizontalPanAction)
+            private var horizontalPanAction
+            @Default(.VideoPlayer.Gesture.horizontalSwipeAction)
+            private var horizontalSwipeAction
+            @Default(.VideoPlayer.Gesture.longPressAction)
+            private var longPressGesture
+            @Default(.VideoPlayer.Gesture.pinchGesture)
+            private var pinchGesture
+
+            @Environment(MediaSession.self)
+            private var mediaSession
+            #endif
+
             @Environment(ViewState.self)
             private var viewState
 
             let playbackControls: AnyView
 
-            private var panGestureDirection: Direction {
-                if viewState.canPanZoom {
-                    .all
-                } else {
-                    if viewState.isPresentingSupplement {
-                        .vertical
-                    } else {
-                        if viewState.isPresentingControls {
-                            if viewState.supplements.isEmpty {
-                                []
-                            } else {
-                                Direction.up
-                            }
-                        } else {
-                            .allButDown
-                        }
-                    }
+            #if os(iOS)
+            private var longPressAction: LongPressAction? {
+                if !viewState.isGestureLocked,
+                   longPressGesture == .none || (longPressGesture == .playbackSpeed && !mediaSession.can(.boostPlaybackSpeed)) {
+                    return nil
+                }
+
+                return LongPressAction { location, unitPoint, state in
+                    viewState.containerView?.handleLongPressGesture(
+                        action: longPressGesture,
+                        location: location,
+                        unitPoint: unitPoint,
+                        state: state
+                    )
                 }
             }
 
+            private var panAction: PanAction? {
+                guard !viewState.isGestureLocked else { return nil }
+
+                return PanAction { translation, velocity, location, unitPoint, state in
+                    viewState.containerView?.handlePanGesture(
+                        translation: translation,
+                        velocity: velocity,
+                        location: location,
+                        unitPoint: unitPoint,
+                        state: state
+                    )
+                }
+            }
+
+            private var panGestureDirection: Direction {
+                if viewState.canPanZoom { return .all }
+                if viewState.isPresentingSupplement { return .vertical }
+                if viewState.isPresentingControls {
+                    return viewState.supplements.isEmpty ? [] : .up
+                }
+                if horizontalSwipeAction == .jump {
+                    return mediaSession.can(.seek) ? .allButDown : .up
+                }
+
+                switch horizontalPanAction {
+                case .none:
+                    return .up
+                case .scrub, .slowScrub:
+                    return mediaSession.can(.scrub) ? .allButDown : .up
+                case .brightness, .volume:
+                    return .allButDown
+                }
+            }
+
+            private var pinchAction: PinchAction? {
+                guard pinchGesture != .none,
+                      mediaSession.can(.changeVideoLayout),
+                      !viewState.isGestureLocked,
+                      !viewState.isPresentingSupplement else { return nil }
+
+                return PinchAction { scale, location, state in
+                    viewState.containerView?.handlePinchGesture(
+                        action: pinchGesture,
+                        scale: scale,
+                        location: location,
+                        state: state
+                    )
+                }
+            }
+
+            private var allowsDoubleTouch: Bool {
+                switch doubleTouchGesture {
+                case .none:
+                    false
+                case .aspectFill:
+                    !viewState.isGestureLocked && mediaSession.can(.changeVideoLayout)
+                case .pausePlay:
+                    !viewState.isGestureLocked && mediaSession.can(.controlPlayback)
+                case .gestureLock:
+                    true
+                }
+            }
+
+            private var tapGestureAction: TapAction {
+                TapAction(allowsDoubleTouch: allowsDoubleTouch) { location, unitPoint, count in
+                    viewState.containerView?.handleTapGesture(
+                        doubleTouchGesture: doubleTouchGesture,
+                        location: location,
+                        unitPoint: unitPoint,
+                        count: count
+                    )
+                }
+            }
+            #endif
+
             @ContentBuilder
             var body: some View {
-                Group {
-                    #if os(iOS)
-                    SafeRegion(systemInsets: .none) {
-                        SafeRegionItem {
-                            GestureView()
-                                .environment(\.panGestureDirection, panGestureDirection)
-                        }
-                        .ignoresSafeRegion(.all)
-
-                        SafeRegionItem { playbackControls }
-                            .ignoresSafeRegion(.all)
-                            .environmentObject(viewState.toastProxy)
-                    }
-                    #else
-                    playbackControls
-                        .modifier(OverlayToastModifier(proxy: viewState.toastProxy))
-                    #endif
-                }
                 #if os(iOS)
-                .environment(
-                        \.longPressAction,
-                        .init(
-                            action: {
-                                viewState.containerView?.handleLongPressGesture(
-                                    location: $0,
-                                    unitPoint: $1,
-                                    state: $2
-                                )
-                            }
-                        )
-                    )
-                    .environment(
-                        \.panAction,
-                        .init(
-                            action: {
-                                viewState.containerView?.handlePanGesture(
-                                    translation: $0,
-                                    velocity: $1,
-                                    location: $2,
-                                    unitPoint: $3,
-                                    state: $4
-                                )
-                            }
-                        )
-                    )
-                    .environment(
-                        \.pinchAction,
-                        .init(
-                            action: {
-                                viewState.containerView?.handlePinchGesture(
-                                    scale: $0,
-                                    location: $1,
-                                    state: $2
-                                )
-                            }
-                        )
-                    )
-                    .environment(
-                        \.tapGestureAction,
-                        .init(
-                            action: {
-                                viewState.containerView?.handleTapGesture(
-                                    location: $0,
-                                    unitPoint: $1,
-                                    count: $2
-                                )
-                            }
-                        )
-                    )
+                SafeRegion(systemInsets: .none) {
+                    SafeRegionItem {
+                        GestureView()
+                            .environment(\.panGestureDirection, panGestureDirection)
+                    }
+                    .ignoresSafeRegion(.all)
+
+                    SafeRegionItem { playbackControls }
+                        .ignoresSafeRegion(.all)
+                        .environmentObject(viewState.toastProxy)
+                }
+                .environment(\.longPressAction, longPressAction)
+                .environment(\.panAction, panAction)
+                .environment(\.pinchAction, pinchAction)
+                .environment(\.tapGestureAction, tapGestureAction)
+                #else
+                playbackControls
+                    .modifier(OverlayToastModifier(proxy: viewState.toastProxy))
                 #endif
             }
         }
@@ -614,8 +659,6 @@ extension VideoPlayer {
         private var lastSupplementLayout: (layout: ViewLayout, safeAreaInsets: UIEdgeInsets, tabletop: CGRect?)?
 
         #if os(tvOS)
-        let onPressEvent = OnPressEvent()
-        private var lastTouchPokeTime: CFTimeInterval = 0
         private var pendingPlaybackFocusRequest: UUID?
         #endif
 
@@ -780,8 +823,9 @@ extension VideoPlayer {
             view.layoutIfNeeded()
 
             let offset = didPresent ? -supplementHeight : -dismissedSupplementContainerOffset
+            let duration: TimeInterval = viewState.isCompact ? 0.75 : 0.6
             #if os(iOS)
-            withAnimation(.spring(response: viewState.isCompact ? 0.75 : 0.6, dampingFraction: 0.8)) {
+            withAnimation(.spring(response: duration, dampingFraction: 0.8)) {
                 supplementOffset = offset
             }
             #else
@@ -811,7 +855,7 @@ extension VideoPlayer {
             #endif
 
             UIView.animate(
-                withDuration: viewState.isCompact ? 0.75 : 0.6,
+                withDuration: duration,
                 delay: 0,
                 usingSpringWithDamping: 0.8,
                 initialSpringVelocity: 0.4,
@@ -864,7 +908,7 @@ extension VideoPlayer {
             setupOnLoadConstraints()
 
             #if os(tvOS)
-            let gesture = UITapGestureRecognizer(target: self, action: #selector(handleMenuEnded))
+            let gesture = UITapGestureRecognizer(target: self, action: #selector(menuGestureEnded))
             gesture.allowedPressTypes = [NSNumber(value: UIPress.PressType.menu.rawValue)]
             view.addGestureRecognizer(gesture)
             #endif
@@ -1219,208 +1263,46 @@ extension VideoPlayer {
             supplementContainerView.isUserInteractionEnabled = viewState.visibleElements.contains(.supplements)
         }
 
+        private var remoteCommands: RemoteCommands? {
+            hostingEnvironment.videoPlayerRemoteCommands
+        }
+
+        var hasFocusedItem: Bool {
+            UIFocusSystem.focusSystem(for: view)?.focusedItem != nil
+        }
+
+        @objc
+        private func menuGestureEnded() {
+            _ = remoteCommands?.handlePress(.menu, .ended)
+        }
+
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
             super.touchesBegan(touches, with: event)
-
-            guard viewState.overlayActions.isEmpty else { return }
-
-            let now = CACurrentMediaTime()
-            guard now - lastTouchPokeTime > 1.0 else { return }
-
-            lastTouchPokeTime = now
-
-            if mediaSession.item.isLiveStream {
-                viewState.showControls()
-            } else {
-                viewState.showProgress()
-            }
-        }
-
-        private func forwardPressesBegan(
-            _ presses: Set<UIPress>,
-            event: UIPressesEvent?
-        ) {
-            super.pressesBegan(presses, with: event)
-        }
-
-        private func forwardPressesEnded(
-            _ presses: Set<UIPress>,
-            event: UIPressesEvent?
-        ) {
-            super.pressesEnded(presses, with: event)
+            remoteCommands?.handleTouch()
         }
 
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-            for press in presses {
-                switch press.type {
-                case .playPause, .select, .menu:
-                    continue
-                default:
-                    let defaultAction: () -> Void = { [weak self] in
-                        guard let self else { return }
-
-                        self.forwardPressesBegan([press], event: event)
-                    }
-
-                    onPressEvent.send(
-                        .init(
-                            type: press.type,
-                            phase: press.phase,
-                            defaultAction: defaultAction
-                        )
-                    )
-                }
+            for press in presses where remoteCommands?.handlePress(press.type, .began) != .handled {
+                super.pressesBegan([press], with: event)
             }
         }
 
         override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-            for press in presses {
-                switch press.type {
-                case .playPause:
-                    handlePlayPauseEnded()
-                case .select:
-                    handleSelectEnded(press, event: event)
-                case .menu:
-                    handleMenuEnded()
-                default:
-                    let defaultAction: () -> Void = { [weak self] in
-                        guard let self else { return }
-
-                        self.forwardPressesEnded([press], event: event)
-                    }
-
-                    onPressEvent.send(
-                        .init(
-                            type: press.type,
-                            phase: press.phase,
-                            defaultAction: defaultAction
-                        )
-                    )
-                }
+            for press in presses where remoteCommands?.handlePress(press.type, .ended) != .handled {
+                super.pressesEnded([press], with: event)
             }
         }
 
         override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-            for press in presses {
-                onPressEvent.send(
-                    .init(type: press.type, phase: .cancelled) { [weak self] in
-                        self?.forwardPressesCancelled([press], event: event)
-                    }
-                )
-            }
-        }
-
-        private func forwardPressesCancelled(_ presses: Set<UIPress>, event: UIPressesEvent?) {
-            super.pressesCancelled(presses, with: event)
-        }
-
-        private func handlePlayPauseEnded() {
-            guard mediaSession.canControlPlayback else { return }
-
-            if viewState.isScrubbing {
-                viewState.cancelScrub()
-                return
-            }
-
-            if viewState.presentation == .hidden {
-                if mediaSession.playbackRequestStatus == .paused {
-                    mediaSession.setPlaybackRequestStatus(status: .playing)
-                }
-
-                viewState.showControls()
-            } else {
-                switch mediaSession.playbackRequestStatus {
-                case .playing:
-                    mediaSession.setPlaybackRequestStatus(status: .paused)
-                case .paused:
-                    mediaSession.setPlaybackRequestStatus(status: .playing)
-                }
-            }
-
-            viewState.refreshAutoDismiss()
-        }
-
-        private func handleSelectEnded(_ press: UIPress, event: UIPressesEvent?) {
-            if viewState.isOverlayActionFocused {
-                forwardPressesEnded([press], event: event)
-                return
-            }
-
-            if viewState.presentation == .hidden {
-                viewState.showControls()
-                return
-            }
-
-            if viewState.isScrubbing {
-                viewState.commitScrub(resumePlayback: true)
-            } else if viewState.isProgressBarFocused {
-                guard mediaSession.canControlPlayback else { return }
-
-                switch mediaSession.playbackRequestStatus {
-                case .playing:
-                    mediaSession.setPlaybackRequestStatus(status: .paused)
-                case .paused:
-                    mediaSession.setPlaybackRequestStatus(status: .playing)
-                }
-
-                viewState.refreshAutoDismiss()
-            } else {
-                forwardPressesEnded([press], event: event)
-            }
-        }
-
-        @objc
-        private func handleMenuEnded() {
-            // Let a system menu or alert consume Back before dismissing player UI.
-            guard !viewState.isFocusOutsidePlayer ||
-                viewState.presentation == .hidden ||
-                UIFocusSystem.focusSystem(for: view)?.focusedItem == nil
-            else { return }
-
-            if viewState.isScrubbing {
-                viewState.cancelScrub()
-            } else if viewState.isPresentingSupplement {
-                viewState.selectedSupplementID = nil
-            } else if viewState.presentation != .hidden {
-                viewState.hideControls()
-            } else if Defaults[.confirmClose] {
-                viewState.isPresentingCloseConfirmation = true
-            } else {
-                mediaSession.stop()
+            for press in presses where remoteCommands?.handlePress(press.type, .cancelled) != .handled {
+                super.pressesCancelled([press], with: event)
             }
         }
         #endif
     }
 }
 
-// MARK: - tvOS PressEvent
-
 #if os(tvOS)
-extension VideoPlayer.UIContainerViewController {
-
-    struct PressEvent {
-
-        enum Resolution {
-
-            case handled
-            case fallback
-        }
-
-        let type: UIPress.PressType
-        let phase: UIPress.Phase
-
-        fileprivate let defaultAction: () -> Void
-
-        func resolve(_ resolution: Resolution) {
-            if resolution == .fallback {
-                defaultAction()
-            }
-        }
-    }
-
-    typealias OnPressEvent = EventPublisher<PressEvent>
-}
-
 extension VideoPlayer.UIContainerViewController: UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool {

@@ -193,7 +193,7 @@ struct SupplementTabView<Content: View>: PlatformViewControllerRepresentable {
             guard let host else { return }
 
             UIView.animate(
-                withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2,
+                withDuration: 0.2,
                 delay: 0,
                 options: [.allowUserInteraction, .beginFromCurrentState]
             ) {

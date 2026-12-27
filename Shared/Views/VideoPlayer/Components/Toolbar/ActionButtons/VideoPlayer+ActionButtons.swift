@@ -9,8 +9,6 @@
 import Defaults
 import SwiftUI
 
-// TODO: ensure changes on playback item change
-
 extension VideoPlayer.PlaybackControls.Toolbar {
 
     struct ActionButtons: View {
@@ -33,64 +31,65 @@ extension VideoPlayer.PlaybackControls.Toolbar {
         @FocusState
         private var focusedButton: String?
 
-        private func resolvedActionButtons(_ rawButtons: [VideoPlayerActionButton]) -> [VideoPlayerActionButton] {
-            var filteredButtons = rawButtons.filter(\.isSupported)
+        private func isVisible(_ button: VideoPlayerActionButton) -> Bool {
+            guard button.isSupported else { return false }
 
-            if mediaSession.isRemotePlayback {
-                filteredButtons.removeAll { $0 == .aspectFill || $0 == .pictureInPicture }
-                #if os(iOS)
-                filteredButtons.removeAll(equalTo: .rotate)
-                #endif
+            switch button {
+            case .aspectFill:
+                return mediaSession.can(.changeVideoLayout)
+
+            case .audio:
+                return mediaSession.can(.selectAudioTrack)
+
+            case .audioOffset:
+                return mediaSession.can(.adjustAudioOffset)
+
+            case .autoPlay:
+                return mediaSession.can(.toggleAutoPlay)
+
+            case .pictureInPicture:
+                return mediaSession.can(.togglePictureInPicture)
+
+            case .playbackSpeed:
+                return mediaSession.can(.changePlaybackRate)
+
+            case .playbackSettings:
+                return mediaSession.can(.changePlaybackSettings)
+
+            case .playNextItem, .playPreviousItem:
+                return mediaSession.queue != nil
+
+            case .nextChapter, .previousChapter:
+                return (mediaSession.playbackItem?.chapters.count ?? 0) > 1
+
+            case .sleepTimer:
+                return true
+
+            case .subtitles:
+                return mediaSession.can(.selectSubtitleTrack)
+
+            case .subtitleOffset:
+                return mediaSession.can(.adjustSubtitleOffset)
+
+            #if os(iOS)
+            case .gestureLock:
+                return true
+
+            case .playbackDestination:
+                return mediaSession.can(.cast) || mediaSession.can(.returnToLocalPlayback)
+
+            case .rotate:
+                return mediaSession.can(.changeVideoLayout)
+            #endif
             }
-
-            if mediaSession.playbackItem?.audioStreams.isEmpty == true {
-                filteredButtons.removeAll { $0 == .audio || $0 == .audioOffset }
-            }
-
-            if mediaSession.playbackItem?.subtitleStreams.isEmpty == true {
-                filteredButtons.removeAll { $0 == .subtitles || $0 == .subtitleOffset }
-            }
-
-            if mediaSession.playbackItem == nil || !(mediaSession.player is MediaPlayerOffsetProviding) {
-                filteredButtons.removeAll { $0 == .audioOffset || $0 == .subtitleOffset }
-            }
-
-            if !PlaybackSettings.isAvailable(for: mediaSession.playbackItem) {
-                filteredButtons.removeAll(equalTo: .playbackSettings)
-            }
-
-            if mediaSession.queue == nil {
-                filteredButtons.removeAll { $0 == .autoPlay }
-                filteredButtons.removeAll { $0 == .playNextItem }
-                filteredButtons.removeAll { $0 == .playPreviousItem }
-            }
-
-            let chapterCount = viewState.supplements
-                .compactMap { $0 as? MediaChaptersSupplement }
-                .first?
-                .chapters
-                .count ?? 0
-
-            if chapterCount < 2 {
-                filteredButtons.removeAll { $0 == .nextChapter }
-                filteredButtons.removeAll { $0 == .previousChapter }
-            }
-
-            if mediaSession.item.isLiveStream {
-                filteredButtons.removeAll { $0 == .autoPlay }
-                filteredButtons.removeAll { $0 == .playbackSpeed }
-                filteredButtons.removeAll { $0 == .playbackSettings }
-            }
-
-            return filteredButtons
         }
 
         private var barActionButtons: [VideoPlayerActionButton] {
-            resolvedActionButtons(rawBarActionButtons)
+            rawBarActionButtons.filter(isVisible)
         }
 
         private var menuActionButtons: [VideoPlayerActionButton] {
-            resolvedActionButtons(rawMenuActionButtons)
+            rawMenuActionButtons.filter(isVisible)
         }
 
         private var menuSystemImage: String {
@@ -153,25 +152,21 @@ extension VideoPlayer.PlaybackControls.Toolbar {
             let barButtons = barActionButtons
             let menuButtons = menuActionButtons.subtracting(barButtons)
 
-            Menu {
-                ForEach(
-                    barButtons,
-                    content: view(for:)
-                )
+            if barButtons.isNotEmpty || menuButtons.isNotEmpty {
+                Menu {
+                    ForEach(barButtons, content: view(for:))
 
-                if barButtons.isNotEmpty, menuButtons.isNotEmpty {
-                    Divider()
+                    if barButtons.isNotEmpty, menuButtons.isNotEmpty {
+                        Divider()
+                    }
+
+                    ForEach(menuButtons, content: view(for:))
+                } label: {
+                    menuLabel
                 }
-
-                ForEach(
-                    menuButtons,
-                    content: view(for:)
-                )
-            } label: {
-                menuLabel
+                .frame(width: viewLayout.toolbarButtonSize, height: viewLayout.toolbarButtonSize)
+                .withViewContext(.isInMenu)
             }
-            .frame(width: viewLayout.toolbarButtonSize, height: viewLayout.toolbarButtonSize)
-            .withViewContext(.isInMenu)
         }
 
         @ContentBuilder

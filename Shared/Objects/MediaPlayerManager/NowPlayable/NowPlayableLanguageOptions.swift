@@ -32,7 +32,7 @@ struct NowPlayableLanguageOptions {
     private(set) var current: [MPNowPlayingInfoLanguageOption] = []
 
     init(item: MediaPlayerItem? = nil) {
-        guard let item, item.mediaSession?.player is MediaPlayerTrackProviding else { return }
+        guard let item, let mediaSession = item.mediaSession, mediaSession.player is MediaPlayerTrackProviding else { return }
 
         append(
             item.audioStreams,
@@ -50,7 +50,7 @@ struct NowPlayableLanguageOptions {
             item: item
         )
 
-        if item.supportsSecondarySubtitles {
+        if mediaSession.can(.useSecondarySubtitles) {
             append(
                 item.secondarySubtitleStreams,
                 kind: .secondarySubtitle,
@@ -120,7 +120,9 @@ struct NowPlayableLanguageOptions {
     }
 
     func select(_ option: MPNowPlayingInfoLanguageOption, enabled: Bool, on item: MediaPlayerItem) -> Bool {
-        guard item.canSelectTracks, item.mediaSession?.player is MediaPlayerTrackProviding else { return false }
+        guard let mediaSession = item.currentMediaSession,
+              mediaSession.can(.selectTracks),
+              mediaSession.player is MediaPlayerTrackProviding else { return false }
 
         if enabled, option.isAutomaticAudibleLanguageOption() || option.isAutomaticLegibleLanguageOption() {
             let audible = option.isAutomaticAudibleLanguageOption()

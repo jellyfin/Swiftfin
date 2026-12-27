@@ -13,7 +13,7 @@ import Observation
 
 @MainActor
 @Observable
-final class FolderMediaPlayerQueue: MediaPlayerQueue {
+final class FolderMediaPlayerQueue: IndexedMediaPlayerQueue {
 
     private static let pageSize = 50
 
@@ -24,30 +24,14 @@ final class FolderMediaPlayerQueue: MediaPlayerQueue {
     private(set) var state: MediaPlayerQueueState = .initial
     private(set) var items: [ItemEntry] = []
 
-    private weak var mediaSession: MediaSession?
+    private(set) weak var mediaSession: MediaSession?
     private var userSession: UserSession?
-    private var currentIndex: Int?
+    private(set) var currentIndex: Int?
     private var isExhausted = false
     private var loadedCount = 0
 
     @ObservationIgnored
     private var loadTask: Task<Void, Error>?
-
-    var currentEntryID: ItemEntry.ID? {
-        currentIndex.map { items[$0].id }
-    }
-
-    var nextItem: PlaybackIntent? {
-        guard let currentIndex, currentIndex + 1 < items.count else { return nil }
-
-        return makeIntent(for: items[currentIndex + 1])
-    }
-
-    var previousItem: PlaybackIntent? {
-        guard let currentIndex, currentIndex > 0 else { return nil }
-
-        return makeIntent(for: items[currentIndex - 1])
-    }
 
     init(
         parentID: String,
@@ -94,7 +78,7 @@ final class FolderMediaPlayerQueue: MediaPlayerQueue {
     func next() async throws -> PlaybackIntent? {
         try await loadTask?.value
 
-        while nextItem == nil, !isExhausted {
+        while !hasNextItem, !isExhausted {
             try await loadMore()
         }
 
@@ -105,22 +89,6 @@ final class FolderMediaPlayerQueue: MediaPlayerQueue {
         guard !isExhausted else { return }
 
         startLoading()
-    }
-
-    func select(_ entry: ItemEntry) {
-        guard items.contains(entry) else { return }
-
-        mediaSession?.playNewItem(intent: makeIntent(for: entry))
-    }
-
-    private func makeIntent(for entry: ItemEntry) -> PlaybackIntent {
-        var configuration = MediaPlaybackConfiguration()
-        configuration.startSeconds = .zero
-        if let mediaSession {
-            configuration.requestedBitrate = mediaSession.playbackBitrate
-        }
-
-        return PlaybackIntent(item: entry.snapshot, configuration: configuration, queue: self)
     }
 
     private func updateCurrentIndex() {

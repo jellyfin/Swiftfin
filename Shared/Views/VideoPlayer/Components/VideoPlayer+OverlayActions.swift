@@ -140,8 +140,6 @@ extension VideoPlayer {
         private var isFocused
         @Environment(\.isEnabled)
         private var isEnabled
-        @Environment(\.accessibilityReduceMotion)
-        private var reduceMotion
 
         @ContentBuilder
         func makeBody(configuration: Configuration) -> some View {
@@ -153,7 +151,7 @@ extension VideoPlayer {
                         .fill(.white)
                         .allowsHitTesting(false)
                 }
-                .scaleEffect(isFocused && !reduceMotion ? 1.08 : 1)
+                .scaleEffect(isFocused ? 1.08 : 1)
                 .shadow(color: .black.opacity(isFocused ? 0.5 : 0.2), radius: isFocused ? 12 : 4)
                 .opacity(isEnabled ? (configuration.isPressed ? 0.65 : 1) : 0.5)
                 .animation(.easeOut(duration: 0.15), value: isFocused)

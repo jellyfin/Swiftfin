@@ -77,11 +77,12 @@ extension MediaPlayerItem {
         secondary: Int? = nil,
         preservingTrackPreferences: Bool = false
     ) {
-        guard canSelectTracks,
+        guard let mediaSession = currentMediaSession,
+              mediaSession.can(.selectTracks),
               audio == nil || audioStreams.contains(where: { $0.index == audio }),
               subtitle == nil || subtitle == -1 || subtitleStreams.contains(where: { $0.index == subtitle }),
               secondary == nil || secondary == -1
-              || (supportsSecondarySubtitles && secondarySubtitleStreams.contains(where: { $0.index == secondary }))
+              || (mediaSession.can(.useSecondarySubtitles) && secondarySubtitleStreams.contains(where: { $0.index == secondary }))
         else { return }
 
         let newAudio = audio ?? configuration.audioStreamIndex
@@ -102,7 +103,7 @@ extension MediaPlayerItem {
         )
 
         if needsRebuild {
-            mediaSession?.reload(self)
+            mediaSession.reload(self)
         } else {
             if audio != nil {
                 switchTrack(type: .audio, index: newAudio)
@@ -116,10 +117,6 @@ extension MediaPlayerItem {
                 mediaPreferences?.apply()
             }
         }
-    }
-
-    var supportsSecondarySubtitles: Bool {
-        mediaSession?.player is MediaPlayerSecondarySubtitleProviding
     }
 
     var isShowingSubtitlesOnSkipBack: Bool {
@@ -141,7 +138,7 @@ extension MediaPlayerItem {
 
         let streams = secondary ? secondarySubtitleStreams : subtitleStreams
         guard streams.contains(where: { $0.index == index }),
-              !secondary || (supportsSecondarySubtitles && index != subtitleTrackIndex(secondary: false))
+              !secondary || (mediaSession?.can(.useSecondarySubtitles) == true && index != subtitleTrackIndex(secondary: false))
         else { return -1 }
 
         return index
@@ -158,14 +155,14 @@ extension MediaPlayerItem {
     }
 
     func setSubtitleTrack(index: Int, secondary: Bool) {
-        guard canSelectTracks else { return }
+        guard let mediaSession = currentMediaSession, mediaSession.can(.selectTracks) else { return }
 
         var primaryIndex = subtitleTrackIndex(secondary: false)
         var secondaryIndex = subtitleTrackIndex(secondary: true)
         let wasEnabled = subtitlesEnabled
 
         if secondary {
-            guard supportsSecondarySubtitles,
+            guard mediaSession.can(.useSecondarySubtitles),
                   index == -1 || (index != primaryIndex && secondarySubtitleStreams.contains(where: { $0.index == index }))
             else { return }
 
@@ -190,7 +187,7 @@ extension MediaPlayerItem {
     }
 
     func setSubtitlesEnabled(_ enabled: Bool) {
-        guard canSelectTracks,
+        guard currentMediaSession?.can(.selectTracks) == true,
               enabled != subtitlesEnabled || isShowingSubtitlesOnSkipBack || replaySubtitles?.hasPendingSeek == true
         else { return }
 

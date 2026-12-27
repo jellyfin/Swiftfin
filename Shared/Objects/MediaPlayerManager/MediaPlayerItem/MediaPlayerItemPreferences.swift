@@ -65,7 +65,7 @@ final class MediaPlayerItemPreferences {
 
         Task { [weak self, weak item] in
             let readiness = ObservableValues { [weak item] in
-                item?.canSelectTracks == true
+                item?.currentMediaSession?.can(.selectTracks) == true
             }
 
             for await ready in readiness {
@@ -80,7 +80,7 @@ final class MediaPlayerItemPreferences {
     }
 
     func apply() {
-        guard let item, item.canSelectTracks else { return }
+        guard let item, item.currentMediaSession?.can(.selectTracks) == true else { return }
 
         // Negotiated responses can call the requested track their new default.
         // Keep the original baseline across replacements of the same item.
