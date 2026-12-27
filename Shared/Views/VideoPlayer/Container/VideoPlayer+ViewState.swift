@@ -106,7 +106,8 @@ extension VideoPlayer {
 
         #if os(tvOS)
         private func focusPlaybackControls() {
-            focusCoordinator.focus(mediaSession?.can(.seek) == true ? Focus.progress : Focus.controls)
+            // The progress bar can receive focus before seeking is available.
+            focusCoordinator.focus(mediaSession?.item.isLiveStream == false ? Focus.progress : Focus.controls)
         }
 
         func updateOverlayActionFocus(previousIDs: [String] = []) {
@@ -408,12 +409,12 @@ extension VideoPlayer {
         func commitScrub(resumePlayback: Bool = false) {
             guard isScrubbing else { return }
 
-            let didSeek = mediaSession?.seek(to: scrubbedSeconds) == true
+            let target = scrubPosition
+            scrubOriginSeconds = nil
+            let didSeek = mediaSession?.seek(to: target) == true
             if didSeek, resumePlayback {
                 mediaSession?.setPlaybackRequestStatus(status: .playing)
             }
-
-            scrubOriginSeconds = nil
         }
 
         func cancelScrub() {
@@ -474,6 +475,14 @@ extension VideoPlayer {
             mediaSession.playbackEvents
                 .sink { [weak self] event in
                     guard case let .seekRequested(request, origin) = event, let self else { return }
+
+                    #if os(tvOS)
+                    // A system or remote seek supersedes an unconfirmed preview.
+                    if isScrubbing, self.mediaSession?.playbackRequestStatus == .paused {
+                        cancelScrub()
+                    }
+                    #endif
+
                     guard request.isJump, !isGestureLocked, !isScrubbing, !isPresentingSupplement else {
                         jumpProgressObserver.reset()
                         return
@@ -733,6 +742,12 @@ extension VideoPlayer {
         }
 
         private func transition(to presentation: Presentation) {
+            #if os(tvOS)
+            if presentation != .controls, presentation != .progress {
+                cancelScrub()
+            }
+            #endif
+
             #if os(iOS)
             // A presentation change outside the tap handler ends the tap sequence.
             if self.presentation != presentation {

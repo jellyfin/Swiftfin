@@ -10,7 +10,6 @@ import Defaults
 import JellyfinAPI
 import SwiftUI
 
-// TODO: enabled/disabled state
 // TODO: scrubbing snapping behaviors
 //       - chapter boundaries
 //       - current running time
@@ -39,6 +38,11 @@ extension VideoPlayer.PlaybackControls {
 
         private let previewImageHeight: CGFloat = 200
         private let previewSpacing: CGFloat = 22
+
+        private var canScrub: Bool {
+            mediaSession.playbackRequestStatus == .paused && mediaSession.can(.scrub)
+                && viewState.isProgressBarFocused && viewState.isPresentingProgress
+        }
 
         private var chapterMask: ChapterTrackMask? {
             guard chapterSlider, let chapters = mediaSession.item.chapters, chapters.isNotEmpty else { return nil }
@@ -71,13 +75,19 @@ extension VideoPlayer.PlaybackControls {
             SliderContainer(
                 value: Bindable(viewState).scrubbedPercentage,
                 total: 100,
-                isScrollingEnabled: mediaSession.playbackRequestStatus == .paused && mediaSession.can(.seek),
+                isScrollingEnabled: canScrub,
                 originProgress: origin
             )
             .onEditingChanged { editing in
-                isEditing = editing
-                if editing {
+                isEditing = editing && canScrub
+                if isEditing {
                     viewState.beginScrub()
+                }
+            }
+            .onEditingCancelled { viewState.cancelScrub() }
+            .onChange(of: canScrub) { _, canScrub in
+                if !canScrub, !mediaSession.isRewinding {
+                    viewState.cancelScrub()
                 }
             }
             .sliderContainerStyle(PlaybackSliderStyle(
@@ -86,7 +96,6 @@ extension VideoPlayer.PlaybackControls {
                 previewSpacing: viewState.scrubPreviewImageProvider == nil ? 0 : previewSpacing
             ))
             .foregroundStyle(mediaSession.can(.seek) ? Color.white : Color.gray)
-            .disabled(!mediaSession.can(.seek))
         }
 
         @ContentBuilder
@@ -106,7 +115,7 @@ extension VideoPlayer.PlaybackControls {
                     videoPlayerSlider(origin: origin)
                         .frame(height: height)
                         .overlay {
-                            PlaybackStatusBubble(isEditing: isEditing, positionAnimation: positionAnimation)
+                            PlaybackStatusBubble(isEditing: isEditing && viewState.isScrubbing, positionAnimation: positionAnimation)
                         }
 
                     SplitTimeStamp(positionAnimation: positionAnimation)
@@ -115,7 +124,6 @@ extension VideoPlayer.PlaybackControls {
                         .opacity(focusCoordinator.focusedIDs.contains(ViewState.Focus.progress) ? 1 : 0.5)
                 }
             }
-            .coordinatedFocus(ViewState.Focus.progress)
             .foregroundStyle(Color.white.opacity(0.75))
             .overlay(alignment: .topLeading) {
                 ScrubPreview(height: previewImageHeight, spacing: previewSpacing, positionAnimation: positionAnimation)

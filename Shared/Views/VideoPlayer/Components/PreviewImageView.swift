@@ -113,6 +113,12 @@ extension VideoPlayer.PlaybackControls {
 
                     image = newImage
                     if newImage == nil {
+                        // Don't retry a missing thumbnail on every pan update. A new index cancels this wait.
+                        do {
+                            try await Task.sleep(for: .milliseconds(250))
+                        } catch {
+                            return
+                        }
                         requestedIndex = nil
                     }
                 }

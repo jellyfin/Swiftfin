@@ -59,6 +59,11 @@ struct VideoPlayerCommandsModifier: ViewModifier {
             .onChange(of: mediaSession.playbackItem.map(ObjectIdentifier.init), initial: true) { _, _ in
                 finishSeekPress()
             }
+            .onReceive(mediaSession.playbackEvents) { event in
+                if case .seekRequested = event, seekingPress?.status == .paused {
+                    finishSeekPress()
+                }
+            }
             .onChange(of: mediaSession.can(.seek) && viewState.isPresentingProgress) { _, available in
                 if !available {
                     finishSeekPress()
@@ -115,6 +120,11 @@ private extension VideoPlayerCommandsModifier {
     }
 
     func handlePress(_ type: UIPress.PressType, phase: UIPress.Phase) -> VideoPlayer.RemoteCommands.PressResult {
+        // A delayed arrow release must not override a newer remote command.
+        if phase == .began, let press = seekingPress, press.status == .paused, press.type != type {
+            finishSeekPress()
+        }
+
         switch (type, phase) {
         case (.playPause, .began), (.playPause, .ended):
             guard mediaSession.can(.controlPlayback) else { return .fallback }
@@ -134,6 +144,15 @@ private extension VideoPlayerCommandsModifier {
         case (.menu, .ended):
             handleMenu()
             return .handled
+
+        case (.upArrow, .began), (.downArrow, .began):
+            if viewState.isScrubbing, mediaSession.playbackRequestStatus == .paused {
+                viewState.cancelScrub()
+                viewState.showControls()
+                return .handled
+            }
+
+            return handleNavigationPress(type, phase: phase)
 
         default:
             return handleNavigationPress(type, phase: phase)
@@ -232,6 +251,7 @@ private extension VideoPlayerCommandsModifier {
             seekingPress = SeekPress(
                 type: type,
                 itemID: ObjectIdentifier(item),
+                status: mediaSession.playbackRequestStatus,
                 wasPlaying: mediaSession.isActivelyPlaying,
                 speed: Defaults[type == .leftArrow ? .VideoPlayer.holdLeftSpeed : .VideoPlayer.holdRightSpeed]
             )
@@ -256,6 +276,7 @@ private extension VideoPlayerCommandsModifier {
 
         let type: UIPress.PressType
         let itemID: ObjectIdentifier
+        let status: MediaSession.PlaybackRequestStatus
         let wasPlaying: Bool
         let speed: Double
         let holdDeadline = ContinuousClock.now + .milliseconds(500)
@@ -325,9 +346,14 @@ private extension VideoPlayerCommandsModifier {
 
         mediaSession.endSpeedBoost()
 
-        guard !cancelled, sameItem, ContinuousClock.now < press.holdDeadline else { return }
+        guard !cancelled,
+              sameItem,
+              mediaSession.playbackRequestStatus == press.status,
+              ContinuousClock.now < press.holdDeadline else { return }
 
         let offset = press.type == .rightArrow ? jumpForwardInterval.rawValue : .zero - jumpBackwardInterval.rawValue
+        // A jump at the start or end can leave the time unchanged and emit no seek event.
+        viewState.cancelScrub()
         mediaSession.seek(by: offset)
     }
 }

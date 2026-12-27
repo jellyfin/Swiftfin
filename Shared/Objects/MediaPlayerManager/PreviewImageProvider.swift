@@ -26,6 +26,7 @@ final class PreviewImageProvider {
         /// The pixel size of one thumbnail within a sheet.
         let tileSize: CGSize
         let interval: Duration
+        let lastIndex: Int?
         let sheetURL: (Int) -> URL?
 
         var tilesPerSheet: Int {
@@ -63,13 +64,15 @@ final class PreviewImageProvider {
         self.resolveImage = resolveImage
     }
 
-    /// Trickplay doesn't say how many sheets exist, so its IDs are unbounded.
+    /// When the server omits the thumbnail count, download until the first missing sheet.
     var downloadIDs: AnySequence<Int> {
         switch source {
         case let .chapters(chapters):
-            AnySequence(chapters.indices.filter { chapters[$0].imageSource?.url != nil })
-        case .trickplay:
-            AnySequence(0...)
+            return AnySequence(chapters.indices.filter { chapters[$0].imageSource?.url != nil })
+        case let .trickplay(trickplay):
+            guard let lastIndex = trickplay.lastIndex else { return AnySequence(0...) }
+
+            return AnySequence(0 ... (lastIndex / trickplay.tilesPerSheet))
         }
     }
 
@@ -90,7 +93,9 @@ final class PreviewImageProvider {
             return started.indices.last ?? chapters.indices.first
 
         case let .trickplay(trickplay):
-            return Int(exactly: floor(max(.zero, seconds) / trickplay.interval))
+            guard let index = Int(exactly: floor(max(.zero, seconds) / trickplay.interval)) else { return nil }
+
+            return min(index, trickplay.lastIndex ?? index)
         }
     }
 
@@ -138,6 +143,7 @@ final class PreviewImageProvider {
                 rows: rows,
                 tileSize: CGSize(width: width, height: height),
                 interval: .milliseconds(milliseconds),
+                lastIndex: info.thumbnailCount.flatMap { $0 > 0 ? $0 - 1 : nil },
                 sheetURL: { sheet in
                     client.url(with: Paths.getTrickplayTileImage(
                         itemID: itemID,

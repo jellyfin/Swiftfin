@@ -19,6 +19,9 @@ extension VideoPlayer {
         @Environment(MediaSession.self)
         private var mediaSession
 
+        @FocusState
+        private var focusedControl: String?
+
         @ContentBuilder
         var body: some View {
             @Bindable
@@ -34,9 +37,15 @@ extension VideoPlayer {
                     .fixedSize(horizontal: false, vertical: true)
                     .isVisible(viewState.isPresentingProgress)
                     .enabled(viewState.isPresentingProgress)
+                    .coordinatedFocus(ViewState.Focus.progress, selection: $focusedControl)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .edgePadding(.horizontal)
+            .defaultFocus(
+                $focusedControl,
+                mediaSession.item.isLiveStream ? nil : ViewState.Focus.progress,
+                priority: .userInitiated
+            )
             .focusSection()
             .coordinatedFocus(ViewState.Focus.controls)
             .animation(.easeInOut(duration: 0.25), value: viewState.isPresentingSupplement)

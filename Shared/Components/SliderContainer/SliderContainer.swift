@@ -54,6 +54,7 @@ struct SliderContainer<Value: BinaryFloatingPoint>: View {
             total: total,
             isScrollingEnabled: isScrollingEnabled,
             onEditingChanged: setEditing,
+            onEditingCancelled: onEditingCancelled,
             onFocusChanged: { containerState.isFocused = $0 }
         )
         #else

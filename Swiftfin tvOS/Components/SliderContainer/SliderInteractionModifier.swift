@@ -14,6 +14,7 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
     let total: Value
     let isScrollingEnabled: Bool
     let onEditingChanged: (Bool) -> Void
+    let onEditingCancelled: () -> Void
     let onFocusChanged: (Bool) -> Void
 
     @ContentBuilder
@@ -23,6 +24,7 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
             total: total,
             isScrollingEnabled: isScrollingEnabled,
             onEditingChanged: onEditingChanged,
+            onEditingCancelled: onEditingCancelled,
             onFocusChanged: onFocusChanged
         )
         .overlay {
@@ -38,6 +40,7 @@ private struct SliderContainerRepresentable<Value: BinaryFloatingPoint>: Platfor
     let total: Value
     let isScrollingEnabled: Bool
     let onEditingChanged: (Bool) -> Void
+    let onEditingCancelled: () -> Void
     let onFocusChanged: (Bool) -> Void
 
     func makeUIView(context: Context) -> UISliderContainer<Value> {
@@ -46,6 +49,7 @@ private struct SliderContainerRepresentable<Value: BinaryFloatingPoint>: Platfor
             total: total,
             isScrollingEnabled: isScrollingEnabled,
             onEditingChanged: onEditingChanged,
+            onEditingCancelled: onEditingCancelled,
             onFocusChanged: onFocusChanged
         )
     }
@@ -60,6 +64,7 @@ private struct SliderContainerRepresentable<Value: BinaryFloatingPoint>: Platfor
             total: total,
             isScrollingEnabled: isScrollingEnabled,
             onEditingChanged: onEditingChanged,
+            onEditingCancelled: onEditingCancelled,
             onFocusChanged: onFocusChanged
         )
     }
