@@ -11,6 +11,8 @@ import SwiftUI
 
 struct SidebarUserSwitcher: View {
 
+    @Environment(\.displayScale)
+    private var displayScale
     @Environment(\.localUserAuthenticationAction)
     private var authenticationAction
 
@@ -23,6 +25,25 @@ struct SidebarUserSwitcher: View {
     @State
     private var error: Error?
 
+    private var fallbackIcon: Image {
+        Image(systemName: "person.crop.circle.fill")
+    }
+
+    private func menuIcon(_ image: Image) -> Image {
+        // tvOS extracts Image from a menu label, must clip manually.
+        let avatar = image
+            .scaledToFill()
+            .frame(width: 44, height: 44)
+            .background(.complexSecondary)
+            .clipShape(.circle)
+
+        let renderer = ImageRenderer(content: avatar)
+        renderer.scale = displayScale
+        guard let icon = renderer.uiImage else { return fallbackIcon }
+
+        return Image(uiImage: icon).renderingMode(.original)
+    }
+
     private func switchUser(to user: UserState) {
         guard let authenticationAction else { return }
 
@@ -32,7 +53,6 @@ struct SidebarUserSwitcher: View {
                     to: user,
                     authenticationAction: authenticationAction
                 )
-                UIDevice.feedback(.success)
             } catch is CancellationError {
                 return
             } catch {
@@ -59,18 +79,19 @@ struct SidebarUserSwitcher: View {
 
                             Label {
                                 Text(user.username)
-
-                                if servers.count > 1, let server {
-                                    Text(server.name)
-                                }
                             } icon: {
-                                if let server {
-                                    UserProfileImage(
-                                        userID: user.id,
-                                        source: user.profileImageSource(client: server.client),
-                                        pipeline: .Swiftfin.local
-                                    )
-                                }
+                                let source = server.map { user.profileImageSource(client: $0.client) }
+
+                                ImageView(source)
+                                    .pipeline(.Swiftfin.local)
+                                    .image(menuIcon)
+                                    .placeholder { _ in fallbackIcon }
+                                    .failure { fallbackIcon }
+                                    .id(source?.url)
+                            }
+
+                            if servers.count > 1, let server {
+                                Text(server.name)
                             }
                         }
                     }
@@ -84,7 +105,7 @@ struct SidebarUserSwitcher: View {
                     )
                     .frame(width: 44, height: 44)
 
-                    Text(userSession.user.username)
+                    Text(userSession.userData.name ?? userSession.user.username)
                         .lineLimit(1)
                 }
                 .foregroundStyle(isFocused ? .black : .white)
@@ -102,7 +123,6 @@ struct SidebarUserSwitcher: View {
             .menuStyle(.borderlessButton)
             .focused($isFocused)
             .disabled(users.isEmpty)
-            .accessibilityIdentifier("sidebarUserSwitcher")
             .errorMessage($error)
         }
     }
