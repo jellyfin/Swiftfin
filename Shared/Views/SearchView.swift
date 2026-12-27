@@ -34,6 +34,14 @@ struct SearchView: View {
     @TabItemSelected
     private var tabItemSelected
 
+    private var searchPlacement: SearchFieldPlacement {
+        #if os(iOS)
+        viewLayout.isRegularWidth ? .automatic : .navigationBarDrawer(displayMode: .always)
+        #else
+        .automatic
+        #endif
+    }
+
     @ContentBuilder
     private var suggestionsView: some View {
         VStack(spacing: 20) {
@@ -129,6 +137,7 @@ struct SearchView: View {
         }
         .searchable(
             text: $viewModel.query,
+            placement: searchPlacement,
             prompt: L10n.search
         )
         .searchFocused($isSearchFocused)
