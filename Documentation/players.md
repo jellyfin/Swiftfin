@@ -25,6 +25,7 @@ Swiftfin offers two player engines: **MPV** and **AVPlayer**. MPV is the default
 | HDR to SDR Tone Mapping   | ✅ [1] | ✅ [1]    |
 | Picture-in-Picture (iOS)  | ✅     | ✅        |
 | AirPlay Video             | ❌ [2] | ✅        |
+| External Display (iOS)    | ✅     | ✅        |
 | Energy Consumption        | 🔶 [3] | ✅        |
 
 **Notes:**
