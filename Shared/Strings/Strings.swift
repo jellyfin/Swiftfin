@@ -1368,6 +1368,8 @@ internal enum L10n {
   internal static let playerLoading = L10n.tr("Localizable", "playerLoading", fallback: "Loading")
   /// Play From beginning
   internal static let playFromBeginning = L10n.tr("Localizable", "playFromBeginning", fallback: "Play From beginning")
+  /// Playing on external display
+  internal static let playingOnExternalDisplay = L10n.tr("Localizable", "playingOnExternalDisplay", fallback: "Playing on external display")
   /// Playlist
   internal static let playlist = L10n.tr("Localizable", "playlist", fallback: "Playlist")
   /// Playlists
@@ -1378,6 +1380,8 @@ internal enum L10n {
   internal static let playlistsFolders = L10n.tr("Localizable", "playlistsFolders", fallback: "Playlists folders")
   /// Play next item
   internal static let playNextItem = L10n.tr("Localizable", "playNextItem", fallback: "Play next item")
+  /// Play on external display
+  internal static let playOnExternalDisplay = L10n.tr("Localizable", "playOnExternalDisplay", fallback: "Play on external display")
   /// Play previous item
   internal static let playPreviousItem = L10n.tr("Localizable", "playPreviousItem", fallback: "Play previous item")
   /// Plugins

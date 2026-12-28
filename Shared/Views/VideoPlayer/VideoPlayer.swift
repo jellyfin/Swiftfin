@@ -25,6 +25,24 @@ struct VideoPlayer: View {
 
     #if os(iOS)
     @ContentBuilder
+    private var externalDisplayBody: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "tv")
+                .font(.system(size: 56))
+
+            Text(L10n.playingOnExternalDisplay)
+                .font(.title2)
+                .multilineTextAlignment(.center)
+        }
+        .foregroundStyle(.white)
+        // The playback buttons occupy the same space.
+        .opacity(viewState.visibleElements.contains(.playbackButtons) ? 0 : 1)
+        .animation(.linear(duration: 0.25), value: viewState.presentation)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.black)
+    }
+
+    @ContentBuilder
     private var remotePlaybackBody: some View {
         VStack(spacing: 16) {
             Image(systemName: "tv")
@@ -53,6 +71,12 @@ struct VideoPlayer: View {
             videoSize: { (mediaSession.player as? any VideoMediaPlayer)?.videoState.videoSize ?? .zero }
         ) { videoLayout in
             if let player = mediaSession.player as? any VideoMediaPlayer {
+                #if os(iOS)
+                if ExternalDisplay.shared.isPresenting {
+                    return externalDisplayBody.eraseToAnyView()
+                }
+                #endif
+
                 return player.videoPlayerBody(layout: videoLayout)
                     .eraseToAnyView()
                     .accessibilityHidden(true)
@@ -70,6 +94,9 @@ struct VideoPlayer: View {
             PlaybackControls()
         }
         .modifier(VideoPlayerCommandsModifier(viewState: viewState, mediaSession: mediaSession))
+        #if os(iOS)
+        .modifier(ExternalDisplayPlayback(viewState: viewState, mediaSession: mediaSession))
+        #endif
         .onAppear {
             if mediaSession.player == nil, mediaSession.state != .stopped {
                 mediaSession.attach(player: Defaults[.VideoPlayer.mediaPlayerType].makePlayer())

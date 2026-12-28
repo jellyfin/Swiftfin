@@ -285,6 +285,10 @@ extension Defaults.Keys {
             )
         }
 
+        static var playOnExternalDisplay: Key<Bool> {
+            UserKey("videoPlayerPlayOnExternalDisplay", default: true)
+        }
+
         static var resumeOffset: Key<Int> {
             UserKey("resumeOffset", default: 0)
         }
