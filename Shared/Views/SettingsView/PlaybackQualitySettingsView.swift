@@ -37,7 +37,7 @@ struct PlaybackQualitySettingsView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "play.rectangle.on.rectangle") {
+        Form(L10n.playbackQuality.localizedCapitalized, systemImage: "play.rectangle.on.rectangle") {
             Section(L10n.quality) {
                 PlatformPicker(
                     L10n.resolution,
@@ -135,7 +135,6 @@ struct PlaybackQualitySettingsView: View {
         }
         .animation(.linear, value: appMaximumBitrate)
         .animation(.linear, value: compatibilityMode)
-        .navigationTitle(L10n.playbackQuality.localizedCapitalized)
     }
 }
 

@@ -144,7 +144,13 @@ extension TabItem {
             title: L10n.settings,
             systemImage: "gearshape"
         ) {
+            #if os(tvOS)
+            InlineFormNavigation {
+                SettingsView()
+            }
+            #else
             SettingsView()
+            #endif
         }
     }
 }

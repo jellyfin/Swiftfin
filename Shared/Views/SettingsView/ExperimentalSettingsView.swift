@@ -30,7 +30,7 @@ struct ExperimentalSettingsView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "flask") {
+        Form(L10n.experimental, systemImage: "flask") {
             // swiftlint:disable hard_coded_display_string
             Toggle("Live TV EPG", isOn: $isVideoPlayerEPGEnabled)
 
@@ -54,6 +54,5 @@ struct ExperimentalSettingsView: View {
                 userSessionManager.scheduleServerConnectionResolution()
             }
         }
-        .navigationTitle(L10n.experimental)
     }
 }

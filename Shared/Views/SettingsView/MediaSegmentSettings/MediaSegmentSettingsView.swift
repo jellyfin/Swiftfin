@@ -25,7 +25,7 @@ struct MediaSegmentSettingsView: View {
     var body: some View {
         let showsSkipDelay = configuration.actions.values.contains(.skip)
 
-        Form(systemImage: "forward.end") {
+        Form(L10n.mediaSegments.localizedCapitalized, systemImage: "forward.end") {
             Section(L10n.mediaSegments) {
                 ForEach(MediaSegmentType.supportedCases, id: \.self) { type in
                     PlatformPicker(type, selection: $configuration[type])
@@ -55,7 +55,5 @@ struct MediaSegmentSettingsView: View {
             }
         }
         .animation(.linear, value: showsSkipDelay)
-        .toolbarTitleDisplayMode(.inline)
-        .navigationTitle(L10n.mediaSegments.localizedCapitalized)
     }
 }

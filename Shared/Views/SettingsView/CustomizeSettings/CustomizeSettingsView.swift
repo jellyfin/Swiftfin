@@ -24,7 +24,7 @@ struct CustomizeSettingsView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "gear") {
+        Form(L10n.advanced, systemImage: "gear") {
             #if os(tvOS)
             Section(L10n.tabBar) {
                 ListRowMenu(L10n.layout, selection: $tabBarPlacement)
@@ -58,6 +58,5 @@ struct CustomizeSettingsView: View {
 
             HomeSection()
         }
-        .navigationTitle(L10n.advanced)
     }
 }

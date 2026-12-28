@@ -14,97 +14,46 @@ enum SelectorType {
     case multi
 }
 
-struct SelectorView<Element: Hashable, Label: View>: View {
+struct SelectorView<Element: Displayable & Hashable>: View {
 
-    @StateObject
-    private var box: PublishedBox<Set<Element>>
+    @Binding
+    var selection: [Element]
 
-    private let sources: [Element]
-    private var label: (Element) -> Label
-    private let type: SelectorType
-
-    init(
-        selection: Binding<[Element]>,
-        sources: [Element],
-        type: SelectorType,
-        label: @escaping (Element) -> Label,
-    ) {
-        self._box = StateObject(
-            wrappedValue: PublishedBox(
-                source: selection.map(
-                    getter: { Set($0) },
-                    setter: { Array($0) }
-                )
-            )
-        )
-        self.sources = sources
-        self.label = label
-        self.type = type
-    }
-
-    init(
-        selection: Binding<Element>,
-        sources: [Element],
-        label: @escaping (Element) -> Label,
-    ) {
-        self._box = StateObject(
-            wrappedValue: PublishedBox(
-                source: selection.map(
-                    getter: { Set([$0]) },
-                    setter: { $0.first! }
-                )
-            )
-        )
-        self.sources = sources
-        self.label = label
-        self.type = .single
-    }
+    let sources: [Element]
+    let type: SelectorType
 
     @ContentBuilder
     var body: some View {
-        List(sources, id: \.hashValue) { element in
+        let selected = Set(selection)
+
+        ForEach(sources, id: \.self) { element in
+            let isSelected = selected.contains(element)
+
             Button {
                 switch type {
                 case .single:
-                    box.value = [element]
+                    if !isSelected || selection.count != 1 {
+                        selection = [element]
+                    }
+
                 case .multi:
-                    box.value.toggle(value: element)
+                    selection.toggle(element)
                 }
             } label: {
                 HStack {
-                    label(element)
+                    element.displayText
                         .frame(maxWidth: .infinity, alignment: .leading)
-
-                    let isSelected = box.value.contains(element)
 
                     if isSelected {
                         ListRowCheckbox()
                             .isEditing(true)
-                            .isSelected(isSelected)
+                            .isSelected(true)
+                            .accessibilityHidden(true)
                     }
                 }
             }
             .foregroundStyle(.primary, .secondary)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
-    }
-}
-
-extension SelectorView where Element: Displayable, Label == Text {
-
-    init(selection: Binding<[Element]>, sources: [Element], type: SelectorType) {
-        self.init(
-            selection: selection,
-            sources: sources,
-            type: type,
-            label: \.displayText
-        )
-    }
-
-    init(selection: Binding<Element>, sources: [Element]) {
-        self.init(
-            selection: selection,
-            sources: sources,
-            label: \.displayText
-        )
     }
 }

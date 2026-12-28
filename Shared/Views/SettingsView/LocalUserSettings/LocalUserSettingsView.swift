@@ -24,7 +24,7 @@ struct LocalUserSettingsView: View {
 
     @ContentBuilder
     var body: some View {
-        Form {
+        Form(L10n.user) {
             #if os(iOS)
             if let userSession = imageViewModel.userSession {
                 StateAdapter(initialValue: false) { isPhotoPickerPresented in
@@ -118,7 +118,6 @@ struct LocalUserSettingsView: View {
                 .frame(maxWidth: 400)
             }
         }
-        .navigationTitle(L10n.user)
         .errorAlert(imageViewModel.events)
     }
 }

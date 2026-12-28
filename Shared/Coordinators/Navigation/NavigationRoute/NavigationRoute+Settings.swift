@@ -12,54 +12,46 @@ import SwiftUI
 
 extension NavigationRoute {
 
-    static func actionBarButtonSelector(selectedButtonsBinding: Binding<[VideoPlayerActionButton]>) -> NavigationRoute {
+    static func actionBarButtonSelector(selection: Binding<[VideoPlayerActionButton]>) -> NavigationRoute {
         NavigationRoute(id: "actionBarButtonSelector") {
             OrderedSectionSelectorView(
-                selection: selectedButtonsBinding.map(
-                    getter: { $0.filter(\.isSupported) },
-                    setter: { $0 + selectedButtonsBinding.wrappedValue.filter { !$0.isSupported } }
-                ),
+                L10n.barButtons.localizedCapitalized,
+                selection: selection.supported(),
                 sources: VideoPlayerActionButton.supportedCases
             )
-            .navigationTitle(L10n.barButtons.localizedCapitalized)
         }
     }
 
-    static func actionMenuButtonSelector(selectedButtonsBinding: Binding<[VideoPlayerActionButton]>) -> NavigationRoute {
+    static func actionMenuButtonSelector(selection: Binding<[VideoPlayerActionButton]>) -> NavigationRoute {
         NavigationRoute(id: "actionMenuButtonSelector") {
             OrderedSectionSelectorView(
-                selection: selectedButtonsBinding.map(
-                    getter: { $0.filter(\.isSupported) },
-                    setter: { $0 + selectedButtonsBinding.wrappedValue.filter { !$0.isSupported } }
-                ),
+                L10n.menuButtons.localizedCapitalized,
+                selection: selection.supported(),
                 sources: VideoPlayerActionButton.supportedCases
             )
-            .navigationTitle(L10n.menuButtons.localizedCapitalized)
         }
     }
 
-    static func itemActionBarButtonSelector(selectedButtonsBinding: Binding<[ItemActionButton]>) -> NavigationRoute {
+    static func itemActionBarButtonSelector(selection: Binding<[ItemActionButton]>) -> NavigationRoute {
         NavigationRoute(id: "itemActionBarButtonSelector") {
-            OrderedSectionSelectorView(selection: selectedButtonsBinding, sources: ItemActionButton.allCases)
-                .navigationTitle(L10n.barButtons.localizedCapitalized)
+            OrderedSectionSelectorView(L10n.barButtons.localizedCapitalized, selection: selection, sources: ItemActionButton.allCases)
         }
     }
 
-    static func itemActionMenuButtonSelector(selectedButtonsBinding: Binding<[ItemActionButton]>) -> NavigationRoute {
+    static func itemActionMenuButtonSelector(selection: Binding<[ItemActionButton]>) -> NavigationRoute {
         NavigationRoute(id: "itemActionMenuButtonSelector") {
-            OrderedSectionSelectorView(selection: selectedButtonsBinding, sources: ItemActionButton.allCases)
-                .navigationTitle(L10n.menuButtons.localizedCapitalized)
+            OrderedSectionSelectorView(L10n.menuButtons.localizedCapitalized, selection: selection, sources: ItemActionButton.allCases)
         }
     }
 
-    static func supplementSelector(selectedSupplementsBinding: Binding<[VideoPlayerSupplementType]>) -> NavigationRoute {
+    static func supplementSelector(selection: Binding<[VideoPlayerSupplementType]>) -> NavigationRoute {
         NavigationRoute(id: "supplementSelector") {
             OrderedSectionSelectorView(
-                selection: selectedSupplementsBinding,
+                L10n.supplements.localizedCapitalized,
+                selection: selection,
                 sources: VideoPlayerSupplementType.allCases,
                 removable: VideoPlayerSupplementType.allCases.subtracting(VideoPlayerSupplementType.supportedCases)
             )
-            .navigationTitle(L10n.supplements.localizedCapitalized)
         }
     }
 
@@ -119,24 +111,25 @@ extension NavigationRoute {
         }
     }
 
+    private static var profileSelectionStyle: TransitionStyle {
+        UIDevice.isTV ? .fullscreen : .push(.automatic)
+    }
+
     static func editDeviceProfileAudio(selection: Binding<[AudioCodec]>) -> NavigationRoute {
-        NavigationRoute(id: "editDeviceProfileAudio") {
-            OrderedSectionSelectorView(systemImage: "waveform", selection: selection, sources: AudioCodec.allCases)
-                .navigationTitle(L10n.audio)
+        NavigationRoute(id: "editDeviceProfileAudio", style: profileSelectionStyle) {
+            OrderedSectionSelectorView(L10n.audio, selection: selection, sources: AudioCodec.allCases)
         }
     }
 
     static func editDeviceProfileContainer(selection: Binding<[MediaContainer]>) -> NavigationRoute {
-        NavigationRoute(id: "editDeviceProfileContainer") {
-            OrderedSectionSelectorView(systemImage: "archivebox", selection: selection, sources: MediaContainer.allCases)
-                .navigationTitle(L10n.containers)
+        NavigationRoute(id: "editDeviceProfileContainer", style: profileSelectionStyle) {
+            OrderedSectionSelectorView(L10n.containers, selection: selection, sources: MediaContainer.allCases)
         }
     }
 
     static func editDeviceProfileVideo(selection: Binding<[VideoCodec]>) -> NavigationRoute {
-        NavigationRoute(id: "editDeviceProfileVideo") {
-            OrderedSectionSelectorView(systemImage: "play.rectangle", selection: selection, sources: VideoCodec.allCases)
-                .navigationTitle(L10n.video)
+        NavigationRoute(id: "editDeviceProfileVideo", style: profileSelectionStyle) {
+            OrderedSectionSelectorView(L10n.video, selection: selection, sources: VideoCodec.allCases)
         }
     }
 
@@ -232,15 +225,17 @@ extension NavigationRoute {
 
     static func itemFilterDrawerSelector(selection: Binding<[ItemFilterType]>) -> NavigationRoute {
         NavigationRoute(id: "itemFilterDrawerSelector") {
-            OrderedSectionSelectorView(systemImage: "line.3.horizontal.decrease", selection: selection, sources: ItemFilterType.allCases)
-                .navigationTitle(L10n.filters)
+            OrderedSectionSelectorView(L10n.filters, selection: selection, sources: ItemFilterType.allCases)
         }
     }
 
     static func itemViewAttributes(selection: Binding<[ItemViewAttribute]>) -> NavigationRoute {
         NavigationRoute(id: "itemViewAttributes") {
-            OrderedSectionSelectorView(systemImage: "tag", selection: selection, sources: ItemViewAttribute.allCases)
-                .navigationTitle(L10n.mediaAttributes.localizedCapitalized)
+            OrderedSectionSelectorView(
+                L10n.mediaAttributes.localizedCapitalized,
+                selection: selection,
+                sources: ItemViewAttribute.allCases
+            )
         }
     }
 

@@ -47,13 +47,11 @@ struct CustomDeviceProfilesView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "doc.on.doc") {
+        Form(L10n.profiles, systemImage: "doc.on.doc") {
             behaviorView
             customProfileView
             defaultProfileView
-        }
-        .navigationTitle(L10n.profiles)
-        .topBarTrailing {
+        } toolbar: {
             if customProfiles.isNotEmpty {
                 addButton
                     #if os(iOS)

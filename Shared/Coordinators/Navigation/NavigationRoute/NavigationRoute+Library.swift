@@ -14,7 +14,7 @@ extension NavigationRoute {
     static func filter(type: ItemFilterType, viewModel: FilterViewModel) -> NavigationRoute {
         NavigationRoute(
             id: "filter",
-            style: .sheet
+            style: ViewLayout.Presentation.current == .large ? .fullscreen : .sheet
         ) {
             FilterView(
                 type: type,

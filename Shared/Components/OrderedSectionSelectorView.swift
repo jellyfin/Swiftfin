@@ -10,51 +10,33 @@ import SwiftUI
 
 struct OrderedSectionSelectorView<Element: Displayable & Hashable>: View {
 
-    @Environment(\.editMode)
-    private var editMode
+    @State
+    private var editMode: EditMode = .inactive
+    @State
+    private var selection: [Element]
 
-    @StateObject
-    private var selection: PublishedBox<[Element]>
-
-    private let data: [Element]
-    private let removable: [Element]
-    private let systemImage: String
+    private let selectionBinding: Binding<[Element]>
+    private let sources: [Element]
+    private let removable: Set<Element>
+    private let title: String
 
     init(
-        systemImage: String = "filemenu.and.selection",
+        _ title: String,
         selection: Binding<[Element]>,
         sources: [Element],
         removable: [Element]? = nil
     ) {
-        self._selection = StateObject(wrappedValue: PublishedBox(source: selection))
-        self.data = sources
-        self.removable = removable ?? sources
-        self.systemImage = systemImage
-    }
-
-    private func isRemovable(_ element: Element) -> Bool {
-        removable.contains(element)
-    }
-
-    private var disabledSelection: [Element] {
-        data.subtracting(selection.value).filter(isRemovable)
-    }
-
-    private var isReordering: Bool {
-        editMode?.wrappedValue.isEditing == true
-    }
-
-    private func select(element: Element) {
-        guard isRemovable(element) else { return }
-
-        selection.value.toggle(element)
-        UIDevice.impact(.light)
+        self._selection = State(initialValue: selection.wrappedValue)
+        self.selectionBinding = selection
+        self.sources = sources
+        self.removable = Set(removable ?? sources)
+        self.title = title
     }
 
     @ContentBuilder
     private var editButton: some View {
-        Button(isReordering ? L10n.done : L10n.edit) {
-            editMode?.wrappedValue = isReordering ? .inactive : .active
+        Button(editMode.isEditing ? L10n.done : L10n.edit) {
+            editMode = editMode.isEditing ? .inactive : .active
         }
         #if os(iOS)
         .backport
@@ -64,68 +46,125 @@ struct OrderedSectionSelectorView<Element: Displayable & Hashable>: View {
     }
 
     @ContentBuilder
-    private func button(
-        for element: Element,
-        @ContentBuilder content: () -> some View
-    ) -> some View {
-        Button {
-            select(element: element)
-        } label: {
-            LabeledContent(content: content) {
-                if let imageable = element as? SystemImageable {
-                    Label(element, systemImage: imageable.systemImage)
-                        .symbolRenderingMode(.monochrome)
-                } else {
-                    element.displayText
+    private func label(for element: Element) -> some View {
+        if let imageable = element as? SystemImageable {
+            #if os(tvOS)
+            HStack(spacing: 18) {
+                Image(systemName: imageable.systemImage)
+                    .symbolRenderingMode(.monochrome)
+                    .frame(width: 48)
+                    .accessibilityHidden(true)
+
+                element.displayText
+            }
+            #else
+            Label(element, systemImage: imageable.systemImage)
+                .symbolRenderingMode(.monochrome)
+            #endif
+        } else {
+            element.displayText
+        }
+    }
+
+    @ContentBuilder
+    private func row(for element: Element, isSelected: Bool) -> some View {
+        let canToggle = removable.contains(element)
+
+        if UIDevice.isTV, editMode.isEditing {
+            label(for: element)
+                .foregroundStyle(.white)
+                .colorMultiply(Color(white: 0.5))
+        } else {
+            Button {
+                guard canToggle else { return }
+
+                selection.toggle(element)
+
+                UIDevice.impact(.light)
+            } label: {
+                LabeledContent {
+                    if !editMode.isEditing, canToggle {
+                        Image(systemName: isSelected ? "minus.circle.fill" : "plus.circle.fill")
+                            .foregroundStyle(isSelected ? Color.red : Color.green)
+                    }
+                } label: {
+                    label(for: element)
                 }
             }
+            .disabled(editMode.isEditing)
+            .foregroundStyle(.primary, .secondary)
         }
-        .disabled(isReordering)
-        .foregroundStyle(.primary, .secondary)
+    }
+
+    @ContentBuilder
+    private func section(
+        _ title: String,
+        isEmpty: Bool,
+        @ContentBuilder rows: () -> some View
+    ) -> some View {
+        if !isEmpty {
+            Section(title) {
+                rows()
+            }
+        } else if !UIDevice.isTV {
+            Section(title) {
+                Text(L10n.none)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ContentBuilder
+    private var sections: some View {
+        let selected = Set(selection)
+        let disabled = sources.filter { removable.contains($0) && !selected.contains($0) }
+
+        section(L10n.enabled, isEmpty: selection.isEmpty) {
+            ForEach(selection, id: \.self) { element in
+                row(for: element, isSelected: true)
+            }
+            .onMove {
+                selection.move(fromOffsets: $0, toOffset: $1)
+            }
+        }
+
+        section(L10n.disabled, isEmpty: disabled.isEmpty) {
+            ForEach(disabled, id: \.self) { element in
+                row(for: element, isSelected: false)
+            }
+        }
     }
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: systemImage) {
-            Section(L10n.enabled) {
-                if selection.value.isEmpty {
-                    Text(L10n.none)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(selection.value, id: \.self) { element in
-                        button(for: element) {
-                            if !isReordering, isRemovable(element) {
-                                Image(systemName: "minus.circle.fill")
-                                    .foregroundStyle(.red)
-                            }
-                        }
-                    }
-                    .onMove {
-                        selection.value.move(fromOffsets: $0, toOffset: $1)
-                    }
-                }
+        Group {
+            #if os(tvOS)
+            SelectorForm(
+                title: title.displayText,
+                systemImage: "list.bullet",
+                hasOptions: selection.isNotEmpty || !removable.isEmpty,
+                isActionEnabled: selection.count > 1
+            ) {
+                sections
+            } action: {
+                editButton
             }
-
-            Section(L10n.disabled) {
-                if disabledSelection.isEmpty {
-                    Text(L10n.none)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(disabledSelection, id: \.self) { element in
-                        button(for: element) {
-                            if !isReordering {
-                                Image(systemName: "plus.circle.fill")
-                                    .foregroundStyle(.green)
-                            }
-                        }
-                    }
-                }
+            #else
+            Form {
+                sections
             }
+            .toolbarTitleDisplayMode(.inline)
+            .navigationTitle(title)
+            .toolbar {
+                editButton
+            }
+            #endif
         }
-        .animation(.linear(duration: 0.2), value: selection.value)
-        .animation(.linear(duration: 0.2), value: editMode?.wrappedValue)
-        .toolbar {
-            editButton
+        .environment(\.editMode, $editMode)
+        .onChange(of: selection) {
+            selectionBinding.wrappedValue = selection
         }
+        .animation(.linear(duration: 0.2), value: selection)
+        .animation(.linear(duration: 0.2), value: editMode)
     }
 }

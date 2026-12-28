@@ -69,7 +69,7 @@ struct ServerConnectionView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "network") {
+        Form(L10n.connections, systemImage: "network") {
             if isAutoSwitchFeatureEnabled {
                 Section {
                     Toggle(L10n.autoSwitch, isOn: $viewModel.isAutoSwitchEnabled)
@@ -113,13 +113,7 @@ struct ServerConnectionView: View {
                 }
                 .disabled(isEditing)
             }
-        }
-        .environment(\.editMode, $editMode)
-        .animation(.linear(duration: 0.1), value: isEditing)
-        .animation(.linear(duration: 0.1), value: viewModel.connections)
-        .animation(.linear(duration: 0.1), value: viewModel.isAutoSwitchEnabled)
-        .navigationTitle(L10n.connections)
-        .topBarTrailing {
+        } toolbar: {
             if viewModel.connections.count > 1 {
                 Button(isEditing ? L10n.done : L10n.edit) {
                     editMode = isEditing ? .inactive : .active
@@ -131,5 +125,9 @@ struct ServerConnectionView: View {
                 #endif
             }
         }
+        .environment(\.editMode, $editMode)
+        .animation(.linear(duration: 0.1), value: isEditing)
+        .animation(.linear(duration: 0.1), value: viewModel.connections)
+        .animation(.linear(duration: 0.1), value: viewModel.isAutoSwitchEnabled)
     }
 }

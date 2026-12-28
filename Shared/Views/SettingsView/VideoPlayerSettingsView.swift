@@ -95,7 +95,7 @@ struct VideoPlayerSettingsView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "tv") {
+        Form(L10n.videoPlayer.localizedCapitalized, systemImage: "tv") {
             playbackSettings
 
             #if os(iOS)
@@ -119,16 +119,13 @@ struct VideoPlayerSettingsView: View {
             audioSettings
 
             subtitleSettings
-        }
-        .onFirstAppear {
-            viewModel.refresh()
-        }
-        .toolbarTitleDisplayMode(.inline)
-        .navigationTitle(L10n.videoPlayer.localizedCapitalized)
-        .topBarTrailing {
+        } toolbar: {
             if viewModel.background.is(.updating) || viewModel.background.is(.refreshing) {
                 ProgressView()
             }
+        }
+        .onFirstAppear {
+            viewModel.refresh()
         }
     }
 
@@ -222,23 +219,14 @@ struct VideoPlayerSettingsView: View {
             #endif
 
             ChevronButton(L10n.barButtons) {
-                router.route(to: .actionBarButtonSelector(
-                    selectedButtonsBinding: $barActionButtons
-                ))
+                router.route(to: .actionBarButtonSelector(selection: $barActionButtons))
             }
 
             ChevronButton(L10n.menuButtons) {
-                router.route(to: .actionMenuButtonSelector(
-                    selectedButtonsBinding: $menuActionButtons
-                ))
+                router.route(to: .actionMenuButtonSelector(selection: $menuActionButtons))
             }
         }
-        .onChange(of: barActionButtons) {
-            let enabled = barActionButtons.contains(.autoPlay) || menuActionButtons.contains(.autoPlay)
-            updateConfiguration { $0.enableNextEpisodeAutoPlay = enabled }
-        }
-        .onChange(of: menuActionButtons) {
-            let enabled = menuActionButtons.contains(.autoPlay) || barActionButtons.contains(.autoPlay)
+        .onChange(of: barActionButtons.contains(.autoPlay) || menuActionButtons.contains(.autoPlay)) { _, enabled in
             updateConfiguration { $0.enableNextEpisodeAutoPlay = enabled }
         }
     }
@@ -319,9 +307,7 @@ struct VideoPlayerSettingsView: View {
     private var supplementSettings: some View {
         Section(L10n.supplements) {
             ChevronButton(L10n.supplements) {
-                router.route(to: .supplementSelector(
-                    selectedSupplementsBinding: $supplements
-                ))
+                router.route(to: .supplementSelector(selection: $supplements))
             }
         }
     }

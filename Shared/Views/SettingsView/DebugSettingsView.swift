@@ -22,7 +22,7 @@ struct DebugSettingsView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "ladybug") {
+        Form("Debug", systemImage: "ladybug") {
             Section(L10n.settings) {
                 Toggle(L10n.sendProgressReports, isOn: $sendProgressReports)
             }
@@ -74,7 +74,6 @@ struct DebugSettingsView: View {
             }
         }
         .labeledContentStyle(.focusable)
-        .navigationTitle("Debug")
     }
 }
 #endif

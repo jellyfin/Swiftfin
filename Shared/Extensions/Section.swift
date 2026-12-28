@@ -67,7 +67,7 @@ func Section(
     } largeView: {
         Section {
             content()
-                .focusedValue(\.formLearnMore, learnMore())
+                .focusedValue(\.formLearnMore, (section: title, content: learnMore()))
         } header: {
             Text(title)
         } footer: {

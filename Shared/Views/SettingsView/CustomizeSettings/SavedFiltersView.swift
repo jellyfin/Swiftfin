@@ -18,10 +18,15 @@ struct SavedFiltersView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "line.3.horizontal.decrease") {
+        Form(L10n.savedFilters, systemImage: "line.3.horizontal.decrease") {
             if savedFilters.isEmpty {
+                #if os(tvOS)
+                LabeledContent(L10n.savedFilters, value: L10n.none)
+                    .labeledContentStyle(.focusable)
+                #else
                 Text(L10n.none)
                     .foregroundStyle(.secondary)
+                #endif
             } else {
                 ForEach(savedFilters) { filter in
                     ChevronButton(filter.name) {
@@ -30,6 +35,5 @@ struct SavedFiltersView: View {
                 }
             }
         }
-        .navigationTitle(L10n.savedFilters)
     }
 }
