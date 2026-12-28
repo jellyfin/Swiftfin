@@ -20,8 +20,14 @@ extension VideoPlayer {
         let viewState: ViewState
         let mediaSession: MediaSession
 
+        private var isPiPActive: Bool {
+            (mediaSession.player as? MediaPlayerPictureInPictureProviding)?.isPiPActive == true
+        }
+
+        /// Picture in Picture takes the video away from the display, which returns to mirroring until it ends.
         private var shouldPresent: Bool {
             playOnExternalDisplay
+                && !isPiPActive
                 && mediaSession.state != .stopped
                 && mediaSession.can(.changeVideoLayout)
                 && mediaSession.player is any VideoMediaPlayer

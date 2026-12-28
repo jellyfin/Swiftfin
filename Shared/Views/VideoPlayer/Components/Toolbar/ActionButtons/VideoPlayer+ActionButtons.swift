@@ -48,6 +48,11 @@ extension VideoPlayer.PlaybackControls.Toolbar {
                 return mediaSession.can(.toggleAutoPlay)
 
             case .pictureInPicture:
+                #if os(iOS)
+                // The system doesn't reliably start Picture in Picture from a connected display.
+                guard !ExternalDisplay.shared.isPresenting else { return false }
+                #endif
+
                 return mediaSession.can(.togglePictureInPicture)
 
             case .playbackSpeed:

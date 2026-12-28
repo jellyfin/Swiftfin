@@ -10,14 +10,14 @@ import MediaAccessibilityKit
 import MPVUI
 import SwiftUI
 
-// TODO: Look at adjusting size based on available size (PiP, portrait)
-
 extension EnvironmentValues {
 
     /// Overrides the platform's subtitle size, such as for a connected display.
     @Entry
     var textSubtitleBaseSize: CGFloat?
 }
+
+// TODO: Look at adjusting size based on available size (PiP, portrait)
 
 struct TextSubtitleOverlay: View {
 
