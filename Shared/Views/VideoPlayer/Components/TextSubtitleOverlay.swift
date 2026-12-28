@@ -12,6 +12,13 @@ import SwiftUI
 
 // TODO: Look at adjusting size based on available size (PiP, portrait)
 
+extension EnvironmentValues {
+
+    /// Overrides the platform's subtitle size, such as for a connected display.
+    @Entry
+    var textSubtitleBaseSize: CGFloat?
+}
+
 struct TextSubtitleOverlay: View {
 
     @Environment(\.scenePhase)
@@ -43,6 +50,9 @@ private struct TextSubtitleOverlayContent: View {
     @AdaptiveLayout
     private var viewLayout
 
+    @Environment(\.textSubtitleBaseSize)
+    private var textSubtitleBaseSize
+
     @State
     private var captionStyle = Self.currentSystemStyle
 
@@ -50,7 +60,7 @@ private struct TextSubtitleOverlayContent: View {
     let videoLayout: VideoPlayer.VideoLayout
 
     private var basePointSize: CGFloat {
-        viewLayout.value(standard: 21, large: 36)
+        textSubtitleBaseSize ?? viewLayout.value(standard: 21, large: 36)
     }
 
     private static var currentSystemStyle: CaptionStyle {
