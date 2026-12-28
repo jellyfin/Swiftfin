@@ -69,6 +69,8 @@ struct VideoPlayerSettingsView: View {
     #if os(iOS)
     @Default(.VideoPlayer.Transition.automaticPictureInPicture)
     private var automaticPictureInPicture
+    @Default(.VideoPlayer.playOnExternalDisplay)
+    private var playOnExternalDisplay
     @Default(.VideoPlayer.startInLandscape)
     private var startInLandscape
     #endif
@@ -145,6 +147,8 @@ struct VideoPlayerSettingsView: View {
 
             #if os(iOS)
             Toggle(L10n.automaticPictureInPicture, isOn: $automaticPictureInPicture)
+
+            Toggle(L10n.playOnExternalDisplay, isOn: $playOnExternalDisplay)
 
             if UIDevice.isPhone {
                 Toggle(L10n.startInLandscape, isOn: $startInLandscape)
