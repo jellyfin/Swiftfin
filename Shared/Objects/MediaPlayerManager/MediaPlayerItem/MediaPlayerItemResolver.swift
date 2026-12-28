@@ -62,6 +62,13 @@ enum MediaPlayerItemResolver {
             playbackInfo.enableDirectPlay = false
             playbackInfo.enableDirectStream = false
             playbackInfo.enableTranscoding = true
+        } else if profile == .local(.mpv),
+                  configuration.compatibilityMode == .auto,
+                  initialMediaSource.hasDolbyVisionVideo,
+                  !configuration.supportsMPVDolbyVision {
+            // A remux can retain Dolby Vision metadata even when the base layer is HDR10.
+            playbackInfo.enableDirectPlay = false
+            playbackInfo.allowVideoStreamCopy = false
         }
 
         playbackInfo.deviceProfile = deviceProfile

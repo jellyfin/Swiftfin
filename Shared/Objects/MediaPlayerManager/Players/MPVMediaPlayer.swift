@@ -7,6 +7,7 @@
 //
 
 import Combine
+import Darwin
 import JellyfinAPI
 import Logging
 import MPVUI
@@ -19,7 +20,7 @@ final class MPVMediaPlayer {
     let displayTitle = MediaPlayerType.mpv.displayTitle
     let playbackProfile = PlaybackProfile.local(.mpv)
 
-    let player = MPVPlayer(configuration: .init(audio: .init(audioSession: .hostManaged)))
+    let player: MPVPlayer
     private let textSubtitles = TextSubtitlePresentation()
 
     @ObservationIgnored
@@ -69,6 +70,20 @@ final class MPVMediaPlayer {
     #endif
 
     init() {
+        let configuration = MPVPlayerConfiguration(
+            // Otherwise mpv can fill unused read-ahead memory with already played packets.
+            additionalOptions: ["demuxer-donate-buffer": "no"],
+            audio: .init(audioSession: .hostManaged),
+            cache: Self.cacheConfiguration(
+                physicalMemory: ProcessInfo.processInfo.physicalMemory,
+                availableMemory: os_proc_available_memory()
+            ),
+            dolbyVisionPolicy: .profile7Compatibility,
+            networkCacheDuration: .seconds(50),
+            rebufferDuration: .seconds(3)
+        )
+        self.player = MPVPlayer(configuration: configuration)
+
         let logger = Logger.swiftfin()
 
         player.logHandler = { message in
@@ -93,6 +108,22 @@ final class MPVMediaPlayer {
         #endif
     }
 
+    static func cacheConfiguration(physicalMemory: UInt64, availableMemory: Int) -> MPVCacheConfiguration {
+        let mebibyte: Int64 = 1024 * 1024
+        // Leave room for decoded frames and rendering. Use a small cache if the OS reports no headroom.
+        let budget = min(Int64(physicalMemory / 16), Int64(availableMemory / 5))
+        let forwardBytes = min(256 * mebibyte, max(32 * mebibyte, budget))
+
+        return MPVCacheConfiguration(
+            mode: .enabled,
+            maximumBytes: forwardBytes,
+            maximumBackBytes: min(32 * mebibyte, forwardBytes / 4),
+            seekBufferDuration: .seconds(1),
+            maximumAdaptiveReadAhead: .seconds(120),
+            adaptsHLSBitrate: true
+        )
+    }
+
     isolated deinit {
         stop()
     }
@@ -110,6 +141,10 @@ extension MPVMediaPlayer: VideoMediaPlayer {
             startTime: item.baseItem.isLiveStream ? nil : item.baseItem.startSeconds
         )
         loadGeneration = player.generation
+
+        // Swiftfin applies the user's selection once the track map is ready.
+        // Suppress mpv's automatic selection even when the file has a default subtitle.
+        player.selectSubtitle(nil)
 
         textSubtitles.start(player) { [weak self] in
             self?.loadedItem?.replaySubtitles?.refresh()

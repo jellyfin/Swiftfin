@@ -8,6 +8,7 @@
 
 import Defaults
 import JellyfinAPI
+import UIKit
 
 /// The playback options carried from a request through resolution and the lifetime of its item.
 @MainActor
@@ -39,6 +40,10 @@ struct MediaPlaybackConfiguration {
     var disabledSubtitleTracks: SubtitleTrackSelection?
     var continuation: MediaPlaybackContinuation?
     var segmentHistory: VideoPlayerOverlayActionStore.SegmentHistory?
+
+    var supportsMPVDolbyVision: Bool {
+        !forceHDRTranscode && !forceDVTranscode && UIDevice.PlaybackCapabilities.supportsDolbyVisionDecoding
+    }
 
     func mediaSource(in item: BaseItemDto) -> MediaSourceInfo? {
         if let mediaSourceID {

@@ -33,10 +33,7 @@ extension DeviceProfile {
 
         // To preserve native Dolby Vision pixels in MPVUI, subtitles must use our text
         // overlay or server burn-in instead of native ASS/bitmap composition.
-        if playerType == .mpv,
-           mediaSource?.mediaStreams?.contains(where: {
-               $0.type == .video && ($0.dvProfile != nil || $0.videoRangeType?.isDolbyVision == true)
-           }) == true {
+        if playerType == .mpv, mediaSource?.hasDolbyVisionVideo == true {
             deviceProfile.subtitleProfiles = deviceProfile.subtitleProfiles?.filter {
                 $0.method == .encode || ($0.method == .external && ["subrip", "vtt"].contains($0.format ?? ""))
             }

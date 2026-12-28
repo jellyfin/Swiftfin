@@ -23,6 +23,12 @@ extension MediaSourceInfo: Displayable {
 
 extension MediaSourceInfo {
 
+    var hasDolbyVisionVideo: Bool {
+        mediaStreams?.contains {
+            $0.type == .video && ($0.dvProfile != nil || $0.videoRangeType?.isDolbyVision == true)
+        } == true
+    }
+
     var supportedBitrates: [PlaybackBitrate] {
         let bitrates: [PlaybackBitrate] = if videoStreams?.isNotEmpty == true {
             PlaybackBitrate.videoBitrates
