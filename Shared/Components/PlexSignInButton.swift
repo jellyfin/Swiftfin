@@ -104,6 +104,8 @@ struct PlexSignInButton: View {
             }
         }
         .edgePadding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.regularMaterial, ignoresSafeAreaEdges: .all)
     }
     #endif
 
