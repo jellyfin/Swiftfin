@@ -7,10 +7,11 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 extension RatingType: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .score:
             L10n.score

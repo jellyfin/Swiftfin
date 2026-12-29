@@ -6,12 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum SleepTimerAction: String, CaseIterable, Displayable, Storable {
 
     case pause
     case stop
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .pause:
             L10n.pause

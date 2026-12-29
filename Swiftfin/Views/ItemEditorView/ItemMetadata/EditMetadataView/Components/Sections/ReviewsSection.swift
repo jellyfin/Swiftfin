@@ -28,10 +28,7 @@ extension EditMetadataView {
                     ChevronButton(
                         L10n.critics,
                         content: item.criticRating
-                            .map { FloatingPointFormatStyle<Float>.number
-                                .precision(.fractionLength(0 ... 2))
-                                .format($0)
-                            } ?? .emptyDash
+                            .map { Text($0, format: .criticRating.precision(.fractionLength(0 ... 2))) } ?? Text(verbatim: .emptyDash)
                     ) {
                         isPresented.wrappedValue = true
                     }
@@ -58,10 +55,7 @@ extension EditMetadataView {
                     ChevronButton(
                         L10n.community,
                         content: item.communityRating
-                            .map { FloatingPointFormatStyle<Float>.number
-                                .precision(.fractionLength(0 ... 2))
-                                .format($0)
-                            } ?? .emptyDash
+                            .map { Text($0, format: .communityRating.precision(.fractionLength(0 ... 2))) } ?? Text(verbatim: .emptyDash)
                     ) {
                         isPresented.wrappedValue = true
                     }

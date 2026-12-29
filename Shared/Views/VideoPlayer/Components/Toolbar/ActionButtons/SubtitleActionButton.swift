@@ -47,7 +47,6 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                     }
                 }
                 .menuOrder(.fixed)
-                .disabled(!mediaSession.canControlPlayback)
                 .task {
                     if #available(iOS 26, tvOS 26, *) {
                         for await profiles in CaptionProfile.updates {
@@ -117,7 +116,7 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                     .tag(-1)
 
                 ForEach(streams(secondary: secondary), id: \.index) { stream in
-                    Text(stream.displayTitle ?? L10n.unknown)
+                    stream.displayText
                         .tag(stream.index ?? -1)
                 }
             } label: {
@@ -125,13 +124,12 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
                 if let stream = streams(secondary: secondary)
                     .first(property: \.index, equalTo: playbackItem.subtitleTrackIndex(secondary: secondary)) {
-                    Text(stream.displayTitle ?? L10n.unknown)
+                    stream.displayText
                 } else {
                     Text(L10n.none)
                 }
             }
             .pickerStyle(.menu)
-            .disabled(streams(secondary: secondary).isEmpty)
         }
 
         @ContentBuilder
@@ -148,7 +146,6 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                         }
                     }
                     .tag(true)
-                    .disabled(streams(secondary: false).isEmpty)
 
                     Text(L10n.off).tag(false)
                 }
@@ -157,9 +154,11 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
             }
 
             Section {
-                trackPicker(playbackItem.supportsSecondarySubtitles ? L10n.primarySubtitles : L10n.subtitleTrack, secondary: false)
+                let hasSecondaryTracks = playbackItem.mediaSession?.can(.useSecondarySubtitles) == true && streams(secondary: true)
+                    .isNotEmpty
+                trackPicker(hasSecondaryTracks ? L10n.primarySubtitles : L10n.subtitleTrack, secondary: false)
 
-                if playbackItem.supportsSecondarySubtitles {
+                if hasSecondaryTracks {
                     trackPicker(L10n.secondarySubtitles, secondary: true)
                 }
 

@@ -42,7 +42,7 @@ extension CustomizeSettingsView {
 
         @ContentBuilder
         var body: some View {
-            Form(systemImage: "gear") {
+            Form(L10n.items, systemImage: "gear") {
                 Section {
                     PlatformPicker(L10n.style, selection: $itemViewType)
                 } header: {
@@ -57,15 +57,11 @@ extension CustomizeSettingsView {
 
                 Section(L10n.buttons) {
                     ChevronButton(L10n.barButtons) {
-                        router.route(to: .itemActionBarButtonSelector(
-                            selectedButtonsBinding: $barActionButtons
-                        ))
+                        router.route(to: .itemActionBarButtonSelector(selection: $barActionButtons))
                     }
 
                     ChevronButton(L10n.menuButtons) {
-                        router.route(to: .itemActionMenuButtonSelector(
-                            selectedButtonsBinding: $menuActionButtons
-                        ))
+                        router.route(to: .itemActionMenuButtonSelector(selection: $menuActionButtons))
                     }
                 }
 
@@ -76,7 +72,6 @@ extension CustomizeSettingsView {
                     Text(L10n.missing)
                 }
             }
-            .navigationTitle(L10n.items)
         }
     }
 }

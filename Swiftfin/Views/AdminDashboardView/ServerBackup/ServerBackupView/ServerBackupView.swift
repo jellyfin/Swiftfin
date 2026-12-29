@@ -14,7 +14,7 @@ struct ServerBackupView: View {
     @Router
     private var router
 
-    @StateObject
+    @State
     private var viewModel = ServerBackupViewModel()
 
     @ContentBuilder
@@ -82,13 +82,10 @@ struct ServerBackupView: View {
             }
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .created:
+            if case .created = event {
                 UIDevice.feedback(.success)
-            case .restored:
-                break
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

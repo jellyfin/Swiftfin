@@ -8,6 +8,7 @@
 
 import Foundation
 import JellyfinAPI
+import SwiftUI
 
 enum PlaybackBitrate: Int, CaseIterable, Displayable, Storable {
 
@@ -36,14 +37,14 @@ enum PlaybackBitrate: Int, CaseIterable, Displayable, Storable {
     case kbps96 = 96000
     case kbps64 = 64000
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .auto:
             L10n.auto
         case .max:
             L10n.maximum
         default:
-            rawValue.formatted(.bitRate)
+            Text(rawValue, format: .bitRate)
         }
     }
 

@@ -23,7 +23,7 @@ protocol Poster: Displayable, Hashable, Identifiable, SystemImageable {
     var preferredPosterDisplayType: PosterDisplayType { get }
 
     /// Optional subtitle when used as a poster
-    var subtitle: String? { get }
+    var subtitleText: Text? { get }
 
     func posterAccessibility(configuration: PosterConfiguration) -> PosterAccessibility
 
@@ -91,7 +91,7 @@ extension Poster where OverlayBody == EmptyView {
 extension Poster {
 
     func posterAccessibility(configuration: PosterConfiguration) -> PosterAccessibility {
-        PosterAccessibility(label: PosterAccessibility.joined([displayTitle, subtitle]))
+        PosterAccessibility(labels: [displayText, subtitleText])
     }
 
     func posterDisplayType(for style: UserInterfaceSizeClass) -> PosterDisplayType {
@@ -103,7 +103,7 @@ extension Poster {
         }
     }
 
-    var subtitle: String? {
+    var subtitleText: Text? {
         nil
     }
 

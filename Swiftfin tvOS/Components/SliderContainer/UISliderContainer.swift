@@ -15,12 +15,14 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
     private let panDampingValue: CGFloat = 200
 
     private var onEditingChanged: (Bool) -> Void
-    private var value: Binding<Value>
+    private var onEditingCancelled: () -> Void
+    private var binding: () -> Binding<Value>
     private var total: Value
     private var isScrollingEnabled: Bool
     private var onFocusChanged: (Bool) -> Void
 
     private var panGestureRecognizer: DirectionalPanGestureRecognizer!
+    private var isPanning = false
     private var decelerationTimer: Timer?
     private var panDeceleratingVelocity: CGFloat = 0
     private var panStartValue: Value = 0
@@ -30,16 +32,18 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
     }
 
     init(
-        value: Binding<Value>,
+        binding: @escaping () -> Binding<Value>,
         total: Value,
         isScrollingEnabled: Bool,
         onEditingChanged: @escaping (Bool) -> Void,
+        onEditingCancelled: @escaping () -> Void,
         onFocusChanged: @escaping (Bool) -> Void
     ) {
-        self.value = value
+        self.binding = binding
         self.total = total
         self.isScrollingEnabled = isScrollingEnabled
         self.onEditingChanged = onEditingChanged
+        self.onEditingCancelled = onEditingCancelled
         self.onFocusChanged = onFocusChanged
         super.init(frame: .zero)
 
@@ -58,15 +62,17 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
     }
 
     func update(
-        value: Binding<Value>,
+        binding: @escaping () -> Binding<Value>,
         total: Value,
         isScrollingEnabled: Bool,
         onEditingChanged: @escaping (Bool) -> Void,
+        onEditingCancelled: @escaping () -> Void,
         onFocusChanged: @escaping (Bool) -> Void
     ) {
-        self.value = value
+        self.binding = binding
         self.total = total
         self.onEditingChanged = onEditingChanged
+        self.onEditingCancelled = onEditingCancelled
         self.onFocusChanged = onFocusChanged
 
         guard self.isScrollingEnabled != isScrollingEnabled else { return }
@@ -75,6 +81,7 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
         panGestureRecognizer.isEnabled = isScrollingEnabled
 
         if !isScrollingEnabled {
+            isPanning = false
             stopDecelerating()
         }
     }
@@ -85,19 +92,31 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
 
         switch gestureRecognizer.state {
         case .began:
-            stopDecelerating()
-            onEditingChanged(true)
-            panStartValue = value.wrappedValue
+            guard isFocused else { return }
 
-        case .changed:
+            // A new pan needs its own editing callback, even during a previous flick.
+            if decelerationTimer != nil {
+                stopDecelerating()
+                onEditingChanged(false)
+            }
+
+            isPanning = true
+            onEditingChanged(true)
+            panStartValue = binding().wrappedValue
+
+        case .changed, .ended:
+            guard isPanning else { return }
+
+            // A short swipe may deliver its last movement only on release.
             let translation = gestureRecognizer.translation(in: self).x / panDampingValue
             setValue(panStartValue + Value(translation))
+            guard gestureRecognizer.state == .ended else { return }
 
-        case .ended:
-            panStartValue = value.wrappedValue
+            isPanning = false
+            panStartValue = binding().wrappedValue
             let velocity = gestureRecognizer.velocity(in: self).x
 
-            if abs(velocity) > fineTuningVelocityThreshold {
+            if abs(velocity) > fineTuningVelocityThreshold, canMove(with: velocity) {
                 panDeceleratingVelocity = clamp(velocity, min: -decelerationMaxVelocity, max: decelerationMaxVelocity) / panDampingValue
                 decelerationTimer = Timer.scheduledTimer(
                     timeInterval: 0.03,
@@ -111,7 +130,10 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
             }
 
         case .cancelled, .failed:
-            stopDecelerating()
+            guard isPanning else { return }
+
+            isPanning = false
+            onEditingCancelled()
             onEditingChanged(false)
 
         default:
@@ -119,20 +141,29 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
         }
     }
 
+    private func canMove(with velocity: CGFloat) -> Bool {
+        velocity > 0 ? panStartValue < total : panStartValue > 0
+    }
+
     @objc
     private func handleDeceleratingTimer(time: Timer) {
-        guard isScrollingEnabled, isFocused, abs(panDeceleratingVelocity) >= 1 else {
+        guard isScrollingEnabled,
+              isFocused,
+              abs(panDeceleratingVelocity) >= 1,
+              canMove(with: panDeceleratingVelocity),
+              binding().wrappedValue == panStartValue else {
             stopDecelerating()
             onEditingChanged(false)
             return
         }
 
         setValue(panStartValue + Value(panDeceleratingVelocity) * 0.03)
-        panStartValue = value.wrappedValue
+        panStartValue = binding().wrappedValue
         panDeceleratingVelocity *= 0.78
     }
 
     private func setValue(_ newValue: Value) {
+        let value = binding()
         let clampedValue = clamp(newValue, min: 0, max: total)
         guard value.wrappedValue != clampedValue else { return }
 
@@ -151,6 +182,7 @@ final class UISliderContainer<Value: BinaryFloatingPoint>: UIControl {
 
         onFocusChanged(isFocused)
         if !isFocused {
+            isPanning = false
             stopDecelerating()
             onEditingChanged(false)
         }

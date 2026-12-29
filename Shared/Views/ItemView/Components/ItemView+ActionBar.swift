@@ -15,29 +15,23 @@ extension ItemView {
         @AdaptiveLayout
         private var viewLayout
 
+        @EnvironmentObject
+        private var focusCoordinator: FocusCoordinator
+
         @FocusState
         private var focusedButton: String?
 
-        @ObservedObject
-        var provider: ItemContentGroupProvider
+        let provider: ItemContentGroupProvider
 
+        var alignment: HorizontalAlignment = .center
         private var buttonConfiguration = ItemActionButtons.Configuration()
-
-        let alignment: HorizontalAlignment
-
-        init(
-            provider: ItemContentGroupProvider,
-            alignment: HorizontalAlignment = .center
-        ) {
-            self.provider = provider
-            self.alignment = alignment
-        }
 
         @ContentBuilder
         var body: some View {
             let (visible, overflow, menu) = buttonConfiguration.resolvedButtons(for: provider)
-            let defaultFocusedButton = provider.item.presentPlayButton ?
-                ItemView.Component.play : visible.first?.id ?? ItemView.Component.menu
+            let hasBarMenu = viewLayout.isLarge && (overflow.isNotEmpty || menu.isNotEmpty)
+            let defaultFocusedButton = provider.item.presentPlayButton && provider.playbackIntent != nil ?
+                ItemView.Component.play : visible.first?.id ?? (hasBarMenu ? ItemView.Component.menu : nil)
 
             VStack(alignment: alignment, spacing: viewLayout.value(standard: 8, large: 24)) {
                 if provider.item.presentPlayButton {
@@ -60,6 +54,15 @@ extension ItemView {
                 defaultFocusedButton,
                 priority: .userInitiated
             )
+            .task {
+                guard focusCoordinator.isInitialFocusPending else { return }
+
+                if let defaultFocusedButton {
+                    focusCoordinator.focus(defaultFocusedButton)
+                } else {
+                    focusCoordinator.resolveInitialFocus()
+                }
+            }
             .multilineTextAlignment(.center)
         }
     }

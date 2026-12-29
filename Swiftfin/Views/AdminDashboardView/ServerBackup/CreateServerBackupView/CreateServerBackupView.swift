@@ -11,14 +11,13 @@ import SwiftUI
 
 struct CreateServerBackupView: View {
 
-    @ObservedObject
-    var viewModel: ServerBackupViewModel
-
     @Router
     private var router
 
     @State
     private var backupOptions = BackupOptionsDto()
+
+    let viewModel: ServerBackupViewModel
 
     private var isValid: Bool {
         [

@@ -18,8 +18,7 @@ struct APIKeysView: View {
     private var appName: String = ""
     @State
     private var showCreateAPIAlert = false
-
-    @StateObject
+    @State
     private var viewModel = APIKeysViewModel()
 
     @ContentBuilder
@@ -104,11 +103,10 @@ struct APIKeysView: View {
             Text(L10n.createAPIKeyMessage)
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .createdKey:
+            if case .createdKey = event {
                 UIDevice.feedback(.success)
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

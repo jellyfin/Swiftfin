@@ -11,12 +11,10 @@ import SwiftUI
 
 struct IdentifyItemResultView: View {
 
-    @ObservedObject
-    var viewModel: IdentifyItemViewModel
-
     @Router
     private var router
 
+    let viewModel: IdentifyItemViewModel
     let result: RemoteSearchResult
 
     @ContentBuilder
@@ -56,9 +54,9 @@ struct IdentifyItemResultView: View {
                 }
             }
 
-            if let overview = result.overview {
+            if let overview = RichText(result.overview) {
                 Section(L10n.overview) {
-                    Text(overview)
+                    Text(overview.attributedString)
                 }
             }
         }
@@ -89,12 +87,11 @@ struct IdentifyItemResultView: View {
             .disabled(viewModel.background.is(.updating))
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

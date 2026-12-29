@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import JellyfinAPI
 import Mantis
 import SwiftUI
@@ -19,14 +18,14 @@ struct ServerUserDetailsView: View {
     @Router
     private var router
 
-    @StateObject
+    @State
     private var viewModel: ServerUserAdminViewModel
-    @StateObject
+    @State
     private var profileViewModel: UserImageViewModel
 
     init(user: UserDto) {
-        self._viewModel = StateObject(wrappedValue: ServerUserAdminViewModel(user: user))
-        self._profileViewModel = StateObject(wrappedValue: UserImageViewModel(user: user))
+        self.viewModel = ServerUserAdminViewModel(user: user)
+        self.profileViewModel = UserImageViewModel(user: user)
     }
 
     @ContentBuilder
@@ -59,6 +58,9 @@ struct ServerUserDetailsView: View {
 
                         case .deleted:
                             UIDevice.feedback(.success)
+
+                        case .error:
+                            break
                         }
                     }
                 }
@@ -138,12 +140,11 @@ struct ServerUserDetailsView: View {
         .refreshable {
             viewModel.refresh()
         }
-        .errorMessage($viewModel.error) {
+        .errorAlert(viewModel.events) {
             UIDevice.feedback(.error)
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
             }
         }

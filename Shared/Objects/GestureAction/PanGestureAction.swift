@@ -6,6 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum PanGestureAction: String, GestureAction {
 
     case none
@@ -14,7 +16,7 @@ enum PanGestureAction: String, GestureAction {
     case slowScrub
     case volume
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .none:
             L10n.none

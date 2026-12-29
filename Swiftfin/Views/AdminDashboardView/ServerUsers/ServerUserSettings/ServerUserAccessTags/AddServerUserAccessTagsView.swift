@@ -11,9 +11,6 @@ import SwiftUI
 
 struct AddServerUserAccessTagsView: View {
 
-    @ObservedObject
-    private var viewModel: ServerUserAdminViewModel
-
     @Router
     private var router
 
@@ -28,9 +25,10 @@ struct AddServerUserAccessTagsView: View {
         personKind: .unknown,
         personRole: ""
     )
+    @State
+    private var tagViewModel = ItemComponentEditorViewModel(editor: TagComponentEditor(), item: .init())
 
-    @StateObject
-    private var tagViewModel: ItemComponentEditorViewModel<TagComponentEditor>
+    private let viewModel: ServerUserAdminViewModel
 
     private var alreadyOnItem: Bool {
         let blocked = tempPolicy.blockedTags ?? []
@@ -55,10 +53,6 @@ struct AddServerUserAccessTagsView: View {
             authenticationProviderID: "",
             passwordResetProviderID: ""
         )
-        self._tagViewModel = StateObject(wrappedValue: ItemComponentEditorViewModel(
-            editor: TagComponentEditor(),
-            item: .init()
-        ))
     }
 
     // MARK: - Body
@@ -142,12 +136,11 @@ struct AddServerUserAccessTagsView: View {
             tagViewModel.search(input.name)
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

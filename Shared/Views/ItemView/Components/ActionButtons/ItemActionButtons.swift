@@ -65,9 +65,7 @@ struct ItemActionButtons: View {
 
     static let maximumButtons = 4
 
-    @ObservedObject
-    var provider: ItemContentGroupProvider
-
+    let provider: ItemContentGroupProvider
     let buttons: [ItemActionButton]
     let overflowButtons: [ItemActionButton]
     let menuButtons: [ItemActionButton]
@@ -190,7 +188,7 @@ struct ItemActionButtons: View {
                 ForEach(buttons) { button in
                     Self.view(for: button)
                         .labelStyle(ItemActionButtonLabelStyle(activeColor: button.activeColor))
-                        .focused(focusedButton, equals: button.id)
+                        .coordinatedFocus(button.id, selection: focusedButton)
                 }
 
                 if hasBarMenu {
@@ -207,11 +205,17 @@ struct ItemActionButtons: View {
                     .labelStyle(ItemActionButtonLabelStyle())
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(.primary, .secondary)
-                    .focused(focusedButton, equals: ItemView.Component.menu)
+                    .coordinatedFocus(ItemView.Component.menu, selection: focusedButton)
                 }
             }
+            .focusSection()
+            .defaultFocus(
+                focusedButton,
+                buttons.first?.id ?? ItemView.Component.menu,
+                priority: .userInitiated
+            )
             .frame(height: viewLayout.controlHeight)
-            .environmentObject(provider)
+            .environment(provider)
             .buttonBorderShape(.capsule)
             .buttonStyle(BasicHoverButtonStyle())
             .font(.title3)
@@ -247,9 +251,7 @@ extension ItemActionButtons {
 
     struct MenuContent: View {
 
-        @ObservedObject
-        var provider: ItemContentGroupProvider
-
+        let provider: ItemContentGroupProvider
         let buttons: [ItemActionButton]
         let menuButtons: [ItemActionButton]
 
@@ -270,7 +272,7 @@ extension ItemActionButtons {
                     content: ItemActionButtons.view(for:)
                 )
             }
-            .environmentObject(provider)
+            .environment(provider)
             .withViewContext(.isInMenu)
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(.primary)

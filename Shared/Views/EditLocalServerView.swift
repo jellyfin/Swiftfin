@@ -15,20 +15,19 @@ struct EditLocalServerView: View {
 
     @State
     private var isPresentingConfirmDeletion: Bool = false
-
-    @StateObject
+    @State
     private var viewModel: ServerConnectionViewModel
 
     private let isDeletePresented: Bool
 
     init(server: ServerState, isDeletePresented: Bool = false) {
-        self._viewModel = StateObject(wrappedValue: ServerConnectionViewModel(server: server))
+        self.viewModel = ServerConnectionViewModel(server: server)
         self.isDeletePresented = isDeletePresented
     }
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "server.rack") {
+        Form(L10n.server, systemImage: "server.rack") {
             Section(L10n.server) {
                 LabeledContent(
                     L10n.name,
@@ -79,7 +78,6 @@ struct EditLocalServerView: View {
                 }
             }
         }
-        .navigationTitle(L10n.server)
         .alert(L10n.deleteServer, isPresented: $isPresentingConfirmDeletion) {
             Button(L10n.delete, role: .destructive) {
                 viewModel.delete()

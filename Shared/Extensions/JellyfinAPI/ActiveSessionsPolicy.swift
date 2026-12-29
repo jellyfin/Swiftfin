@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 enum ActiveSessionsPolicy: Int, Displayable, CaseIterable {
 
@@ -15,7 +15,7 @@ enum ActiveSessionsPolicy: Int, Displayable, CaseIterable {
 
     // MARK: - Display Title
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .unlimited:
             L10n.unlimited

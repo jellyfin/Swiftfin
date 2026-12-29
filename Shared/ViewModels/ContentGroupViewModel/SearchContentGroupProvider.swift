@@ -8,6 +8,7 @@
 
 import Foundation
 import JellyfinAPI
+import SwiftUI
 
 @MainActor
 struct SearchContentGroupProvider: ContentGroupProvider {
@@ -21,10 +22,13 @@ struct SearchContentGroupProvider: ContentGroupProvider {
         }
     }
 
-    let displayTitle: String = L10n.search
     let id: String = UUID().uuidString
 
     var environment: Environment = .default
+
+    nonisolated var displayText: Text {
+        L10n.search
+    }
 
     @ContentGroupBuilder
     func makeGroups(environment: Environment) async throws -> [any ContentGroup] {

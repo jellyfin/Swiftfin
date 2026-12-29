@@ -13,7 +13,7 @@ struct EPGChannelsLibrary: BaseItemKindLibrary {
     let libraryItemTypes: [BaseItemKind] = [.tvChannel]
 
     let parent: TitledLibraryParent = .init(
-        displayTitle: L10n.guide,
+        title: L10n.guide,
         id: "guide-channels"
     )
 

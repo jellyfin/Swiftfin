@@ -6,12 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
 import Foundation
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class ResetUserPasswordViewModel: ViewModel {
 
     @CasePathable

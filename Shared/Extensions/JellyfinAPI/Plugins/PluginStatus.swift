@@ -6,12 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
 extension PluginStatus: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .active:
             L10n.active

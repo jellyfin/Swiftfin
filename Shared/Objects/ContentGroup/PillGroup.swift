@@ -6,14 +6,15 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Engine
 import JellyfinAPI
 import SwiftUI
 
 struct PillGroup<Element: Displayable>: ContentGroup {
 
     private let action: (Router.Wrapper, Element) -> Void
-    private let displayTitle: String
     private let elements: [Element]
+    private let title: Text?
     let id: String
 
     var _shouldBeResolved: Bool {
@@ -21,22 +22,22 @@ struct PillGroup<Element: Displayable>: ContentGroup {
     }
 
     init(
-        displayTitle: String,
+        title: Text? = nil,
         id: String,
         elements: [Element],
         action: @escaping (Router.Wrapper, Element) -> Void
     ) {
         self.action = action
-        self.displayTitle = displayTitle
         self.id = id
         self.elements = elements
+        self.title = title
     }
 
     func body(with viewModel: Empty) -> Body {
         Body(
             action: action,
-            displayTitle: displayTitle,
-            elements: elements
+            elements: elements,
+            title: title
         )
     }
 
@@ -49,8 +50,8 @@ struct PillGroup<Element: Displayable>: ContentGroup {
         private var router
 
         let action: (Router.Wrapper, Element) -> Void
-        let displayTitle: String
         let elements: [Element]
+        let title: Text?
 
         @ContentBuilder
         var body: some View {
@@ -62,9 +63,9 @@ struct PillGroup<Element: Displayable>: ContentGroup {
                                 action(router, element)
                             } label: {
                                 if let imageable = element as? SystemImageable {
-                                    Label(element.displayTitle, systemImage: imageable.systemImage)
+                                    Label(element, systemImage: imageable.systemImage)
                                 } else {
-                                    Text(element.displayTitle)
+                                    element.displayText
                                 }
                             }
                             .foregroundStyle(.primary, .secondary)
@@ -77,8 +78,8 @@ struct PillGroup<Element: Displayable>: ContentGroup {
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
             } header: {
-                if displayTitle.isNotEmpty {
-                    Text(displayTitle)
+                if let title, !title.isEmpty {
+                    title
                         .font(.title2)
                         .fontWeight(.semibold)
                         .accessibility(addTraits: [.isHeader])
@@ -87,7 +88,7 @@ struct PillGroup<Element: Displayable>: ContentGroup {
             }
             .focusSection()
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(displayTitle)
+            .accessibilityLabel(title ?? Text(verbatim: ""))
         }
     }
 }

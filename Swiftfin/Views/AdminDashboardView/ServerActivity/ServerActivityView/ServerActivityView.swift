@@ -162,7 +162,7 @@ struct ServerActivityView: View {
             Text(L10n.startDate)
 
             if let startDate = viewModel.environment.minDate {
-                Text(startDate.formatted(date: .numeric, time: .omitted))
+                Text(startDate, format: Date.FormatStyle(date: .numeric, time: .omitted))
             } else {
                 Text(verbatim: .emptyDash)
             }

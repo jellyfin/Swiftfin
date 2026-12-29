@@ -414,7 +414,7 @@ final class ChromecastMediaPlayer: NSObject, MediaPlayer {
         case .finished:
             // A seek completion may still be pending when the receiver reports idle.
             // Let the next status poll retry the end event after the timeline settles.
-            handledEnd = mediaSession.canControlPlayback && !mediaSession.isSeeking
+            handledEnd = mediaSession.can(.controlPlayback) && !mediaSession.isSeeking
             if handledEnd {
                 mediaSession.ended(from: self)
             }

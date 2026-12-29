@@ -12,16 +12,5 @@ enum PermissionStatus: Equatable {
     case authorized
     case denied
     case unknown
-
-    var displayTitle: String {
-        switch self {
-        case .authorized:
-            L10n.allowed
-        case .denied:
-            L10n.unauthorized
-        case .unknown:
-            L10n.unknown
-        }
-    }
 }
 #endif

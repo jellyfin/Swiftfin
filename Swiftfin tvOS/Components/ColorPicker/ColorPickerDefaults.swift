@@ -34,7 +34,7 @@ enum ColorPickerDefaults: CaseIterable, Displayable {
         }
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .jellyfin:
             L10n.jellyfin

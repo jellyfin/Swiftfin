@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
 
 /// Represents one occurrence of an item backed by a shared record
@@ -45,6 +44,14 @@ struct ItemEntry: Identifiable, Hashable {
     /// Keeps the item ID available after its record is invalidated
     var snapshot: BaseItemDto {
         value ?? BaseItemDto(id: itemID)
+    }
+
+    var overview: RichText? {
+        item.overview
+    }
+
+    var currentProgramOverview: RichText? {
+        item.currentProgram?.overview
     }
 
     /// Metadata changes do not change the identity of an entry

@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
 import SwiftUI
 
@@ -15,7 +14,7 @@ struct ScheduledRecordingsLibrary: BaseItemKindLibrary {
     let hasNextPage = false
     let libraryItemTypes: [BaseItemKind] = [.program]
     let parent: TitledLibraryParent = .init(
-        displayTitle: L10n.schedule,
+        title: L10n.schedule,
         id: "schedule"
     )
 

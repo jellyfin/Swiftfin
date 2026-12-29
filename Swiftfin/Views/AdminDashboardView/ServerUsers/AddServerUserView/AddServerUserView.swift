@@ -29,8 +29,7 @@ struct AddServerUserView: View {
     private var password: String = ""
     @State
     private var username: String = ""
-
-    @StateObject
+    @State
     private var viewModel = AddServerUserViewModel()
 
     private var isValid: Bool {
@@ -146,7 +145,7 @@ struct AddServerUserView: View {
                 }
             }
         }
-        .errorMessage($viewModel.error) {
+        .errorAlert(viewModel.events) {
             focusedfield = .username
         }
     }

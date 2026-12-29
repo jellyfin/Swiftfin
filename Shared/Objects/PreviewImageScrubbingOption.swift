@@ -6,13 +6,15 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum PreviewImageScrubbingOption: CaseIterable, Displayable, Hashable, Storable {
 
     case trickplay(fallbackToChapters: Bool = true)
     case chapters
     case disabled
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .trickplay:
             L10n.trickplays

@@ -12,8 +12,8 @@ extension ItemActionButtons {
 
     struct Subtitles: View {
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         @Router
         private var router
@@ -28,11 +28,7 @@ extension ItemActionButtons {
 
         @ContentBuilder
         var body: some View {
-            Button(
-                ItemActionButton.subtitles.displayTitle,
-                systemImage: ItemActionButton.subtitles.systemImage,
-                action: action
-            )
+            Button(ItemActionButton.subtitles, action: action)
         }
     }
 }

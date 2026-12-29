@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import AsyncAlgorithms
 import Combine
 import Foundation
 import JellyfinAPI
@@ -16,6 +17,38 @@ extension UserSession {
 
     var userData: UserDto {
         currentUser.value ?? UserDto(id: user.id)
+    }
+
+    var isAutoPlayEnabled: Bool {
+        currentUser.pendingAutoPlay ?? (userData.configuration?.enableNextEpisodeAutoPlay == true)
+    }
+
+    func setAutoPlay(_ enabled: Bool) async throws {
+        let isSaving = currentUser.pendingAutoPlay != nil
+        currentUser.pendingAutoPlay = enabled
+        guard !isSaving else { return }
+
+        defer { currentUser.pendingAutoPlay = nil }
+
+        let changes = ObservableValues { [currentUser] in currentUser.pendingAutoPlay }
+        for await requested in changes.debounce(for: .milliseconds(200)) {
+            guard let requested else { return }
+            guard requested == currentUser.pendingAutoPlay else { continue }
+
+            var configuration = userData.configuration ?? UserConfiguration()
+            guard requested != (configuration.enableNextEpisodeAutoPlay ?? false) else { return }
+
+            configuration.enableNextEpisodeAutoPlay = requested
+
+            do {
+                _ = try await updateUserConfiguration(configuration, for: user.id)
+                if currentUser.pendingAutoPlay == requested {
+                    return
+                }
+            } catch where currentUser.pendingAutoPlay != requested {
+                continue
+            }
+        }
     }
 
     /// Only account changes affecting library visibility require a collection refresh.
@@ -47,6 +80,11 @@ extension UserSession {
         guard record.value != nil else { throw UserStore.StoreError.userUnavailable }
 
         return record
+    }
+
+    func updateUserConfiguration(_ configuration: UserConfiguration, for userID: String) async throws -> UserRecord {
+        try await send(Paths.updateUserConfiguration(userID: userID, configuration))
+        return try await getUser(id: userID)
     }
 
     func observeUserChanges() {

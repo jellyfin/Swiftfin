@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 enum LoginFailurePolicy: Int, Displayable, CaseIterable {
 
@@ -14,7 +14,7 @@ enum LoginFailurePolicy: Int, Displayable, CaseIterable {
     case userDefault = 0
     case custom = 1 // Default to 1
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .unlimited:
             L10n.unlimited

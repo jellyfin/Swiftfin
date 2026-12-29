@@ -16,9 +16,6 @@ struct CapsuleProgressViewStyle: ProgressViewStyle {
         case square
     }
 
-    @State
-    private var contentSize: CGSize = .zero
-
     var secondaryProgress: Double?
     var cornerStyle: CornerStyle
     var tickProgress: Double?
@@ -26,7 +23,7 @@ struct CapsuleProgressViewStyle: ProgressViewStyle {
     var neutralProgress: Double?
 
     @ContentBuilder
-    private func buildCapsule(for progress: Double) -> some View {
+    private func buildCapsule(for progress: Double, in contentSize: CGSize) -> some View {
         let width = contentSize.width.isFinite ? max(0, contentSize.width) : 0
         let height = contentSize.height.isFinite ? max(0, contentSize.height) : 0
         let normalizedProgress = progress.isFinite ? clamp(progress, min: 0, max: 1) : 0
@@ -53,22 +50,22 @@ struct CapsuleProgressViewStyle: ProgressViewStyle {
         Capsule()
             .foregroundStyle(.secondary)
             .opacity(0.2)
-            .overlay(alignment: .leading) {
-                ZStack(alignment: .leading) {
+            .overlay {
+                GeometryReader { proxy in
                     if showsProgress {
                         if let secondaryProgress, secondaryProgress > (configuration.fractionCompleted ?? 0) {
-                            buildCapsule(for: secondaryProgress)
+                            buildCapsule(for: secondaryProgress, in: proxy.size)
                                 .foregroundStyle(.tertiary)
                         }
 
                         if let fractionCompleted = configuration.fractionCompleted {
-                            buildCapsule(for: fractionCompleted)
+                            buildCapsule(for: fractionCompleted, in: proxy.size)
                                 .foregroundStyle(.primary)
                         }
                     }
 
                     if let tickProgress, tickProgress.isFinite {
-                        let width = contentSize.width.isFinite ? max(0, contentSize.width) : 0
+                        let width = proxy.size.width.isFinite ? max(0, proxy.size.width) : 0
                         let tickWidth = min(3, width)
                         let offset = clamp(width * tickProgress - tickWidth / 2, min: 0, max: width - tickWidth)
 
@@ -79,7 +76,6 @@ struct CapsuleProgressViewStyle: ProgressViewStyle {
                     }
                 }
             }
-            .trackingSize($contentSize)
             .clipShape(Capsule())
             .overlay {
                 Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 0.5)

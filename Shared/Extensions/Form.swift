@@ -7,11 +7,19 @@
 //
 
 import SwiftUI
+#if os(tvOS)
+@_spi(Advanced) import SwiftUIIntrospect
+#endif
 
 extension FocusedValues {
 
     @Entry
-    var formLearnMore: AnyView? = nil
+    var formLearnMore: (section: String, content: AnyView)?
+
+    #if os(tvOS)
+    @Entry
+    fileprivate var focusedForm: Namespace.ID?
+    #endif
 }
 
 // MARK: - Form Overloads
@@ -19,38 +27,59 @@ extension FocusedValues {
 @ContentBuilder
 @MainActor
 func Form(
+    _ title: any Displayable? = nil,
     systemImage: String,
-    @ContentBuilder content: @escaping @MainActor () -> some View
+    @ContentBuilder content: () -> some View,
+    @ContentBuilder toolbar: () -> some View = { EmptyView() }
 ) -> some View {
-    PlatformForm(content: content) {
-        Image(systemName: systemImage)
-            .resizable()
-            .aspectRatio(contentMode: .fit)
-            .frame(maxWidth: 400)
+    PlatformForm(title: title?.displayText, content: content(), toolbar: toolbar()) {
+        Image(systemName: systemImage).formIcon
     }
 }
 
 @ContentBuilder
 @MainActor
 func Form(
+    _ title: any Displayable? = nil,
     image: ImageResource,
-    @ContentBuilder content: @escaping @MainActor () -> some View
+    @ContentBuilder content: () -> some View
 ) -> some View {
-    PlatformForm(content: content) {
-        Image(image)
-            .resizable()
+    PlatformForm(title: title?.displayText, content: content(), toolbar: EmptyView()) {
+        Image(image).formIcon
+    }
+}
+
+private extension Image {
+
+    @ContentBuilder
+    var formIcon: some View {
+        resizable()
             .aspectRatio(contentMode: .fit)
             .frame(maxWidth: 400)
     }
 }
 
+enum FormImageStyle {
+
+    case icon
+    case preview
+}
+
 @ContentBuilder
 @MainActor
 func Form(
-    @ContentBuilder content: @escaping @MainActor () -> some View,
+    _ title: any Displayable? = nil,
+    imageStyle: FormImageStyle = .icon,
+    @ContentBuilder content: () -> some View,
     @ContentBuilder image: @escaping @MainActor () -> some View
 ) -> some View {
-    PlatformForm(content: content, image: image)
+    PlatformForm(
+        title: title?.displayText,
+        content: content(),
+        toolbar: EmptyView(),
+        imageStyle: imageStyle,
+        image: image
+    )
 }
 
 private struct PrimaryToggleStyle: ToggleStyle {
@@ -66,73 +95,213 @@ private struct PrimaryToggleStyle: ToggleStyle {
 
 // MARK: - Platform Form
 
-private struct PlatformForm<Image: View, Content: View>: PresentationView {
+private struct PlatformForm<Content: View, Toolbar: View, Image: View>: PresentationView {
 
-    @FocusedValue(\.formLearnMore)
-    private var focusedLearnMore
+    #if os(tvOS)
+    @Environment(\.inlineFormTransitioning)
+    private var isTransitioning
+    @Environment(\.inlineFormPosition)
+    private var position
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
 
-    private let content: Content
-    private let image: Image
+    @Namespace
+    private var formID
+    #endif
 
-    init(
-        @ContentBuilder content: @escaping @MainActor () -> Content,
-        @ContentBuilder image: @escaping @MainActor () -> Image
-    ) {
-        self.content = content()
-        self.image = image()
-    }
+    let title: Text?
+    let content: Content
+    let toolbar: Toolbar
+    var imageStyle: FormImageStyle = .icon
+    let image: @MainActor () -> Image
 
     @ContentBuilder
     var standardView: some View {
-        Form {
-            content
+        standalone {
+            Form {
+                content
+            }
+            .toolbarTitleDisplayMode(.inline)
         }
-        .toolbarTitleDisplayMode(.inline)
+    }
+
+    @ContentBuilder
+    private func standalone(@ContentBuilder _ form: () -> some View) -> some View {
+        form()
+            .ifLet(title) { $0.navigationTitle($1) }
+            .if(Toolbar.self != EmptyView.self) { view in
+                view.topBarTrailing { toolbar }
+            }
     }
 
     @ContentBuilder
     var largeView: some View {
-        HStack {
-            descriptionView
-                .frame(maxWidth: .infinity)
+        #if os(tvOS)
+        if let position, let title {
+            let duration = InlineFormPosition.duration(reduceMotion: reduceMotion)
+            let visible = position == .current
 
-            Form {
-                content
+            HStack(spacing: 0) {
+                descriptionView(title)
+                    .frame(minWidth: 0, maxWidth: .infinity)
+                    .isVisible(visible)
+                    .animation(visible ? .easeIn(duration: duration) : .easeOut(duration: duration * 0.75), value: position)
+
+                form
+                    .introspect(.form, on: .tvOS(.v26...)) { table in
+                        table.remembersLastFocusedIndexPath = true
+                        table.accessibilityElementsHidden = !visible
+                    }
+                    .safeAreaInset(edge: .top, alignment: .trailing, spacing: 0) {
+                        if Toolbar.self != EmptyView.self {
+                            toolbar
+                                .disabled(isTransitioning)
+                                .padding(.bottom, 20)
+                        }
+                    }
+                    .focusedValue(\.focusedForm, formID)
+                    .frame(minWidth: 0, maxWidth: .infinity)
+                    .offset(x: reduceMotion ? 0 : position.rawValue * 200)
+                    .animation(.timingCurve(0.25, 0.5, 0.45, 1, duration: duration), value: position)
+                    .mask { leadingEdgeMask }
+                    .opacity(visible ? 1 : 0)
+                    .animation(.easeOut(duration: visible || reduceMotion ? duration : duration * 0.5), value: position)
             }
-            .scrollClipDisabled()
-            .toggleStyle(PrimaryToggleStyle())
-            .mask(extendedBy: .init(vertical: 20, horizontal: 100)) {
-                VStack(spacing: 0) {
-                    LinearGradient(
-                        colors: [.clear, .white],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 20)
+        } else {
+            standalone {
+                HStack {
+                    descriptionView(nil)
+                        .frame(maxWidth: .infinity)
 
-                    Color.white
-
-                    LinearGradient(
-                        colors: [.white, .clear],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 20)
+                    form
                 }
             }
+        }
+        #else
+        standardView
+        #endif
+    }
+
+    #if os(tvOS)
+    @ContentBuilder
+    private var leadingEdgeMask: some View {
+        HStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .white], startPoint: .leading, endPoint: .trailing)
+                .frame(width: 100)
+
+            Color.white
+        }
+        .padding(.horizontal, -100)
+        .padding(.vertical, -20)
+    }
+
+    @ContentBuilder
+    private var form: some View {
+        Form {
+            content
+        }
+        .scrollClipDisabled()
+        .toggleStyle(PrimaryToggleStyle())
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(
+                    colors: [.clear, .white],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 20)
+
+                Color.white
+
+                LinearGradient(
+                    colors: [.white, .clear],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 20)
+            }
+            .padding(.horizontal, -100)
+            .padding(.vertical, -20)
         }
     }
 
     @ContentBuilder
-    private var descriptionView: some View {
-        ZStack {
-            image
+    private func descriptionView(_ title: Text?) -> some View {
+        FormDescription(
+            formID: position == nil ? nil : formID,
+            isPresented: position == nil || position == .current || isTransitioning
+        ) {
+            if let title {
+                VStack(spacing: 32) {
+                    switch imageStyle {
+                    case .icon:
+                        image()
+                            .frame(width: 256, height: 256)
+                            .accessibilityHidden(true)
 
-            if let focusedLearnMore {
-                learnMoreModal(focusedLearnMore)
+                    case .preview:
+                        image()
+                    }
+
+                    title
+                        .font(.largeTitle.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .padding(60)
+                .allowsHitTesting(false)
+            } else {
+                image()
             }
         }
-        .animation(.linear(duration: 0.2), value: focusedLearnMore == nil)
+    }
+    #endif
+}
+
+#if os(tvOS)
+private struct FormDescription<Content: View>: View {
+
+    private struct Focus: Equatable {
+
+        let form: Namespace.ID?
+        let section: String?
+    }
+
+    @FocusedValue(\.focusedForm)
+    private var focusedForm
+    @FocusedValue(\.formLearnMore)
+    private var focusedLearnMore
+
+    @State
+    private var lastHint: AnyView?
+
+    let formID: Namespace.ID?
+    let isPresented: Bool
+    @ContentBuilder
+    let content: Content
+
+    @ContentBuilder
+    var body: some View {
+        let focus = Focus(form: focusedForm, section: focusedLearnMore?.section)
+        let hint = focusedForm == formID ? focusedLearnMore?.content : lastHint
+
+        ZStack {
+            content
+                .opacity(hint == nil ? 1 : 0.15)
+                .accessibilityHidden(hint != nil)
+
+            if let hint, isPresented {
+                learnMoreModal(hint)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: hint == nil)
+        .onChange(of: focus, initial: true) {
+            guard let formID, focusedForm == formID else { return }
+
+            lastHint = focusedLearnMore?.content
+        }
     }
 
     @ContentBuilder
@@ -160,3 +329,4 @@ private struct PlatformForm<Image: View, Content: View>: PresentationView {
         .padding()
     }
 }
+#endif

@@ -13,7 +13,8 @@ import JellyfinAPI
 import OrderedCollections
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class IdentifyItemViewModel: ViewModel {
 
     struct SearchQuery: Equatable {
@@ -56,6 +57,7 @@ final class IdentifyItemViewModel: ViewModel {
 
     enum Event {
 
+        case error
         case updated
     }
 
@@ -65,15 +67,17 @@ final class IdentifyItemViewModel: ViewModel {
         case error
     }
 
-    @Published
-    private(set) var searchResults: [RemoteSearchResult] = []
+    private let searchQuery = CurrentValueSubject<SearchQuery, Never>(.init())
 
-    @SharedBaseItem
-    var item: BaseItemDto
-    private var searchQuery = CurrentValueSubject<SearchQuery, Never>(.init())
+    private(set) var searchResults: [RemoteSearchResult] = []
+    private var sharedItem: SharedBaseItem
+
+    var item: BaseItemDto {
+        sharedItem.wrappedValue
+    }
 
     init(item: BaseItemDto) {
-        self.item = item
+        self.sharedItem = .init(wrappedValue: item)
         super.init()
 
         searchQuery
@@ -177,7 +181,7 @@ final class IdentifyItemViewModel: ViewModel {
         let request = Paths.applySearchCriteria(itemID: itemID, searchResult)
         _ = try await send(request)
 
-        $item = try await requireUserSession().getFullItem(item)
+        sharedItem.projectedValue = try await requireUserSession().getFullItem(item)
 
         events.send(.updated)
     }

@@ -41,20 +41,14 @@ class ToastProxy: ObservableObject {
             }
     }
 
-    func present(_ title: String, systemName: String? = nil) {
-        UIAccessibility.post(notification: .announcement, argument: title)
+    func present(_ title: some Displayable, systemName: String? = nil) {
+        if let announcement = title as? String {
+            UIAccessibility.post(notification: .announcement, argument: announcement)
+        }
 
-        present(Text(title), systemName: systemName)
-    }
-
-    func present(_ title: Text, systemName: String? = nil) {
-        self.title = title
+        self.title = title.displayText
         self.systemName = systemName
 
-        poke(equalsPrevious: title == self.title)
-    }
-
-    private func poke(equalsPrevious: Bool) {
         withAnimation(.easeInOut(duration: 0.2)) {
             isPresenting = true
         }

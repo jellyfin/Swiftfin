@@ -10,19 +10,21 @@ import SwiftUI
 
 struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
 
-    let value: Binding<Value>
+    let binding: () -> Binding<Value>
     let total: Value
     let isScrollingEnabled: Bool
     let onEditingChanged: (Bool) -> Void
+    let onEditingCancelled: () -> Void
     let onFocusChanged: (Bool) -> Void
 
     @ContentBuilder
     func body(content: Content) -> some View {
         SliderContainerRepresentable(
-            value: value,
+            binding: binding,
             total: total,
             isScrollingEnabled: isScrollingEnabled,
             onEditingChanged: onEditingChanged,
+            onEditingCancelled: onEditingCancelled,
             onFocusChanged: onFocusChanged
         )
         .overlay {
@@ -34,18 +36,20 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
 
 private struct SliderContainerRepresentable<Value: BinaryFloatingPoint>: PlatformViewRepresentable {
 
-    let value: Binding<Value>
+    let binding: () -> Binding<Value>
     let total: Value
     let isScrollingEnabled: Bool
     let onEditingChanged: (Bool) -> Void
+    let onEditingCancelled: () -> Void
     let onFocusChanged: (Bool) -> Void
 
     func makeUIView(context: Context) -> UISliderContainer<Value> {
         UISliderContainer(
-            value: value,
+            binding: binding,
             total: total,
             isScrollingEnabled: isScrollingEnabled,
             onEditingChanged: onEditingChanged,
+            onEditingCancelled: onEditingCancelled,
             onFocusChanged: onFocusChanged
         )
     }
@@ -56,10 +60,11 @@ private struct SliderContainerRepresentable<Value: BinaryFloatingPoint>: Platfor
 
     func updateUIView(_ uiView: UISliderContainer<Value>, context: Context) {
         uiView.update(
-            value: value,
+            binding: binding,
             total: total,
             isScrollingEnabled: isScrollingEnabled,
             onEditingChanged: onEditingChanged,
+            onEditingCancelled: onEditingCancelled,
             onFocusChanged: onFocusChanged
         )
     }

@@ -6,12 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import SwiftUI
 
 extension VideoPlayer.UIContainerViewController {
 
     func handlePinchGesture(
+        action: PinchGestureAction,
         scale: CGFloat,
         location: CGPoint,
         state: UIGestureRecognizer.State
@@ -19,10 +19,6 @@ extension VideoPlayer.UIContainerViewController {
         if state == .began {
             viewState.cancelTapGesture()
         }
-
-        guard checkGestureLock(), !viewState.isPresentingSupplement else { return }
-
-        let action = Defaults[.VideoPlayer.Gesture.pinchGesture]
 
         switch action {
         case .none:

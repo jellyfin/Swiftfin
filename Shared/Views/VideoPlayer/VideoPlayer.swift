@@ -69,12 +69,13 @@ struct VideoPlayer: View {
         } playbackControls: {
             PlaybackControls()
         }
+        .modifier(VideoPlayerCommandsModifier(viewState: viewState, mediaSession: mediaSession))
         .onAppear {
             if mediaSession.player == nil, mediaSession.state != .stopped {
                 mediaSession.attach(player: Defaults[.VideoPlayer.mediaPlayerType].makePlayer())
             }
         }
-        .prefersStatusBarHidden(UIDevice.isPad || !viewState.isPresentingControls)
+        .prefersStatusBarHidden(!viewState.isPresentingControls)
         .onChange(of: mediaSession.commandError, initial: true) { _, message in
             guard let message else { return }
 

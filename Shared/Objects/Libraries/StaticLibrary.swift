@@ -13,12 +13,12 @@ struct StaticLibrary<Element: LibraryElement>: PagingLibrary {
     let parent: TitledLibraryParent
 
     init(
-        title: String,
+        title: some Displayable,
         id: String,
         elements: [Element]
     ) {
         self.elements = elements
-        self.parent = .init(displayTitle: title, id: id)
+        self.parent = .init(title: title, id: id)
     }
 
     func retrievePage(
