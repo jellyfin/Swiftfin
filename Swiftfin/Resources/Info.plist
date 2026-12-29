@@ -30,6 +30,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>MDBListAPIKey</key>
+	<string>$(MDBLIST_API_KEY)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

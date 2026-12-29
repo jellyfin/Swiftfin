@@ -55,7 +55,9 @@ extension CustomizeSettingsView {
                     Toggle(L10n.showRecommendations, isOn: $shouldShowRecommendations)
                 }
 
-                LetterboxdSection()
+                if MDBListKey.builtIn == nil {
+                    LetterboxdSection()
+                }
 
                 Section(L10n.buttons) {
                     ChevronButton(L10n.barButtons) {

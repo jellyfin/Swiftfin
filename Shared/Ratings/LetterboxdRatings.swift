@@ -19,7 +19,7 @@ struct LetterboxdRating: Codable, Equatable, Sendable {
 
 /// Looks up Letterboxd averages through MDBList. Letterboxd's own API isn't open to personal projects.
 ///
-/// Everyone uses their own free MDBList key, as MDBList requires. Don't put a shared key in the app.
+/// MDBList asks for everyone to use their own free key. Never commit a key.
 /// See https://docs.mdblist.com/docs/api_usage
 struct MDBList {
 

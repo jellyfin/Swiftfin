@@ -9,4 +9,7 @@
 DEVELOPMENT_TEAM = 
 PRODUCT_BUNDLE_IDENTIFIER = org.jellyfin.swiftfin
 
+// Never put a key here. Set it in DevelopmentTeam.xcconfig, which git ignores.
+MDBLIST_API_KEY = 
+
 #include? "DevelopmentTeam.xcconfig"

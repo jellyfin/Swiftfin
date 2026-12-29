@@ -7,15 +7,21 @@
 //
 
 import FactoryKit
+import Foundation
 import KeychainSwift
 
-/// The person's own MDBList key, kept in the keychain.
+/// The MDBList key: the one built into the app, or else the person's own, kept in the keychain.
 enum MDBListKey {
 
     private static let keychainKey = "mdblist-apiKey"
 
+    /// Set by `MDBLIST_API_KEY` in the git-ignored `XcodeConfig/DevelopmentTeam.xcconfig`.
+    static let builtIn = (Bundle.main.object(forInfoDictionaryKey: "MDBListAPIKey") as? String)?
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        .nilIfBlank
+
     static var current: String? {
-        Container.shared.keychainService().get(keychainKey)
+        builtIn ?? Container.shared.keychainService().get(keychainKey)
     }
 
     static func store(_ key: String) -> Bool {
