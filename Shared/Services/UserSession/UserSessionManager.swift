@@ -70,6 +70,10 @@ final class UserSessionManager: ObservableObject {
     @Published
     private(set) var pendingDeepLink: DeepLink?
 
+    /// Whether the signed-in views should be hidden, as the app may sign out when it returns to the foreground
+    @Published
+    private(set) var isObscured = false
+
     let routePublisher = PassthroughSubject<NavigationRoute, Never>()
 
     var cancellables = Set<AnyCancellable>()
@@ -84,9 +88,6 @@ final class UserSessionManager: ObservableObject {
 
     @MainActor
     private var currentUserChanges: AnyCancellable?
-
-    @MainActor
-    private lazy var sessionCover = SessionCover()
 
     @MainActor
     var hasActivePlayback: Bool {
@@ -222,13 +223,13 @@ final class UserSessionManager: ObservableObject {
         Defaults[.backgroundTimeStamp] = Date.now
 
         if canSignOutOnBackground {
-            sessionCover.show()
+            isObscured = true
         }
     }
 
     @MainActor
     func appWillEnterForeground() async {
-        defer { sessionCover.hide() }
+        defer { isObscured = false }
 
         scheduleServerConnectionResolution()
 
@@ -241,11 +242,7 @@ final class UserSessionManager: ObservableObject {
         let backgroundedInterval = Date.now.timeIntervalSince(Defaults[.backgroundTimeStamp])
 
         if backgroundedInterval > Defaults[.backgroundSignOutInterval] {
-            // Playback can end in the background, after the cover was skipped
-            sessionCover.show()
-            sessionCover.dismissCoveredPresentations()
             await signOut(reason: .backgroundTimeout)
-            sessionCover.hideAfterSignOut()
         }
     }
 

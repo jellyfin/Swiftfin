@@ -36,6 +36,23 @@ struct UserSessionRootView: View {
                 }
                 .id(userSessionManager.currentSession.map(ObjectIdentifier.init))
             }
+
+            if userSessionManager.isObscured {
+                Image(.jellyfinBlobBlue)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: UIDevice.isTV ? 200 : 100)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.background)
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
+                    .zIndex(1)
+                    // Stay until the signed-out view has replaced the signed-in view underneath
+                    .transition(.asymmetric(
+                        insertion: .identity,
+                        removal: .opacity.animation(.linear(duration: 0.1).delay(0.1))
+                    ))
+            }
         }
         .animation(.linear(duration: 0.1), value: userSessionManager.state)
         .task {
