@@ -53,8 +53,7 @@ struct AddServerUserView: View {
                 Text(L10n.username)
             } footer: {
                 if username.isEmpty {
-                    Label(L10n.usernameRequired, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.usernameRequired)
                 }
             }
 
@@ -87,8 +86,7 @@ struct AddServerUserView: View {
                 Text(L10n.confirmPassword)
             } footer: {
                 if password != confirmPassword {
-                    Label(L10n.passwordsDoNotMatch, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.passwordsDoNotMatch)
                 }
             }
         }

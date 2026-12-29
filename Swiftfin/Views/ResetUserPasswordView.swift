@@ -99,8 +99,7 @@ struct ResetUserPasswordView: View {
                 Text(L10n.confirmNewPassword)
             } footer: {
                 if newPassword != confirmNewPassword {
-                    Label(L10n.passwordsDoNotMatch, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.passwordsDoNotMatch)
                 }
 
                 Text(L10n.passwordChangeWarning)

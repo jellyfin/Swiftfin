@@ -96,8 +96,7 @@ struct ServerTaskTriggerView: View {
                 }
             } footer: {
                 if isDuplicate {
-                    Label(L10n.triggerAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.triggerAlreadyExists)
                 }
             }
 

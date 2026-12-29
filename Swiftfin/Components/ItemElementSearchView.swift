@@ -63,17 +63,15 @@ struct ItemElementSearchView<Editor: ItemComponentEditor>: View {
         } footer: {
             Group {
                 if input.name.isEmpty {
-                    Label(L10n.required, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.required)
                 } else if alreadyOnItem {
-                    Label(L10n.itemAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .red))
+                    WarningLabel(L10n.itemAlreadyExists, iconStyle: .red)
                 } else if existsOnServer {
                     Label(L10n.existsOnServer, systemImage: "checkmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .green))
+                        .labelStyle(.tintedIcon(.green))
                 } else {
                     Label(L10n.willBeCreatedOnServer, systemImage: "checkmark.seal.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .blue))
+                        .labelStyle(.tintedIcon(.blue))
                 }
             }
             .animation(.linear, value: input.name)

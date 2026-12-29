@@ -111,11 +111,7 @@ struct EditServerConnectionView: View {
            locationPermissionStatus != .authorized,
            AppPermission.location.privacyDescription.isNotEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Label(
-                    AppPermission.location.privacyDescription,
-                    systemImage: "exclamationmark.circle.fill"
-                )
-                .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                WarningLabel(AppPermission.location.privacyDescription)
 
                 if locationPermissionStatus == .denied {
                     Button(L10n.permissions) {
@@ -181,8 +177,7 @@ struct EditServerConnectionView: View {
             } header: {
                 Text(L10n.name)
             } footer: {
-                Label(L10n.required, systemImage: "exclamationmark.circle.fill")
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                WarningLabel(L10n.required)
                     .isVisible(isNameEmpty)
             }
 
@@ -196,8 +191,7 @@ struct EditServerConnectionView: View {
             } header: {
                 Text(L10n.url)
             } footer: {
-                Label(L10n.connectionAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                WarningLabel(L10n.connectionAlreadyExists)
                     .isVisible(isDuplicateConnection)
             }
 

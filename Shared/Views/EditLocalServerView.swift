@@ -62,11 +62,7 @@ struct EditLocalServerView: View {
                 }
             } footer: {
                 if !viewModel.server.isVersionCompatible {
-                    Label(
-                        L10n.serverVersionWarning(viewModel.server.client.version.majorMinor.description),
-                        systemImage: "exclamationmark.circle.fill"
-                    )
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.serverVersionWarning(viewModel.server.client.version.majorMinor.description))
                 }
             }
 

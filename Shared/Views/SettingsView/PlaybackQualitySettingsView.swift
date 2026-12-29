@@ -127,8 +127,7 @@ struct PlaybackQualitySettingsView: View {
                     Text(L10n.forceDVHDRTranscodeMessage)
 
                     if !UIDevice.PlaybackCapabilities.isDeviceHDRCapable {
-                        Label(L10n.deviceHDRWarning, systemImage: "exclamationmark.circle.fill")
-                            .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                        WarningLabel(L10n.deviceHDRWarning)
                     }
                 }
             }

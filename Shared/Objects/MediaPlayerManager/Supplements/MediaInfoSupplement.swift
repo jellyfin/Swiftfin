@@ -95,8 +95,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                 }
 
                 if (mediaSession.playbackItem?.mediaSource.videoType ?? item.videoType)?.isDisc == true {
-                    Label(L10n.discPlaybackWarning, systemImage: "exclamationmark.triangle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.discPlaybackWarning)
                         .lineLimit(1)
                 }
             }

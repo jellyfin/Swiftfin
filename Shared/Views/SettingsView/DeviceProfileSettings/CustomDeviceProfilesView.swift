@@ -73,8 +73,7 @@ struct CustomDeviceProfilesView: View {
             #endif
         } footer: {
             if !isValid {
-                Label(L10n.noDeviceProfileWarning, systemImage: "exclamationmark.circle.fill")
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                WarningLabel(L10n.noDeviceProfileWarning)
             }
         } learnMore: {
             LabeledContent(
