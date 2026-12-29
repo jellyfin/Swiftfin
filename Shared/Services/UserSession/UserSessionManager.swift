@@ -86,6 +86,9 @@ final class UserSessionManager: ObservableObject {
     private var currentUserChanges: AnyCancellable?
 
     @MainActor
+    private lazy var sessionCover = SessionCover()
+
+    @MainActor
     var hasActivePlayback: Bool {
         mediaPlayerManager.hasActivePlayback
     }
@@ -210,24 +213,39 @@ final class UserSessionManager: ObservableObject {
     }
 
     @MainActor
+    private var canSignOutOnBackground: Bool {
+        currentSession != nil && Defaults[.signOutOnBackground] && !hasActivePlayback
+    }
+
+    @MainActor
     func appDidEnterBackground() {
         Defaults[.backgroundTimeStamp] = Date.now
+
+        if canSignOutOnBackground {
+            sessionCover.show()
+        }
     }
 
     @MainActor
     func appWillEnterForeground() async {
+        defer { sessionCover.hide() }
+
         scheduleServerConnectionResolution()
 
         Task {
             await refreshServerInformationIfNeeded(reason: .stale)
         }
 
-        guard currentSession != nil, Defaults[.signOutOnBackground], !hasActivePlayback else { return }
+        guard canSignOutOnBackground else { return }
 
         let backgroundedInterval = Date.now.timeIntervalSince(Defaults[.backgroundTimeStamp])
 
         if backgroundedInterval > Defaults[.backgroundSignOutInterval] {
+            // Playback can end in the background, after the cover was skipped
+            sessionCover.show()
+            sessionCover.dismissCoveredPresentations()
             await signOut(reason: .backgroundTimeout)
+            sessionCover.hideAfterSignOut()
         }
     }
 
@@ -296,7 +314,8 @@ final class UserSessionManager: ObservableObject {
         Notifications[.applicationDidEnterBackground]
             .publisher
             .sink { [weak self] in
-                Task { @MainActor in
+                // Must finish before the system takes its snapshot of the app
+                MainActor.assumeIsolated {
                     self?.appDidEnterBackground()
                 }
             }
