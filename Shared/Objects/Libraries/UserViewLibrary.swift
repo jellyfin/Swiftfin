@@ -199,29 +199,34 @@ private struct UserViewLibraryGridElement: View {
         Button {
             element.libraryDidSelectElement(router: router, in: namespace)
         } label: {
-            ImageView(imageSources)
-                .image { image in
-                    if isTitleLabelVisible {
-                        titleLabelOverlay(with: image)
-                    } else {
-                        image
-                    }
-                }
-                .placeholder { imageSource in
-                    titleLabelOverlay(with: DefaultPlaceholderView(blurHash: imageSource.blurHash))
-                }
-                .failure {
-                    Color.secondarySystemFill
-                        .opacity(0.75)
-                        .overlay {
-                            titleLabel
-                                .foregroundStyle(.primary)
+            AlternateLayoutView {
+                Color.clear
+            } content: {
+                ImageView(imageSources)
+                    .image { image in
+                        if isTitleLabelVisible {
+                            titleLabelOverlay(with: image.aspectRatio(contentMode: .fill))
+                        } else {
+                            image.aspectRatio(contentMode: .fill)
                         }
-                }
-                .id(imageSources.hashValue)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .posterStyle(.landscape)
-                .matchedTransitionSource(id: "item", in: namespace)
+                    }
+                    .placeholder { imageSource in
+                        titleLabelOverlay(with: DefaultPlaceholderView(blurHash: imageSource.blurHash))
+                    }
+                    .failure {
+                        Color.secondarySystemFill
+                            .opacity(0.75)
+                            .overlay {
+                                titleLabel
+                                    .foregroundStyle(.primary)
+                            }
+                    }
+                    .id(imageSources.hashValue)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .posterStyle(.landscape)
+            .matchedTransitionSource(id: "item", in: namespace)
         }
         .foregroundStyle(.primary, .secondary)
         .onFirstAppear(perform: setImageSources)
@@ -311,16 +316,24 @@ private struct UserViewLibraryListElement: View {
             Color.secondarySystemFill
                 .opacity(0.75)
 
-            ImageView(imageSources)
-                .placeholder { imageSource in
-                    DefaultPlaceholderView(blurHash: imageSource.blurHash)
-                }
-                .failure {
-                    Image(systemName: element.systemImage)
-                        .foregroundStyle(.secondary)
-                }
-                .id(imageSources.hashValue)
+            AlternateLayoutView {
+                Color.clear
+            } content: {
+                ImageView(imageSources)
+                    .image { image in
+                        image.aspectRatio(contentMode: .fill)
+                    }
+                    .placeholder { imageSource in
+                        DefaultPlaceholderView(blurHash: imageSource.blurHash)
+                    }
+                    .failure {
+                        Image(systemName: element.systemImage)
+                            .foregroundStyle(.secondary)
+                    }
+                    .id(imageSources.hashValue)
+            }
         }
+        .clipped()
         .posterStyle(.landscape)
         .subtleShadow()
         .frame(width: userViewLibraryListImageWidth)
