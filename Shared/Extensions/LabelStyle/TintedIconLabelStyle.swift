@@ -8,26 +8,22 @@
 
 import SwiftUI
 
-// TODO: rename as not only used in section footers
+extension LabelStyle {
 
-extension LabelStyle where Self == SectionFooterWithImageLabelStyle<AnyShapeStyle> {
-
-    static func sectionFooterWithImage<ImageStyle: ShapeStyle>(
-        imageStyle: ImageStyle
-    ) -> SectionFooterWithImageLabelStyle<ImageStyle> {
-        SectionFooterWithImageLabelStyle(imageStyle: imageStyle)
+    static func tintedIcon<Style: ShapeStyle>(_ style: Style) -> Self where Self == TintedIconLabelStyle<Style> {
+        Self(iconStyle: style)
     }
 }
 
-struct SectionFooterWithImageLabelStyle<ImageStyle: ShapeStyle>: LabelStyle {
+struct TintedIconLabelStyle<IconStyle: ShapeStyle>: LabelStyle {
 
-    let imageStyle: ImageStyle
+    let iconStyle: IconStyle
 
     @ContentBuilder
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 8) {
             configuration.icon
-                .foregroundStyle(imageStyle)
+                .foregroundStyle(iconStyle)
                 .fontWeight(.bold)
 
             configuration.title

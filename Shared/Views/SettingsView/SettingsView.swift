@@ -68,14 +68,11 @@ struct SettingsView: View {
                         router.route(to: .editLocalServer(server: userSession.server))
                     }
                 ) {
-                    Label {
+                    if userSession.server.isVersionCompatible {
                         Text(userSession.server.name)
-                    } icon: {
-                        if !userSession.server.isVersionCompatible {
-                            Image(systemName: "exclamationmark.circle.fill")
-                        }
+                    } else {
+                        WarningLabel(userSession.server.name)
                     }
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
                 }
 
                 #if os(iOS)

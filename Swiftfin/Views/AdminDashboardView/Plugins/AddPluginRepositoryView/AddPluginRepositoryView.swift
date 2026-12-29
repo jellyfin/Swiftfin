@@ -62,11 +62,9 @@ struct AddPluginRepositoryView: View {
                 Text(L10n.name)
             } footer: {
                 if trimmedName.isEmpty {
-                    Label(L10n.nameRequired, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.nameRequired)
                 } else if isDuplicateName {
-                    Label(L10n.repositoryNameAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.repositoryNameAlreadyExists)
                 }
             }
 
@@ -79,14 +77,11 @@ struct AddPluginRepositoryView: View {
                 Text(L10n.url)
             } footer: {
                 if trimmedURL.isEmpty {
-                    Label(L10n.urlRequired, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.urlRequired)
                 } else if repositoryURL == nil {
-                    Label(L10n.invalidURL, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.invalidURL)
                 } else if isDuplicateURL {
-                    Label(L10n.repositoryURLAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.repositoryURLAlreadyExists)
                 }
             }
         }

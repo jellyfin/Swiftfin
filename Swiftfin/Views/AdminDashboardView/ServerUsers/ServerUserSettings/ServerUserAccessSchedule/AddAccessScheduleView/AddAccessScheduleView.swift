@@ -99,13 +99,11 @@ struct AddAccessScheduleView: View {
                 Text(L10n.endTime)
             } footer: {
                 if !isValidRange {
-                    Label(L10n.accessScheduleInvalidTime, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.accessScheduleInvalidTime)
                 }
 
                 if isDuplicateSchedule {
-                    Label(L10n.scheduleAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.scheduleAlreadyExists)
                 }
             }
         }

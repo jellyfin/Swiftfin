@@ -54,13 +54,9 @@ extension ServerTasksView {
                         .foregroundStyle(.secondary)
 
                         if let status = viewModel.task.lastExecutionResult?.status, status != .completed {
-                            Label(
-                                status,
-                                systemImage: "exclamationmark.circle.fill"
-                            )
-                            .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
-                            .foregroundStyle(.orange)
-                            .fontWeight(.semibold)
+                            WarningLabel(status)
+                                .foregroundStyle(.orange)
+                                .fontWeight(.semibold)
                         }
 
                     default:

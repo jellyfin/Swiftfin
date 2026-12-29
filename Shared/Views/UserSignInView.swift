@@ -154,12 +154,10 @@ struct UserSignInView: View {
         } footer: {
             switch accessPolicy {
             case .requireDeviceAuthentication:
-                Label(L10n.userDeviceAuthRequiredDescription, systemImage: "exclamationmark.circle.fill")
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                WarningLabel(L10n.userDeviceAuthRequiredDescription)
 
             case .requirePin:
-                Label(L10n.userPinRequiredDescription, systemImage: "exclamationmark.circle.fill")
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                WarningLabel(L10n.userPinRequiredDescription)
 
             case .none:
                 EmptyView()

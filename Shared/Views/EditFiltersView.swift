@@ -81,8 +81,7 @@ struct EditFiltersView: View {
                 Text(L10n.name)
             } footer: {
                 if isDuplicate {
-                    Label(L10n.duplicateUserSaved(trimmedName), systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.duplicateUserSaved(trimmedName))
                 }
             }
 
