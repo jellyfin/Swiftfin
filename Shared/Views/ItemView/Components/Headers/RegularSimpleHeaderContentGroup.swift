@@ -77,6 +77,10 @@ extension ItemView {
                         maxHeight: .infinity,
                         alignment: .trailing
                     )
+                    #if os(tvOS)
+                    // Without buttons, nothing else in the header takes focus, and the page couldn't scroll to its top.
+                    .focusable(provider.item.type == .person && !provider.item.canBeFavorited)
+                    #endif
 
                     VStack(alignment: .leading, spacing: 10) {
                         title
