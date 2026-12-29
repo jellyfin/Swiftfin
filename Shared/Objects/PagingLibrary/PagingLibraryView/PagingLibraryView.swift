@@ -108,6 +108,14 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
         #endif
     }
 
+    private func getNextPage() {
+        if viewModel.isSearchActive {
+            viewModel.getNextSearchPage()
+        } else {
+            viewModel.getNextPage()
+        }
+    }
+
     @ContentBuilder
     private var elementsView: some View {
         GeometryReader { geometry in
@@ -121,6 +129,14 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
                 )
             ) { element in
                 element.makeBody(libraryStyle: libraryStyle)
+                    .onAppear {
+                        // The grid only reports its bottom edge after scrolling, so when every
+                        // loaded element fits in the viewport, the next page would never be requested.
+                        // The last element becoming visible means the end of the content is on screen.
+                        if element.id == viewModel.displayedElements.last?.id {
+                            getNextPage()
+                        }
+                    }
                     #if os(tvOS)
                         .if(element.id == viewModel.displayedElements.first?.id) { view in
                             view
@@ -145,11 +161,7 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
                 }
             #endif
                 .onReachedBottomEdge(offset: .offset(300)) {
-                    if viewModel.isSearchActive {
-                        viewModel.getNextSearchPage()
-                    } else {
-                        viewModel.getNextPage()
-                    }
+                    getNextPage()
             }
             .proxy(gridProxy)
             .onRefresh {
