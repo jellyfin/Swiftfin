@@ -42,11 +42,11 @@ struct MediaSourceInfoView: PresentationView {
                 #if os(iOS)
                 ListTitleSection(
                     L10n.notice,
-                    description: L10n.unsupportedPlayback
+                    description: L10n.unsupportedDiscPlayback
                 )
                 #else
                 Section(L10n.notice) {
-                    Text(L10n.unsupportedPlayback)
+                    Text(L10n.unsupportedDiscPlayback)
                 }
                 #endif
             }

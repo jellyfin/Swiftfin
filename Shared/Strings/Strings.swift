@@ -2094,8 +2094,8 @@ internal enum L10n {
   internal static let unreleased = L10n.tr("Localizable", "unreleased", fallback: "Unreleased")
   /// You have unsaved changes. Are you sure you want to discard them?
   internal static let unsavedChangesMessage = L10n.tr("Localizable", "unsavedChangesMessage", fallback: "You have unsaved changes. Are you sure you want to discard them?")
-  /// Jellyfin cannot decrypt content protected by DRM but all content will be tried regardless, including protected titles. Some files may appear completely black due to encryption or other unsupported features, such as interactive titles.
-  internal static let unsupportedPlayback = L10n.tr("Localizable", "unsupportedPlayback", fallback: "Jellyfin cannot decrypt content protected by DRM but all content will be tried regardless, including protected titles. Some files may appear completely black due to encryption or other unsupported features, such as interactive titles.")
+  /// Jellyfin cannot play DRM encrypted content or other unsupported disc features.
+  internal static let unsupportedDiscPlayback = L10n.tr("Localizable", "unsupportedDiscPlayback", fallback: "Jellyfin cannot play DRM encrypted content or other unsupported disc features.")
   /// Upload file
   internal static let uploadFile = L10n.tr("Localizable", "uploadFile", fallback: "Upload file")
   /// Upload photo
