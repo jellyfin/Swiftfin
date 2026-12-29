@@ -187,10 +187,14 @@ struct PlexRouter {
         guard let id = identity["machineIdentifier"].string else { throw PlexError(statusCode: 502) }
 
         // Plex only gives its name to people who are signed in.
-        let name = client.credentials == nil ? nil : try? await client.get("/")["friendlyName"].string
+        var name = PlexServerName.stored(id: id)
+        if client.credentials != nil, let current = try? await client.get("/")["friendlyName"].string {
+            PlexServerName.store(current, id: id)
+            name = current
+        }
         return try .json([
             "Id": id,
-            "ServerName": (name ?? nil) ?? "Plex",
+            "ServerName": name ?? "Plex",
             "Version": Self.imitatedVersion,
             "ProductName": "Plex Media Server",
             "StartupWizardCompleted": true,
@@ -232,6 +236,7 @@ struct PlexRouter {
 
     private func linkedToken(pinID: String?) async throws -> String? {
         guard let pinID, Int(pinID) != nil else { throw PlexError(statusCode: 400) }
+        if let token = PlexAccount.approvedToken(pinID: pinID) { return token }
         return try await account.get("/api/v2/pins/\(pinID)")["authToken"].string
     }
 
@@ -280,7 +285,8 @@ struct PlexRouter {
 
         let credentials = PlexCredentials(
             token: serverToken,
-            userID: userID,
+            // The app identifies people by this alone, and one account can use several servers.
+            userID: userID + "-" + (machineID ?? "").prefix(8),
             userName: user["title"].string ?? user["username"].string ?? "Plex"
         )
         PlexCredentials.register(credentials, for: client.baseURL)

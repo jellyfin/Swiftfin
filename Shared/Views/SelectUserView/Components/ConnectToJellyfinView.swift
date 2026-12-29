@@ -44,6 +44,13 @@ extension SelectUserView {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
+                PlexSignInButton(onFinish: {})
+                #if os(iOS)
+                    .frame(minHeight: viewLayout.controlHeight)
+                #else
+                    .frame(height: viewLayout.controlHeight)
+                #endif
+
                 Button {
                     router.route(to: .connectToServer)
                 } label: {

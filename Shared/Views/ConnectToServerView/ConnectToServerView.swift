@@ -46,6 +46,23 @@ struct ConnectToServerView: View {
     }
 
     @ContentBuilder
+    private var plexSection: some View {
+        Section {
+            PlexSignInButton(onFinish: {
+                UIDevice.feedback(.success)
+                router.dismiss()
+            })
+            .listRowInsets(.zero)
+            .listRowBackground(Color.clear)
+            #if os(iOS)
+                .listRowSeparator(.hidden)
+            #endif
+                .frame(maxHeight: 75)
+        }
+        .disabled(viewModel.state == .connecting)
+    }
+
+    @ContentBuilder
     private var connectSection: some View {
         Section(L10n.connectToServer) {
             TextField(L10n.url, text: $url)
@@ -124,6 +141,8 @@ struct ConnectToServerView: View {
     private var contentView: some View {
         #if os(iOS)
         List {
+            plexSection
+
             connectSection
 
             localServersSection
@@ -136,6 +155,8 @@ struct ConnectToServerView: View {
         SplitLoginWindowView(
             isLoading: viewModel.state == .connecting
         ) {
+            plexSection
+
             connectSection
         } trailingContentView: {
             localServersSection
@@ -151,7 +172,6 @@ struct ConnectToServerView: View {
             .navigationTitle(L10n.connect)
             .interactiveDismissDisabled(viewModel.state == .connecting)
             .onFirstAppear {
-                isURLFocused = true
                 viewModel.searchForServers()
             }
             .onReceive(timer) { _ in

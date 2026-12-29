@@ -180,29 +180,10 @@ final class UserSignInViewModel {
         }
     }
 
-    private func existingUser(id: String) -> UserState? {
-        StoredValues[.User.users]
-            .first { $0.id == id }
-    }
-
-    @Function(\Action.Cases.save)
-    private func _save(
-        _ user: UserStateDataPair,
-        _ authenticationAction: (action: LocalUserAuthenticationAction, accessPolicy: LocalUserAccessPolicy, reason: String?),
-        _ evaluatedPolicyMap: EvaluatedPolicyMap
-    ) async throws {
-        let accessPolicy = authenticationAction.accessPolicy
-
-        let evaluatedPolicy = try await evaluatedPolicyMap(
-            evaluatedPolicy: authenticationAction.action(
-                policy: accessPolicy,
-                reason: authenticationAction.reason
-            )
-        )
-
-        let userState = user.state.state
-
-        let savedUserState = userState
+    /// Saves a new user and adds them to their server.
+    @discardableResult
+    static func store(_ user: UserStateDataPair, accessPolicy: LocalUserAccessPolicy) -> UserState {
+        let savedUserState = user.state.state
         var users = StoredValues[.User.users]
         users.removeAll { $0.id == savedUserState.id }
         users.append(savedUserState)
@@ -227,6 +208,31 @@ final class UserSignInViewModel {
         savedUserState.accessPolicy = accessPolicy
         savedUserState.accessToken = user.state.accessToken
         savedUserState.data = user.data
+
+        return savedUserState
+    }
+
+    private func existingUser(id: String) -> UserState? {
+        StoredValues[.User.users]
+            .first { $0.id == id }
+    }
+
+    @Function(\Action.Cases.save)
+    private func _save(
+        _ user: UserStateDataPair,
+        _ authenticationAction: (action: LocalUserAuthenticationAction, accessPolicy: LocalUserAccessPolicy, reason: String?),
+        _ evaluatedPolicyMap: EvaluatedPolicyMap
+    ) async throws {
+        let accessPolicy = authenticationAction.accessPolicy
+
+        let evaluatedPolicy = try await evaluatedPolicyMap(
+            evaluatedPolicy: authenticationAction.action(
+                policy: accessPolicy,
+                reason: authenticationAction.reason
+            )
+        )
+
+        let savedUserState = Self.store(user, accessPolicy: accessPolicy)
 
         if let evaluatedPinPolicy = evaluatedPolicy as? PinEvaluatedUserAccessPolicy {
             if let pinHint = evaluatedPinPolicy.pinHint {

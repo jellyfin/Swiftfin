@@ -165,4 +165,52 @@ final class PlexBridgeTests: XCTestCase {
         XCTAssertEqual(PlexPlayback.duration(ofSession: PlexPlayback.makeSessionID(duration: 1234)), 1234)
         XCTAssertNil(PlexPlayback.duration(ofSession: UUID().uuidString))
     }
+
+    // MARK: Account
+
+    private func resources() throws -> [PlexServer] {
+        try PlexServer.servers(from: node("""
+        [{"name":"Player","provides":"player","clientIdentifier":"p","accessToken":"t"},
+         {"name":"Tower","provides":"server","clientIdentifier":"abc","accessToken":"t","httpsRequired":false,"connections":[
+          {"protocol":"https","address":"1.2.3.4","port":8443,"uri":"https://relay.plex.direct:8443","local":false,"relay":true},
+          {"protocol":"https","address":"9.9.9.9","port":32400,"uri":"https://remote.plex.direct:32400","local":false,"relay":false},
+          {"protocol":"https","address":"192.168.0.5","port":32400,"uri":"https://home.plex.direct:32400","local":true,"relay":false},
+          {"protocol":"https","address":"172.17.0.2","port":32400,"uri":"https://docker.plex.direct:32400","local":true,"relay":false}]}]
+        """))
+    }
+
+    func testServersFromAccount() throws {
+        let servers = try resources()
+        XCTAssertEqual(servers.map(\.name), ["Tower"])
+        XCTAssertEqual(servers[0].connections.map { $0.url.host }, [
+            "home.plex.direct", "docker.plex.direct", "192.168.0.5", "172.17.0.2", "remote.plex.direct", "relay.plex.direct",
+        ])
+    }
+
+    func testConnectionOrder() throws {
+        let connections = try resources()[0].connections
+        func hosts(_ answered: Set<Int>) -> [String?] {
+            PlexServer.ordered(connections, answered: answered).map { $0.url.host }
+        }
+        XCTAssertEqual(hosts([]), [])
+        // At home, with and without the secure local address.
+        XCTAssertEqual(hosts([0, 2, 4, 5]), ["home.plex.direct", "remote.plex.direct", "relay.plex.direct"])
+        XCTAssertEqual(hosts([2, 5]), ["192.168.0.5", "remote.plex.direct", "relay.plex.direct"])
+        // Away from home.
+        XCTAssertEqual(hosts([4]), ["remote.plex.direct", "home.plex.direct", "docker.plex.direct", "relay.plex.direct"])
+    }
+
+    func testSignInURL() throws {
+        let device = PlexDevice(clientID: "id 1", name: "My iPhone", version: "1")
+        let pin = PlexAccount.Pin(id: "1", code: "a+b", expiration: Date())
+        let url = try XCTUnwrap(PlexAccount(device: device).signInURL(for: pin)).absoluteString
+        XCTAssertTrue(url.hasPrefix("https://app.plex.tv/auth#?clientID=id%201&code=a%2Bb&context%5Bdevice%5D%5Bproduct%5D=Samazon%20Prime"), url)
+    }
+
+    func testUsableConnectionsIgnoresOtherServers() async {
+        let url = URL(string: "http://127.0.0.1:1")!
+        let server = PlexServer(id: "abc", name: "Tower", connections: [.init(url: url, reach: .local)])
+        let usable = await server.usableConnections(device: PlexDevice(clientID: "x", name: "x", version: "1"))
+        XCTAssertEqual(usable, [])
+    }
 }

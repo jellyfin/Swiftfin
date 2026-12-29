@@ -410,8 +410,8 @@ internal enum L10n {
   internal static let connections = L10n.tr("Localizable", "connections", fallback: "Connections")
   /// This connection does not point to the current server.
   internal static let connectionServerMismatch = L10n.tr("Localizable", "connectionServerMismatch", fallback: "This connection does not point to the current server.")
-  /// Connect to a Jellyfin server to get started
-  internal static let connectToJellyfinServerStart = L10n.tr("Localizable", "connectToJellyfinServerStart", fallback: "Connect to a Jellyfin server to get started")
+  /// Connect to your server to get started
+  internal static let connectToJellyfinServerStart = L10n.tr("Localizable", "connectToJellyfinServerStart", fallback: "Connect to your server to get started")
   /// Connect to server
   internal static let connectToServer = L10n.tr("Localizable", "connectToServer", fallback: "Connect to server")
   /// Container
@@ -1380,12 +1380,24 @@ internal enum L10n {
   internal static let playNextItem = L10n.tr("Localizable", "playNextItem", fallback: "Play next item")
   /// Play previous item
   internal static let playPreviousItem = L10n.tr("Localizable", "playPreviousItem", fallback: "Play previous item")
-  /// Link with Plex
-  internal static let plexLink = L10n.tr("Localizable", "plexLink", fallback: "Link with Plex")
+  /// Home network
+  internal static let plexConnectionLocal = L10n.tr("Localizable", "plexConnectionLocal", fallback: "Home network")
+  /// Plex Relay
+  internal static let plexConnectionRelay = L10n.tr("Localizable", "plexConnectionRelay", fallback: "Plex Relay")
+  /// Internet
+  internal static let plexConnectionRemote = L10n.tr("Localizable", "plexConnectionRemote", fallback: "Internet")
   /// On your phone or computer, open plex.tv/link
   internal static let plexLinkStep1 = L10n.tr("Localizable", "plexLinkStep1", fallback: "On your phone or computer, open plex.tv/link")
   /// Sign in to your Plex account
   internal static let plexLinkStep2 = L10n.tr("Localizable", "plexLinkStep2", fallback: "Sign in to your Plex account")
+  /// This Plex account doesn't have access to any servers
+  internal static let plexNoServers = L10n.tr("Localizable", "plexNoServers", fallback: "This Plex account doesn't have access to any servers")
+  /// %@ isn't answering. Check that it's turned on and that remote access is enabled in Plex.
+  internal static func plexServerUnreachable(_ p1: Any) -> String {
+    return L10n.tr("Localizable", "plexServerUnreachable", String(describing: p1), fallback: "%@ isn't answering. Check that it's turned on and that remote access is enabled in Plex.")
+  }
+  /// The Plex sign-in expired. Try again.
+  internal static let plexSignInExpired = L10n.tr("Localizable", "plexSignInExpired", fallback: "The Plex sign-in expired. Try again.")
   /// Plugins
   internal static let plugins = L10n.tr("Localizable", "plugins", fallback: "Plugins")
   /// Jellyfin has a collection of optional plugins that can be installed to provide additional features.
@@ -1794,6 +1806,8 @@ internal enum L10n {
   internal static func signInToServer(_ p1: UnsafePointer<CChar>) -> String {
     return L10n.tr("Localizable", "signInToServer", p1, fallback: "Sign in to %s")
   }
+  /// Sign in with Plex
+  internal static let signInWithPlex = L10n.tr("Localizable", "signInWithPlex", fallback: "Sign in with Plex")
   /// Sign out on background
   internal static let signoutBackground = L10n.tr("Localizable", "signoutBackground", fallback: "Sign out on background")
   /// Signs out the last user when Swiftfin has been in the background without media playback after some time.

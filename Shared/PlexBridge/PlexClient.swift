@@ -80,7 +80,7 @@ struct PlexClient {
         charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
     )
 
-    private static func encoded(_ value: String) -> String {
+    static func encoded(_ value: String) -> String {
         value.addingPercentEncoding(withAllowedCharacters: queryValueCharacters) ?? value
     }
 

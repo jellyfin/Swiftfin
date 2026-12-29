@@ -4,7 +4,8 @@ Swiftfin's screens only know Jellyfin. A Plex server is supported by translating
 
 - A Plex server is stored with `/plex-bridge` at the end of its URL. `PlexURLProtocol` answers every request below that path by calling Plex and returning Jellyfin's JSON.
 - Video, audio and subtitles don't pass through the bridge. `PlexBridge.playerURL(for:)` gives players a direct Plex URL.
-- Sign-in reuses the Quick Connect screen with the code from plex.tv/link, or a Plex email and password.
+- "Sign in with Plex" (`PlexSignInViewModel`) opens Plex's own page on iPhone and iPad, and shows a code for plex.tv/link on Apple TV. The app never sees a password.
+- After signing in, the account's servers are looked up, so no address has to be typed. The home, internet and relay addresses that Plex reports are saved as connections, and the app switches between them.
 
 ## Not supported
 

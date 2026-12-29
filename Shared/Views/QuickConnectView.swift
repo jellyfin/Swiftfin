@@ -22,17 +22,13 @@ struct QuickConnectView: View {
     let client: JellyfinClient
     let action: (String) async -> Void
 
-    private var isPlex: Bool {
-        PlexBridge.isPlex(client.configuration.url)
-    }
-
     @ContentBuilder
     private func pollingView(code: String) -> some View {
         VStack(spacing: 20) {
             BulletedList(spacing: 16) {
-                Text(isPlex ? L10n.plexLinkStep1 : L10n.quickConnectStep1)
+                Text(L10n.quickConnectStep1)
 
-                Text(isPlex ? L10n.plexLinkStep2 : L10n.quickConnectStep2)
+                Text(L10n.quickConnectStep2)
 
                 Text(L10n.quickConnectStep3)
             }
@@ -79,7 +75,7 @@ struct QuickConnectView: View {
                 self.error = error
             }
         }
-        .navigationTitle(isPlex ? L10n.plexLink : L10n.quickConnect)
+        .navigationTitle(L10n.quickConnect)
         #if os(iOS)
         .toolbarTitleDisplayMode(.inline)
         .navigationBarCloseButton {

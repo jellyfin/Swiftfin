@@ -248,7 +248,9 @@ final class ServerConnectionManager: ObservableObject {
     private var isAutoSwitchEnabled: Bool {
         guard let userSession else { return false }
 
-        return Defaults[.Experimental.serverConnectionAutoSwitch] && userSession.server.isAutoSwitchEnabled
+        // Plex servers come with a home and an away address, so switching is part of supporting them.
+        let isAvailable = Defaults[.Experimental.serverConnectionAutoSwitch] || PlexBridge.isPlex(userSession.server.currentURL)
+        return isAvailable && userSession.server.isAutoSwitchEnabled
     }
 }
 

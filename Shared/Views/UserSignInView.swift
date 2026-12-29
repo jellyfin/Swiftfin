@@ -120,6 +120,46 @@ struct UserSignInView: View {
 
     // MARK: - Sign In Section
 
+    private var isPlex: Bool {
+        PlexBridge.isPlex(viewModel.server.currentURL)
+    }
+
+    @ContentBuilder
+    private var accessPolicyFooter: some View {
+        switch accessPolicy {
+        case .requireDeviceAuthentication:
+            Label(L10n.userDeviceAuthRequiredDescription, systemImage: "exclamationmark.circle.fill")
+                .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+
+        case .requirePin:
+            Label(L10n.userPinRequiredDescription, systemImage: "exclamationmark.circle.fill")
+                .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+
+        case .none:
+            EmptyView()
+        }
+    }
+
+    @ContentBuilder
+    private var plexSignInSection: some View {
+        Section {
+            PlexSignInButton(onApproval: { secret in
+                viewModel.signInQuickConnect(secret: secret)
+            })
+            .listRowInsets(.zero)
+            .listRowBackground(Color.clear)
+            #if os(iOS)
+                .listRowSeparator(.hidden)
+            #endif
+                .frame(maxHeight: 75)
+                .disabled(viewModel.state == .signingIn)
+        } header: {
+            Text(L10n.signInToServer(viewModel.server.name))
+        } footer: {
+            accessPolicyFooter
+        }
+    }
+
     @ContentBuilder
     private var signInSection: some View {
         Section {
@@ -152,18 +192,7 @@ struct UserSignInView: View {
         } header: {
             Text(L10n.signInToServer(viewModel.server.name))
         } footer: {
-            switch accessPolicy {
-            case .requireDeviceAuthentication:
-                Label(L10n.userDeviceAuthRequiredDescription, systemImage: "exclamationmark.circle.fill")
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
-
-            case .requirePin:
-                Label(L10n.userPinRequiredDescription, systemImage: "exclamationmark.circle.fill")
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
-
-            case .none:
-                EmptyView()
-            }
+            accessPolicyFooter
         }
 
         if case .signingIn = viewModel.state {
@@ -220,7 +249,7 @@ struct UserSignInView: View {
                         }
                     )
                 } label: {
-                    Text(PlexBridge.isPlex(viewModel.server.currentURL) ? L10n.plexLink : L10n.quickConnect)
+                    Text(L10n.quickConnect)
                         .frame(maxWidth: .infinity)
                 }
                 .listRowInsets(.zero)
@@ -308,8 +337,12 @@ struct UserSignInView: View {
     private var contentView: some View {
         #if os(iOS)
         List {
-            signInSection
-            publicUsersSection.disabled(user != nil)
+            if isPlex {
+                plexSignInSection
+            } else {
+                signInSection
+                publicUsersSection.disabled(user != nil)
+            }
         }
         .toolbarTitleDisplayMode(.inline)
         .navigationBarCloseButton(disabled: viewModel.state == .signingIn) {
@@ -334,7 +367,11 @@ struct UserSignInView: View {
             isLoading: viewModel.state == .signingIn,
             backgroundImageSource: viewModel.server.splashScreenImageSource
         ) {
-            signInSection
+            if isPlex {
+                plexSignInSection
+            } else {
+                signInSection
+            }
         } trailingContentView: {
             publicUsersSection.disabled(user != nil)
         }
