@@ -20,6 +20,10 @@ struct SearchView: View {
     @FocusState
     private var isSearchFocused: Bool
 
+    #if os(iOS)
+    @State
+    private var isSearchPresented = false
+    #endif
     @State
     private var viewModel = SearchViewModel()
 
@@ -106,11 +110,27 @@ struct SearchView: View {
         .onFirstAppear {
             viewModel.getSuggestions()
         }
+        #if os(iOS)
+        .searchable(
+            text: $viewModel.query,
+            isPresented: $isSearchPresented,
+            placement: searchPlacement,
+            prompt: L10n.search
+        )
+        .background {
+            SearchDismissalObserver {
+                isSearchPresented = false
+                isSearchFocused = false
+                viewModel.query = ""
+            }
+        }
+        #else
         .searchable(
             text: $viewModel.query,
             placement: searchPlacement,
             prompt: L10n.search
         )
+        #endif
         .searchFocused($isSearchFocused)
         .environmentObject(focusCoordinator)
         #if os(tvOS)
