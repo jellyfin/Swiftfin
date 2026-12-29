@@ -213,4 +213,14 @@ final class PlexBridgeTests: XCTestCase {
         let usable = await server.usableConnections(device: PlexDevice(clientID: "x", name: "x", version: "1"))
         XCTAssertEqual(usable, [])
     }
+
+    /// The app hides the play button from users who lack this permission.
+    func testUserMayPlay() throws {
+        let user = PlexRouter.user(PlexCredentials(token: "t", userID: "u", userName: "n"))
+        let policy = try XCTUnwrap(user["Policy"] as? [String: Any])
+        XCTAssertEqual(policy["EnableMediaPlayback"] as? Bool, true)
+        // The app's models can't be read without these two.
+        XCTAssertNotNil(policy["AuthenticationProviderId"])
+        XCTAssertNotNil(policy["PasswordResetProviderId"])
+    }
 }

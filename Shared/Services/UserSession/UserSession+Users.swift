@@ -123,17 +123,7 @@ extension UserSession {
                 switch event {
                 case .connected:
                     // Recover account changes missed while disconnected or backgrounded.
-                    self.userRefresh?.cancel()
-                    self.userRefresh = Task { @MainActor [weak self] in
-                        guard let self else { return }
-
-                        do {
-                            _ = try await self.getUser(id: self.user.id)
-                        } catch is CancellationError {
-                        } catch {
-                            Logger.swiftfin().error("Unable to refresh current user: \(error.localizedDescription)")
-                        }
-                    }
+                    self.refreshCurrentUser()
 
                 case let .message(message):
                     try? self.users.receive(message)
@@ -143,5 +133,24 @@ extension UserSession {
                 }
             }
             .store(in: &userChanges)
+
+        // Plex has no socket to report a connection.
+        if PlexBridge.isPlex(server.currentURL) {
+            refreshCurrentUser()
+        }
+    }
+
+    private func refreshCurrentUser() {
+        userRefresh?.cancel()
+        userRefresh = Task { @MainActor [weak self] in
+            guard let self else { return }
+
+            do {
+                _ = try await self.getUser(id: self.user.id)
+            } catch is CancellationError {
+            } catch {
+                Logger.swiftfin().error("Unable to refresh current user: \(error.localizedDescription)")
+            }
+        }
     }
 }

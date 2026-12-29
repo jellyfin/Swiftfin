@@ -206,7 +206,7 @@ struct PlexRouter {
         return Self.user(credentials)
     }
 
-    private static func user(_ credentials: PlexCredentials) -> JSON {
+    static func user(_ credentials: PlexCredentials) -> JSON {
         [
             "Id": credentials.userID,
             "Name": credentials.userName,
@@ -223,6 +223,24 @@ struct PlexRouter {
                 "LatestItemsExcludes": [String](),
                 "MyMediaExcludes": [String](),
                 "OrderedViews": [String](),
+            ] as JSON,
+            // Plex enforces its own permissions. The app hides the play button without this one.
+            "Policy": [
+                "AuthenticationProviderId": "Plex",
+                "PasswordResetProviderId": "Plex",
+                "EnableMediaPlayback": true,
+                "EnableAudioPlaybackTranscoding": true,
+                "EnableVideoPlaybackTranscoding": true,
+                "EnablePlaybackRemuxing": true,
+                "EnableRemoteAccess": true,
+                "EnableAllFolders": true,
+                "EnableUserPreferenceAccess": true,
+                "EnableContentDownloading": false,
+                "EnableLiveTvAccess": false,
+                "EnableLiveTvManagement": false,
+                "IsAdministrator": false,
+                "IsDisabled": false,
+                "IsHidden": false,
             ] as JSON,
         ]
     }
