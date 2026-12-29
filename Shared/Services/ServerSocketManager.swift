@@ -224,6 +224,9 @@ extension ServerSocketManager: UserSessionService {
     }
 
     func didStart(userSession: UserSession) {
+        // Plex has no equivalent of Jellyfin's socket.
+        guard !PlexBridge.isPlex(userSession.server.effectiveServerURL) else { return }
+
         start()
     }
 

@@ -162,6 +162,10 @@ final class ServerConnectionViewModel: ViewModel {
     }
 
     func saveConnection(_ connection: ServerConnection) async -> ServerConnection.TestState {
+        let connection = PlexBridge.isPlex(server.currentURL)
+            ? connection.replacingURL(PlexBridge.bridgeURL(forPlexServer: connection.url))
+            : connection
+
         let state = await testConnection(connection)
         guard case .success = state else { return state }
 

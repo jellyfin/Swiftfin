@@ -220,7 +220,7 @@ struct UserSignInView: View {
                         }
                     )
                 } label: {
-                    Text(L10n.quickConnect)
+                    Text(PlexBridge.isPlex(viewModel.server.currentURL) ? L10n.plexLink : L10n.quickConnect)
                         .frame(maxWidth: .infinity)
                 }
                 .listRowInsets(.zero)

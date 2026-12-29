@@ -145,6 +145,9 @@ enum MediaPlayerItemResolver {
                 playbackURL = authenticatedURL
             }
 
+            // Players load media from Plex directly.
+            playbackURL = PlexBridge.playerURL(for: playbackURL)
+
             configuration.finish(source: mediaSource, initialSource: initialMediaSource)
 
             let chapters = item.fullChapterInfo(using: client)

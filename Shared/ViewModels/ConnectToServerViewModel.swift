@@ -65,14 +65,19 @@ final class ConnectToServerViewModel {
             throw ErrorMessage(L10n.invalidURL)
         }
 
-        let url = parsedURL.normalizedServerConnectionURL ?? parsedURL
+        let enteredURL = parsedURL.normalizedServerConnectionURL ?? parsedURL
 
-        guard url.host != nil else {
+        guard enteredURL.host != nil else {
             throw ErrorMessage(L10n.invalidURL)
         }
 
+        // Plex servers are reached through a translating layer that is marked in the URL.
+        let url = await PlexBridge.detect(enteredURL) ?? enteredURL
+        try Task.checkCancellation()
+
         let client = JellyfinClient(
             configuration: .swiftfinConfiguration(url: url),
+            sessionConfiguration: .swiftfin,
             sessionDelegate: URLSessionProxyDelegate(logger: NetworkLogger.swiftfin())
         )
 

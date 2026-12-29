@@ -93,7 +93,11 @@ extension ImagePipeline.Swiftfin {
     }
 
     /// An `ImagePipeline` for images to prevent more important images from losing their cache.
-    static let other: ImagePipeline = ImagePipeline(configuration: .withURLCache)
+    static let other: ImagePipeline = {
+        var configuration = ImagePipeline.Configuration.withURLCache
+        configuration.dataLoader = DataLoader(configuration: DataLoader.defaultConfiguration.withPlexBridge())
+        return ImagePipeline(configuration: configuration)
+    }()
 }
 
 final class SwiftfinImagePipelineDelegate: ImagePipeline.Delegate {

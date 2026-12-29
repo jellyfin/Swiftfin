@@ -39,7 +39,7 @@ extension MediaStream {
 
         let deliveryPath = deliveryURL.removingFirst(if: client.configuration.url.absoluteString.last == "/")
 
-        return client.url(path: deliveryPath)
+        return client.url(path: deliveryPath).map(PlexBridge.playerURL(for:))
     }
 
     var is4kVideo: Bool {

@@ -64,6 +64,12 @@ struct ServerConnection: Displayable, Hashable, Identifiable, Storable {
         name.nilIfBlank ?? url.absoluteString
     }
 
+    func replacingURL(_ url: URL) -> ServerConnection {
+        var copy = self
+        copy.url = url
+        return copy
+    }
+
     func matches(_ context: NetworkConnectionContext) -> Bool {
         switch interface {
         case .any:

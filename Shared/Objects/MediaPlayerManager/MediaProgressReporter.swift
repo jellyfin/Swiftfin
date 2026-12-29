@@ -65,6 +65,16 @@ final class MediaProgressReporter {
         info.sessionID = item.playSessionID
 
         enqueue(Paths.reportPlaybackStopped(info))
+        refreshPlexItem(id: item.baseItem.id)
+    }
+
+    /// Jellyfin announces new watch progress over its socket. Plex doesn't, so fetch it once playback has been reported.
+    private func refreshPlexItem(id: String?) {
+        guard let id, PlexBridge.isPlex(userSession.server.effectiveServerURL) else { return }
+
+        reportQueue.enqueue { [userSession] in
+            _ = try? await userSession.getFullItem(id: id)
+        }
     }
 
     private func report(isStart: Bool = false) {

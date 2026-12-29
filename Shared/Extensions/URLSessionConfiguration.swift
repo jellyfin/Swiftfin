@@ -14,5 +14,6 @@ extension URLSessionConfiguration {
     /// configuration with values for Swiftfin.
     static let swiftfin: URLSessionConfiguration = {
         .default.mutating(\.timeoutIntervalForRequest, with: 20)
+            .withPlexBridge()
     }()
 }
