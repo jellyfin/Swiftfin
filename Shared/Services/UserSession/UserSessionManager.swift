@@ -374,12 +374,20 @@ final class UserSessionManager: ObservableObject {
         newSession?.didStart()
     }
 
+    @MainActor
     private func resolveStoredSession() throws -> UserSession? {
         guard case let .signedIn(userId) = Defaults[.lastSignedInUserID] else { return nil }
         guard let user = StoredValues[.User.users].first(property: \.id, equalTo: userId),
               let server = StoredValues[.Server.servers].first(property: \.id, equalTo: user.serverID)
         else {
             Defaults[.lastSignedInUserID] = .signedOut
+            throw UserSessionError.invalidStoredSession(userID: userId)
+        }
+
+        // Ask the person to sign in again when their sign-in couldn't be saved or was lost.
+        guard keychain.get("\(user.id)-accessToken") != nil else {
+            Defaults[.lastSignedInUserID] = .signedOut
+            reauthenticationRequest = .init(server: server, user: user)
             throw UserSessionError.invalidStoredSession(userID: userId)
         }
 
