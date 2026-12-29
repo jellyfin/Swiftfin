@@ -1391,10 +1391,10 @@ internal enum L10n {
   /// Sign in to your Plex account
   internal static let plexLinkStep2 = L10n.tr("Localizable", "plexLinkStep2", fallback: "Sign in to your Plex account")
   /// This Plex account doesn't have access to any servers
-  internal static let plexNoServers = L10n.tr("Localizable", "plexNoServers", fallback: "This Plex account doesn't have access to any servers")
+  internal static let plexNoServers = L10n.tr("Localizable", "plexNoServers", fallback: "This Plex account doesn\'t have access to any servers")
   /// %@ isn't answering. Check that it's turned on and that remote access is enabled in Plex.
   internal static func plexServerUnreachable(_ p1: Any) -> String {
-    return L10n.tr("Localizable", "plexServerUnreachable", String(describing: p1), fallback: "%@ isn't answering. Check that it's turned on and that remote access is enabled in Plex.")
+    return L10n.tr("Localizable", "plexServerUnreachable", String(describing: p1), fallback: "%@ isn\'t answering. Check that it\'s turned on and that remote access is enabled in Plex.")
   }
   /// The Plex sign-in expired. Try again.
   internal static let plexSignInExpired = L10n.tr("Localizable", "plexSignInExpired", fallback: "The Plex sign-in expired. Try again.")

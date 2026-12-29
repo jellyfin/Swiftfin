@@ -45,10 +45,18 @@ struct BackportGlassButtonStyle: BackportButtonStyle {
 struct BackportGlassProminentButtonStyle: BackportButtonStyle {
 
     private var legacyGlass = BackportGlass.regular
+    private var tint: Color?
 
     func shadow(_ isEnabled: Bool = true) -> Self {
         var copy = self
         copy.legacyGlass = legacyGlass.shadow(isEnabled)
+        return copy
+    }
+
+    /// Replaces the theme's accent color, except for destructive and cancel buttons.
+    func tint(_ color: Color) -> Self {
+        var copy = self
+        copy.tint = color
         return copy
     }
 
@@ -57,7 +65,8 @@ struct BackportGlassProminentButtonStyle: BackportButtonStyle {
         BackportGlassButtonStyleBody(
             configuration: configuration,
             legacyGlass: legacyGlass,
-            prominence: .prominent
+            prominence: .prominent,
+            tint: tint
         )
     }
 }
@@ -82,6 +91,7 @@ private struct BackportGlassButtonStyleBody: View {
     let configuration: PrimitiveButtonStyleConfiguration
     let legacyGlass: BackportGlass
     let prominence: Prominence
+    var tint: Color?
 
     @ContentBuilder
     var body: some View {
@@ -197,7 +207,7 @@ private struct BackportGlassButtonStyleBody: View {
         case .destructive, .cancel:
             .red
         default:
-            theme.accentColor
+            tint ?? theme.accentColor
         }
     }
 }

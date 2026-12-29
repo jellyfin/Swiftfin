@@ -10,6 +10,7 @@ import FactoryKit
 import Foundation
 import JellyfinAPI
 import Logging
+import Pulse
 
 /// Runs "Sign in with Plex": approval on Plex's website, picking a server, then saving the server and the user.
 @MainActor

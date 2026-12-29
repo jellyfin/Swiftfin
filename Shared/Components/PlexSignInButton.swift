@@ -119,6 +119,11 @@ struct PlexSignInButton: View {
             HStack {
                 if viewModel.isRunning {
                     ProgressView()
+                        .tint(.black)
+                    #if os(iOS)
+                        // Keeps the button the same height while it is running.
+                        .controlSize(.small)
+                    #endif
                 }
 
                 Text(viewModel.isRunning ? L10n.cancel : L10n.signInWithPlex)
@@ -128,8 +133,7 @@ struct PlexSignInButton: View {
         }
         .fontWeight(.semibold)
         .backport
-        .buttonStyle(.glassProminent.shadow(false))
-        .tint(Self.plexYellow)
+        .buttonStyle(.glassProminent.shadow(false).tint(Self.plexYellow))
         #if os(iOS)
             .controlSize(.large)
         #else
