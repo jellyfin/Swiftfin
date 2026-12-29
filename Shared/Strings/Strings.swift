@@ -622,6 +622,8 @@ internal enum L10n {
   internal static let discImageDescription = L10n.tr("Localizable", "discImageDescription", fallback: "Square disc art representing physical media like CDs, DVDs, or Blu-rays. Commonly used for music albums and movie collections.")
   /// Disclaimer
   internal static let disclaimer = L10n.tr("Localizable", "disclaimer", fallback: "Disclaimer")
+  /// Disc playback may not work
+  internal static let discPlaybackWarning = L10n.tr("Localizable", "discPlaybackWarning", fallback: "Disc playback may not work")
   /// Dismiss
   internal static let dismiss = L10n.tr("Localizable", "dismiss", fallback: "Dismiss")
   /// Display order
@@ -1216,6 +1218,8 @@ internal enum L10n {
   internal static let normalPlaybackSpeed = L10n.tr("Localizable", "normalPlaybackSpeed", fallback: "Normal speed")
   /// No runtime limit
   internal static let noRuntimeLimit = L10n.tr("Localizable", "noRuntimeLimit", fallback: "No runtime limit")
+  /// Notice
+  internal static let notice = L10n.tr("Localizable", "notice", fallback: "Notice")
   /// Not supported
   internal static let notSupported = L10n.tr("Localizable", "notSupported", fallback: "Not supported")
   /// Off
@@ -2090,6 +2094,8 @@ internal enum L10n {
   internal static let unreleased = L10n.tr("Localizable", "unreleased", fallback: "Unreleased")
   /// You have unsaved changes. Are you sure you want to discard them?
   internal static let unsavedChangesMessage = L10n.tr("Localizable", "unsavedChangesMessage", fallback: "You have unsaved changes. Are you sure you want to discard them?")
+  /// Jellyfin cannot play DRM encrypted content or other unsupported disc features.
+  internal static let unsupportedDiscPlayback = L10n.tr("Localizable", "unsupportedDiscPlayback", fallback: "Jellyfin cannot play DRM encrypted content or other unsupported disc features.")
   /// Upload file
   internal static let uploadFile = L10n.tr("Localizable", "uploadFile", fallback: "Upload file")
   /// Upload photo
