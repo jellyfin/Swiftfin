@@ -70,7 +70,7 @@ struct VideoPlayerCommandsModifier: ViewModifier {
                 }
             }
             .onChange(of: mediaSession.isActivelyPlaying) { _, active in
-                if !active, !mediaSession.isRewinding, seekingPress?.wasPlaying == true {
+                if !active, !mediaSession.isRewinding, mediaSession.speedBoostRate == nil, seekingPress?.wasPlaying == true {
                     finishSeekPress()
                 }
             }

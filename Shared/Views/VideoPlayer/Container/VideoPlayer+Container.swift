@@ -295,7 +295,8 @@ extension VideoPlayer {
             #if os(iOS)
             private var longPressAction: LongPressAction? {
                 if !viewState.isGestureLocked,
-                   longPressGesture == .none || (longPressGesture == .playbackSpeed && !mediaSession.can(.boostPlaybackSpeed)) {
+                   longPressGesture == .none || (longPressGesture == .playbackSpeed && mediaSession.speedBoostRate == nil &&
+                       !mediaSession.can(.boostPlaybackSpeed)) {
                     return nil
                 }
 

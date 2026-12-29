@@ -657,7 +657,8 @@ final class MediaSession {
 
         if playbackState != snapshot {
             playbackState = snapshot
-            if !can(.boostPlaybackSpeed) {
+            // Changing rate can report a momentary seek, which must not end the boost.
+            if !can(.changePlaybackRate) || !snapshot.isReady || playbackRequestStatus != .playing {
                 endSpeedBoost()
             }
         }
