@@ -27,6 +27,18 @@ extension ItemView {
         var alignment: HorizontalAlignment = .center
         var flowDirection: FlowLayout.Direction = .up
 
+        /// Lists saved before the Letterboxd badge existed lack it, and no
+        /// screen edits the list, so add it. The badge itself only appears
+        /// once an MDBList key is saved.
+        private var shownAttributes: [ItemViewAttribute] {
+            guard attributes.isNotEmpty, !attributes.contains(.ratingLetterboxd) else { return attributes }
+
+            var shown = attributes
+            let index = shown.firstIndex(of: .ratingCommunity).map { $0 + 1 } ?? 0
+            shown.insert(.ratingLetterboxd, at: index)
+            return shown
+        }
+
         @ContentBuilder
         var body: some View {
             if attributes.isNotEmpty {
@@ -35,7 +47,7 @@ extension ItemView {
                     direction: flowDirection,
                     spacing: viewLayout.value(standard: 8, large: 20)
                 ) {
-                    ForEach(attributes, id: \.self) { attribute in
+                    ForEach(shownAttributes, id: \.self) { attribute in
                         switch attribute {
                         case .ratingCritics: CriticRating()
                         case .ratingCommunity: CommunityRating()
@@ -51,7 +63,7 @@ extension ItemView {
                 .task(id: item.providerIDs) {
                     letterboxdRating = nil
                     // Letterboxd only covers films.
-                    guard attributes.contains(.ratingLetterboxd), item.type == .movie, let key = MDBListKey.current else { return }
+                    guard item.type == .movie, let key = MDBListKey.current else { return }
 
                     let rating = await LetterboxdRatings.shared.rating(providerIDs: item.providerIDs, key: key)
                     guard !Task.isCancelled else { return }
