@@ -26,6 +26,12 @@ extension BaseItemPerson: Poster {
         "person.fill"
     }
 
+    // Photos come in any shape, so crop them to the frame instead of stretching them.
+    @ContentBuilder
+    func transform(image: Image, displayType: PosterDisplayType) -> some View {
+        BaseItemDto(person: self).transform(image: image, displayType: displayType)
+    }
+
     @ContentBuilder
     var posterLabel: some View {
         BaseItemDto(person: self).posterLabel
