@@ -267,12 +267,12 @@ struct FlowLayout: Layout {
                 let lastItem = optimizedRows[i].last!
 
                 var testRow = optimizedRows[i + 1]
-                testRow.append(lastItem)
+                testRow.insert(lastItem, at: 0)
                 let newWidth = computeRowWidth(indices: testRow, sizes: sizes)
 
                 if newWidth <= maxWidth {
                     optimizedRows[i].removeLast()
-                    optimizedRows[i + 1].append(lastItem)
+                    optimizedRows[i + 1].insert(lastItem, at: 0)
                 } else {
                     break
                 }
