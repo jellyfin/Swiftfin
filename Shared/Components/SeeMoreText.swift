@@ -25,18 +25,10 @@ struct SeeMoreText: View {
     }
 
     init(
-        _ text: String,
+        _ text: some Displayable,
         isTruncated: Binding<Bool> = .constant(true)
     ) {
-        self.text = Text(text)
-        self.isTruncatedBinding = isTruncated
-    }
-
-    init(
-        _ text: Text,
-        isTruncated: Binding<Bool> = .constant(true)
-    ) {
-        self.text = text
+        self.text = text.displayText
         self.isTruncatedBinding = isTruncated
     }
 

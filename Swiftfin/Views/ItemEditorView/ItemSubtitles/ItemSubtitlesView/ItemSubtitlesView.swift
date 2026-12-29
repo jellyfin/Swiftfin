@@ -36,7 +36,7 @@ struct ItemSubtitlesView: View {
     }
 
     init(item: BaseItemDto) {
-        self._viewModel = State(initialValue: .init(item: item))
+        self.viewModel = .init(item: item)
     }
 
     @ContentBuilder

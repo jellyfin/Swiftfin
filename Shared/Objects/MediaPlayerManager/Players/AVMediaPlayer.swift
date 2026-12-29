@@ -132,7 +132,7 @@ final class AVMediaPlayer: NSObject, MediaPlayer, MediaPlayerMetadataProviding {
         guard isReady else { return }
 
         pendingPlaybackStatus = .playing
-        player.rate = Float(mediaSession?.rate ?? 1)
+        player.rate = Float(mediaSession?.effectiveRate ?? 1)
     }
 
     func pause() {

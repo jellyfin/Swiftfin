@@ -34,7 +34,7 @@ extension EditMetadataView {
                             )
                     ) {
                         ForEach(BoxSetDisplayOrder.allCases) { order in
-                            Text(order.displayTitle).tag(order)
+                            order.displayText.tag(order)
                         }
                     }
 
@@ -49,7 +49,7 @@ extension EditMetadataView {
                             )
                     ) {
                         ForEach(SeriesDisplayOrder.allCases) { order in
-                            Text(order.displayTitle).tag(order)
+                            order.displayText.tag(order)
                         }
                     }
 

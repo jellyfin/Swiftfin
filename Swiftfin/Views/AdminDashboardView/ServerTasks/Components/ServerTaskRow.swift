@@ -16,11 +16,10 @@ extension ServerTasksView {
         @CurrentDate
         private var currentDate: Date
 
-        @ObservedObject
-        var viewModel: ServerTaskViewModel
-
         @Router
         private var router
+
+        let viewModel: ServerTaskViewModel
 
         private var isRunning: Bool {
             viewModel.task.state == .running
@@ -56,7 +55,7 @@ extension ServerTasksView {
 
                         if let status = viewModel.task.lastExecutionResult?.status, status != .completed {
                             Label(
-                                status.displayTitle,
+                                status,
                                 systemImage: "exclamationmark.circle.fill"
                             )
                             .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
@@ -65,8 +64,10 @@ extension ServerTasksView {
                         }
 
                     default:
-                        Text(viewModel.task.state?.displayTitle)
-                            .foregroundStyle(.secondary)
+                        if let state = viewModel.task.state {
+                            state.displayText
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .font(.subheadline)

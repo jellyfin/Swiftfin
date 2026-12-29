@@ -6,14 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
 import Foundation
 import JellyfinAPI
 import OrderedCollections
 import SwiftUI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class DevicesViewModel: ViewModel {
 
     @CasePathable
@@ -43,6 +43,7 @@ final class DevicesViewModel: ViewModel {
 
     enum Event {
 
+        case error
         case updated
     }
 
@@ -53,7 +54,6 @@ final class DevicesViewModel: ViewModel {
         case refreshing
     }
 
-    @Published
     private(set) var devices: [DeviceInfoDto] = []
 
     @Function(\Action.Cases.refresh)
@@ -65,8 +65,9 @@ final class DevicesViewModel: ViewModel {
             return
         }
 
-        let sortedDevices = Array(devices.sorted(using: \.dateLastActivity)
-            .reversed()
+        let sortedDevices = Array(
+            devices.sorted(using: \.dateLastActivity)
+                .reversed()
         )
 
         self.devices = sortedDevices

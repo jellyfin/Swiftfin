@@ -94,13 +94,11 @@ extension ServerUsersView {
                         }
                     }
 
-                    LabeledContent(
-                        L10n.lastSeen,
-                        value: user.lastActivityDate,
-                        format: .lastSeen
-                    )
-                    .id(currentDate)
-                    .monospacedDigit()
+                    LabeledContent(L10n.lastSeen) {
+                        Text(user.lastActivityDate, format: .lastSeen)
+                            .id(currentDate)
+                            .monospacedDigit()
+                    }
                 }
                 .font(.subheadline)
                 .foregroundStyle(labelForegroundStyle, .secondary)

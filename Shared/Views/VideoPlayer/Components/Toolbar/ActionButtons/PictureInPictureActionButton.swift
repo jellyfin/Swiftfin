@@ -29,13 +29,11 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
         @ContentBuilder
         var body: some View {
-            if mediaSession.player is any MediaPlayerPictureInPictureProviding {
-                Button(L10n.pictureInPicture, systemImage: systemImage) {
-                    if isPiPActive {
-                        mediaSession.stopPictureInPicture()
-                    } else {
-                        mediaSession.startPictureInPicture()
-                    }
+            Button(L10n.pictureInPicture, systemImage: systemImage) {
+                if isPiPActive {
+                    mediaSession.stopPictureInPicture()
+                } else {
+                    mediaSession.startPictureInPicture()
                 }
             }
         }

@@ -37,7 +37,7 @@ struct PlaybackQualitySettingsView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "play.rectangle.on.rectangle") {
+        Form(L10n.playbackQuality.localizedCapitalized, systemImage: "play.rectangle.on.rectangle") {
             Section(L10n.quality) {
                 PlatformPicker(
                     L10n.resolution,
@@ -56,10 +56,9 @@ struct PlaybackQualitySettingsView: View {
                     value: L10n.birateAutoDescription
                 )
 
-                LabeledContent(
-                    L10n.maximum,
-                    value: L10n.bitrateMaxDescription(PlaybackBitrate.max.rawValue.formatted(.bitRate))
-                )
+                LabeledContent(L10n.maximum) {
+                    Text(PlaybackBitrate.max.rawValue, format: MaximumBitrateDescriptionFormatStyle())
+                }
             }
             .animation(.none, value: appMaximumBitrate)
 
@@ -136,6 +135,22 @@ struct PlaybackQualitySettingsView: View {
         }
         .animation(.linear, value: appMaximumBitrate)
         .animation(.linear, value: compatibilityMode)
-        .navigationTitle(L10n.playbackQuality.localizedCapitalized)
+    }
+}
+
+private struct MaximumBitrateDescriptionFormatStyle: AccessibleFormatStyle {
+
+    private var bitrate: IntBitRateFormatStyle = .bitRate
+
+    var accessibilityFormat: Self {
+        copy(self, modifying: \.bitrate, to: bitrate.accessibilityFormat)
+    }
+
+    func locale(_ locale: Locale) -> Self {
+        copy(self, modifying: \.bitrate, to: bitrate.locale(locale))
+    }
+
+    func format(_ value: Int) -> String {
+        L10n.bitrateMaxDescription(bitrate.format(value))
     }
 }

@@ -28,8 +28,7 @@ struct DevicesView: View {
     private var selectedDevices: Set<String> = []
     @State
     private var isEditing: Bool = false
-
-    @StateObject
+    @State
     private var viewModel = DevicesViewModel()
 
     @ContentBuilder
@@ -105,7 +104,7 @@ struct DevicesView: View {
         } message: {
             Text(L10n.deleteDeviceSelfDeletion(viewModel.userSession?.client.configuration.deviceName ?? ""))
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 
     // MARK: - Device List View

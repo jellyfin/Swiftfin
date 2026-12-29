@@ -72,12 +72,12 @@ struct AnyPoster: Poster {
         _poster.preferredPosterDisplayType
     }
 
-    var displayTitle: String {
-        _poster.displayTitle
+    var displayText: Text {
+        _poster.displayText
     }
 
-    var subtitle: String? {
-        _poster.subtitle
+    var subtitleText: Text? {
+        _poster.subtitleText
     }
 
     var systemImage: String {

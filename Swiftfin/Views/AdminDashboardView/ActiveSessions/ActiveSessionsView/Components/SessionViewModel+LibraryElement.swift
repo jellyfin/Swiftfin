@@ -18,8 +18,8 @@ extension SessionViewModel: @MainActor LibraryElement {
         hasher.combine(ObjectIdentifier(self))
     }
 
-    var displayTitle: String {
-        session.displayTitle
+    var displayText: Text {
+        session.displayText
     }
 
     static var supportedLibraryStyleOptions: LibraryStyleOptions {
@@ -52,9 +52,7 @@ extension SessionViewModel: @MainActor LibraryElement {
 
 private struct SessionGridElement: View {
 
-    @ObservedObject
-    var viewModel: SessionViewModel
-
+    let viewModel: SessionViewModel
     let displayType: PosterDisplayType
     let action: (() -> Void)?
 

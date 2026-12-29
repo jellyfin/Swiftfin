@@ -14,9 +14,6 @@ import SwiftUI
 
 struct EditItemElementView<Editor: ItemComponentEditor>: View {
 
-    @ObservedObject
-    private var viewModel: ItemComponentEditorViewModel<Editor>
-
     @Router
     private var router
 
@@ -30,6 +27,8 @@ struct EditItemElementView<Editor: ItemComponentEditor>: View {
     private var isReordering: Bool = false
     @State
     private var isPresentingDeletionConfirmation = false
+
+    private let viewModel: ItemComponentEditorViewModel<Editor>
 
     init(viewModel: ItemComponentEditorViewModel<Editor>) {
         self.viewModel = viewModel
@@ -60,7 +59,7 @@ struct EditItemElementView<Editor: ItemComponentEditor>: View {
     @ContentBuilder
     private var contentView: some View {
         List {
-            InsetGroupedListHeader(viewModel.editor.displayTitle, description: viewModel.editor.description)
+            InsetGroupedListHeader(viewModel.editor, description: viewModel.editor.description)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .padding(.vertical, 24)
@@ -109,7 +108,7 @@ struct EditItemElementView<Editor: ItemComponentEditor>: View {
     @ContentBuilder
     var body: some View {
         contentView
-            .navigationTitle(viewModel.editor.displayTitle)
+            .navigationTitle(viewModel.editor.displayText)
             .toolbarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(isEditing || isReordering)
             .toolbar {
@@ -199,8 +198,7 @@ struct EditItemElementView<Editor: ItemComponentEditor>: View {
                 elements = updatedElements
             }
             .onReceive(viewModel.events) { event in
-                switch event {
-                case .updated:
+                if case .updated = event {
                     elements = viewModel.editor.elements(in: viewModel.item)
                     UIDevice.feedback(.success)
                 }
@@ -221,6 +219,6 @@ struct EditItemElementView<Editor: ItemComponentEditor>: View {
             } message: {
                 Text(L10n.deleteSelectedConfirmation)
             }
-            .errorMessage($viewModel.error)
+            .errorAlert(viewModel.events)
     }
 }

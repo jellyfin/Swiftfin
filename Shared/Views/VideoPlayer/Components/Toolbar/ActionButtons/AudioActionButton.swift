@@ -37,14 +37,14 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
             Picker(selection: $playbackItem.selectedAudioStreamIndex) {
                 ForEach(playbackItem.audioStreams, id: \.index) { stream in
-                    Text(stream.displayTitle ?? L10n.unknown)
+                    stream.displayText
                         .tag(stream.index as Int?)
                 }
             } label: {
                 Text(L10n.audio)
 
                 if let selectedAudioStream = playbackItem.audioStreams.first(where: { $0.index == selectedAudioStreamIndex }) {
-                    Text(selectedAudioStream.displayTitle ?? L10n.unknown)
+                    selectedAudioStream.displayText
                 }
             }
         }

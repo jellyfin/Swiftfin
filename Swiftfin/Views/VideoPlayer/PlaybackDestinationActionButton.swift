@@ -27,25 +27,31 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
         @ContentBuilder
         var body: some View {
             Menu(L10n.cast, systemImage: VideoPlayerActionButton.playbackDestination.systemImage) {
-                Button(L10n.playOnThisDevice, systemImage: selectedDeviceID == nil ? "checkmark" : "iphone") {
-                    mediaSession.returnToLocalPlayback()
-                }
-                .disabled(!mediaSession.canReturnToLocalPlayback)
-
-                Divider()
-
-                if let controller, controller.devices.isNotEmpty {
-                    ForEach(controller.devices, id: \.uniqueID) { device in
-                        Button(
-                            device.friendlyName ?? L10n.cast,
-                            systemImage: selectedDeviceID == device.uniqueID ? "checkmark" : "tv"
-                        ) {
-                            controller.select(device, for: mediaSession)
-                        }
-                        .disabled(!mediaSession.canControlPlayback)
+                if mediaSession.can(.returnToLocalPlayback) {
+                    Button(L10n.playOnThisDevice, systemImage: "iphone") {
+                        mediaSession.returnToLocalPlayback()
                     }
-                } else {
-                    Text(L10n.noCastDevicesFound)
+                } else if selectedDeviceID == nil {
+                    Label(L10n.playOnThisDevice, systemImage: "checkmark")
+                }
+
+                if mediaSession.can(.cast) {
+                    Divider()
+
+                    if let controller, controller.devices.isNotEmpty {
+                        ForEach(controller.devices, id: \.uniqueID) { device in
+                            let name = device.friendlyName ?? L10n.cast
+                            if selectedDeviceID == device.uniqueID {
+                                Label(name, systemImage: "checkmark")
+                            } else {
+                                Button(name, systemImage: "tv") {
+                                    controller.select(device, for: mediaSession)
+                                }
+                            }
+                        }
+                    } else {
+                        Text(L10n.noCastDevicesFound)
+                    }
                 }
             }
             .onAppear {

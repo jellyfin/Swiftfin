@@ -31,16 +31,13 @@ struct LibraryStyleSection: View {
         if options.displayTypes.count > 1 {
             Picker(selection: $libraryStyle.displayType) {
                 ForEach(options.displayTypes, id: \.self) { displayType in
-                    Label(
-                        displayType.displayTitle,
-                        systemImage: displayType.systemImage
-                    )
-                    .tag(displayType)
+                    Label(displayType)
+                        .tag(displayType)
                 }
             } label: {
                 Text(L10n.layout)
 
-                Text(libraryStyle.displayType.displayTitle)
+                libraryStyle.displayType.displayText
 
                 Image(systemName: libraryStyle.displayType.systemImage)
             }
@@ -60,16 +57,13 @@ struct LibraryStyleSection: View {
         if options.posterDisplayTypes.count > 1 {
             Picker(selection: $libraryStyle.posterDisplayType) {
                 ForEach(options.posterDisplayTypes, id: \.self) { displayType in
-                    Label(
-                        displayType.displayTitle,
-                        systemImage: displayType.systemImage
-                    )
-                    .tag(displayType)
+                    Label(displayType)
+                        .tag(displayType)
                 }
             } label: {
                 Text(L10n.posters)
 
-                Text(libraryStyle.posterDisplayType.displayTitle)
+                libraryStyle.posterDisplayType.displayText
 
                 Image(systemName: libraryStyle.posterDisplayType.systemImage)
             }

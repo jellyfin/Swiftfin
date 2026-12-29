@@ -312,9 +312,8 @@ struct Marquee<Content: View>: View {
 
 extension Marquee {
 
-    /// Init from String
     init(
-        _ title: String,
+        _ title: some Displayable,
         axis: Axis = .horizontal,
         resetType: ResetType = .loop,
         speed: CGFloat = 60.0,
@@ -323,14 +322,17 @@ extension Marquee {
         animateWhenFocused: Bool = false,
         fade: CGFloat = 10.0
     ) where Content == Text {
-        self.axis = axis
-        self.resetType = resetType
-        self.speed = speed
-        self.delay = delay
-        self.gap = gap
-        self.animateWhenFocused = animateWhenFocused
-        self.fade = fade
-        content = Text(title)
+        self.init(
+            axis: axis,
+            resetType: resetType,
+            speed: speed,
+            delay: delay,
+            gap: gap,
+            animateWhenFocused: animateWhenFocused,
+            fade: fade
+        ) {
+            title.displayText
+        }
     }
 
     /// Init from View

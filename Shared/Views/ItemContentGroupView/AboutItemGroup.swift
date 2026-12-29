@@ -6,12 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Engine
 import JellyfinAPI
 import SwiftUI
 
 struct AboutItemGroup: ContentGroup {
 
-    let displayTitle: String
     let id: String
     @SharedBaseItem
     var item: BaseItemDto
@@ -33,14 +33,14 @@ struct AboutItemGroup: ContentGroup {
 
         private struct AboutCard<Content: View>: View {
 
-            let title: String
-            let subtitle: String?
+            let title: Text
+            let subtitle: Text?
             let action: () -> Void
             let content: Content
 
             init(
-                title: String,
-                subtitle: String? = nil,
+                title: Text,
+                subtitle: Text? = nil,
                 action: @escaping () -> Void,
                 @ContentBuilder content: () -> Content
             ) {
@@ -55,15 +55,15 @@ struct AboutItemGroup: ContentGroup {
                 Button(action: action) {
                     VStack(alignment: .leading) {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(title)
+                            title
                                 .font(.title3)
                                 .fontWeight(.semibold)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                                 .frame(maxWidth: .infinity, alignment: .topLeading)
 
-                            if let subtitle, subtitle.isNotEmpty {
-                                Text(subtitle)
+                            if let subtitle, !subtitle.isEmpty {
+                                subtitle
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(2)
@@ -96,8 +96,8 @@ struct AboutItemGroup: ContentGroup {
             let overview = $item.overview?.plainText
 
             AboutCard(
-                title: item.displayTitle,
-                subtitle: tagline ?? item.parentTitle
+                title: item.displayText,
+                subtitle: tagline?.displayText ?? item.parentTitle
             ) {
                 router.route(to: .itemOverview(item: item))
             } content: {
@@ -114,22 +114,21 @@ struct AboutItemGroup: ContentGroup {
 
         @ContentBuilder
         private func mediaSourceCard(for mediaSource: MediaSourceInfo, hasMultipleSources: Bool) -> some View {
-            let subtitle = hasMultipleSources ? mediaSource.displayTitle : nil
+            let subtitle = hasMultipleSources ? mediaSource.displayText : nil
 
             AboutCard(
-                title: L10n.media,
+                title: Text(L10n.media),
                 subtitle: subtitle
             ) {
                 router.route(to: .mediaSourceInfo(source: mediaSource))
             } content: {
                 if let mediaStreams = mediaSource.mediaStreams {
-                    let text = mediaStreams.compactMap(\.displayTitle)
-                        .joined(separator: ", ")
-
-                    Text(text)
-                        .font(.footnote)
-                        .lineLimit(4)
-                        .multilineTextAlignment(.leading)
+                    Text(separator: Text(verbatim: ", ")) {
+                        mediaStreams.compactMap(\.titleText)
+                    }
+                    .font(.footnote)
+                    .lineLimit(4)
+                    .multilineTextAlignment(.leading)
                 }
             }
             .aspectRatio(cardAspectRatio, contentMode: .fit)
@@ -138,7 +137,7 @@ struct AboutItemGroup: ContentGroup {
         @ContentBuilder
         private func ratingsCard(criticRating: Float, communityRating: Float) -> some View {
             AboutCard(
-                title: L10n.ratings,
+                title: Text(L10n.ratings),
                 action: {}
             ) {
                 if criticRating > -1 {
@@ -155,9 +154,9 @@ struct AboutItemGroup: ContentGroup {
                             }
                         }
                         .font(.largeTitle)
+                        .accessibilityHidden(true)
 
-                        // swiftlint:disable:next hard_coded_display_string
-                        Text("\(criticRating, specifier: "%.0f")")
+                        Text(criticRating, format: .criticRating)
                             .fontWeight(.semibold)
                     }
                 }
@@ -168,9 +167,9 @@ struct AboutItemGroup: ContentGroup {
                             .symbolRenderingMode(.multicolor)
                             .foregroundStyle(.yellow)
                             .font(.largeTitle)
+                            .accessibilityHidden(true)
 
-                        // swiftlint:disable:next hard_coded_display_string
-                        Text("\(communityRating, specifier: "%.1f")")
+                        Text(communityRating, format: .communityRating)
                             .fontWeight(.semibold)
                     }
                 }

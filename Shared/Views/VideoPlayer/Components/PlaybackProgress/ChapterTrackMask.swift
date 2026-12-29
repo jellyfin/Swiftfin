@@ -9,7 +9,7 @@
 import JellyfinAPI
 import SwiftUI
 
-extension VideoPlayer.PlaybackControls.PlaybackProgress {
+extension VideoPlayer.PlaybackControls.PlaybackProgressContent {
 
     struct ChapterTrackMask: View {
 

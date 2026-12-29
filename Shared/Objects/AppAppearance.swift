@@ -14,7 +14,7 @@ enum AppAppearance: String, CaseIterable, Displayable, Storable {
     case dark
     case light
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .system:
             L10n.system

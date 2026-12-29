@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
 import SwiftUI
 
@@ -31,12 +30,12 @@ extension RemoteImageInfo: Poster {
         type?.posterDisplayType() ?? .landscape
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         providerName ?? L10n.unknown
     }
 
-    var subtitle: String? {
-        language
+    var subtitleText: Text? {
+        language?.displayText
     }
 
     var systemImage: String {

@@ -20,8 +20,7 @@ struct ServerLogsView: View {
 
     @State
     private var filter: ServerLogType?
-
-    @StateObject
+    @State
     private var viewModel = ServerLogsViewModel()
 
     @ContentBuilder
@@ -100,12 +99,12 @@ struct ServerLogsView: View {
                         .tag(nil as ServerLogType?)
 
                     ForEach(ServerLogType.allCases) { type in
-                        Label(type.displayTitle, systemImage: type.systemImage)
+                        Label(type)
                             .tag(type as ServerLogType?)
                     }
                 } label: {
                     Text(L10n.logs)
-                    Text(filter?.displayTitle ?? L10n.all)
+                    filter?.displayText ?? Text(L10n.all)
                     Image(systemName: filter?.systemImage ?? "line.3.horizontal")
                 }
                 .pickerStyle(.menu)

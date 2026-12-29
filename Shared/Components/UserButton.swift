@@ -25,8 +25,8 @@ struct UserButton: View {
     private var isSelected
 
     private let image: UserProfileImage
-    private let title: String
-    private let subtitle: String?
+    private let title: Text
+    private let subtitle: Text?
     private let action: () -> Void
     private let onDelete: (() -> Void)?
 
@@ -98,7 +98,7 @@ struct UserButton: View {
 
     @ContentBuilder
     private var titleView: some View {
-        Text(title)
+        title
             .font(.headline)
             .fontWeight(.semibold)
             .foregroundStyle(labelForegroundStyle)
@@ -108,7 +108,7 @@ struct UserButton: View {
 
         if viewLayout.isAccessibilitySize {
             if let subtitle {
-                Text(subtitle)
+                subtitle
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -117,8 +117,7 @@ struct UserButton: View {
         } else {
             AlternateLayoutView {
                 // Setting the subtitle here ensures that we reserve the horizonal spacing
-                // swiftlint:disable:next hard_coded_display_string
-                Text(subtitle ?? "Hidden")
+                (subtitle ?? Text(verbatim: "Hidden"))
                     .lineLimit(1)
             } content: {
                 if let subtitle {
@@ -148,8 +147,8 @@ extension UserButton {
                 ),
                 pipeline: .Swiftfin.local
             ),
-            title: user.username,
-            subtitle: showServer ? server.name : nil,
+            title: user.username.displayText,
+            subtitle: showServer ? server.name.displayText : nil,
             action: action,
             onDelete: onDelete
         )
@@ -169,7 +168,7 @@ extension UserButton {
                 ),
                 pipeline: .Swiftfin.local
             ),
-            title: user.name ?? .emptyDash,
+            title: (user.name ?? .emptyDash).displayText,
             subtitle: nil,
             action: action,
             onDelete: nil

@@ -15,14 +15,13 @@ struct RemoteImageSearchView: View {
     @AdaptiveLayout
     private var viewLayout
 
-    @ObservedObject
-    private var viewModel: ItemImageViewModel
-
     @Router
     private var router
 
-    @StateObject
+    @State
     private var remoteImageInfoViewModel: RemoteImageInfoViewModel
+
+    private let viewModel: ItemImageViewModel
 
     private var imageType: ImageType {
         remoteImageInfoViewModel.remoteImageLibrary.library.imageType
@@ -42,12 +41,9 @@ struct RemoteImageSearchView: View {
 
     init(viewModel: ItemImageViewModel, imageType: ImageType) {
         self.viewModel = viewModel
-
-        self._remoteImageInfoViewModel = StateObject(
-            wrappedValue: .init(
-                itemID: viewModel.item.id ?? "unknown",
-                imageType: imageType
-            )
+        self.remoteImageInfoViewModel = .init(
+            itemID: viewModel.item.id ?? "unknown",
+            imageType: imageType
         )
     }
 
@@ -75,11 +71,8 @@ struct RemoteImageSearchView: View {
             remoteImageInfoViewModel.refresh()
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 router.dismiss()
-            case .deleted:
-                break
             }
         }
     }
@@ -92,22 +85,10 @@ extension RemoteImageSearchView {
         @Router
         private var router
 
-        private let itemImageViewModel: ItemImageViewModel
-        private let layout: CollectionVGridLayout
-        private let posterType: PosterDisplayType
-        private let viewModel: PagingLibraryViewModel<RemoteImageLibrary>
-
-        init(
-            itemImageViewModel: ItemImageViewModel,
-            layout: CollectionVGridLayout,
-            posterType: PosterDisplayType,
-            viewModel: PagingLibraryViewModel<RemoteImageLibrary>
-        ) {
-            self.itemImageViewModel = itemImageViewModel
-            self.layout = layout
-            self.posterType = posterType
-            self.viewModel = viewModel
-        }
+        let itemImageViewModel: ItemImageViewModel
+        let layout: CollectionVGridLayout
+        let posterType: PosterDisplayType
+        let viewModel: PagingLibraryViewModel<RemoteImageLibrary>
 
         @ContentBuilder
         private var gridView: some View {
@@ -163,18 +144,14 @@ extension RemoteImageSearchView {
 
     private struct ImageProvidersMenuContent: View {
 
-        @Bindable
-        private var remoteImagesViewModel: PagingLibraryViewModel<RemoteImageLibrary>
-
-        private let providersViewModel: PagingLibraryViewModel<RemoteImageProvidersLibrary>
-
-        init(viewModel: RemoteImageInfoViewModel) {
-            self.remoteImagesViewModel = viewModel.remoteImageLibrary
-            self.providersViewModel = viewModel.remoteImageProvidersLibrary
-        }
+        let viewModel: RemoteImageInfoViewModel
 
         @ContentBuilder
         var body: some View {
+            @Bindable
+            var remoteImagesViewModel = viewModel.remoteImageLibrary
+            let providersViewModel = viewModel.remoteImageProvidersLibrary
+
             Group {
                 Toggle(
                     L10n.allLanguages,

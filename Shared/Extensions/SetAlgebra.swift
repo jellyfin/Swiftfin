@@ -6,8 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
-
 extension SetAlgebra {
 
     mutating func toggle(value: Element) {

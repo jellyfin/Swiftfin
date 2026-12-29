@@ -6,12 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
 extension Video3DFormat: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .halfSideBySide:
             L10n.halfSideBySide

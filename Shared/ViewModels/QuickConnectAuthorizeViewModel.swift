@@ -6,12 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
 import Foundation
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class QuickConnectAuthorizeViewModel: ViewModel {
 
     @CasePathable
@@ -40,11 +40,14 @@ final class QuickConnectAuthorizeViewModel: ViewModel {
         case initial
     }
 
-    @SharedUser
-    var user: UserDto
+    private let userRecord: UserRecord
+
+    var user: UserDto {
+        userRecord.snapshot
+    }
 
     init(user: UserDto) {
-        self.user = user
+        self.userRecord = .resolve(user)
         super.init()
     }
 

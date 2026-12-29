@@ -6,13 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
 
 /// Necessary to handle conflict with Foundation.SortOrder
 typealias ItemSortOrder = JellyfinAPI.SortOrder
 
-extension ItemSortOrder: Displayable {
+extension ItemSortOrder: ItemFilter {
 
     var displayTitle: String {
         switch self {
@@ -21,16 +20,5 @@ extension ItemSortOrder: Displayable {
         case .descending:
             L10n.descending
         }
-    }
-}
-
-extension ItemSortOrder: ItemFilter {
-
-    var value: String {
-        rawValue
-    }
-
-    init(from anyFilter: AnyItemFilter) {
-        self.init(rawValue: anyFilter.value)!
     }
 }

@@ -15,16 +15,15 @@ struct PlayButton: View {
     @AppTheme
     private var theme
 
-    @ObservedObject
-    var provider: ItemContentGroupProvider
-
     @PlayMedia
     private var playMedia
 
-    private var mediaSource: String? {
+    let provider: ItemContentGroupProvider
+
+    private var mediaSource: MediaSourceInfo? {
         guard provider.playbackIntent?.item.mediaSources?.count ?? 0 > 1 else { return nil }
 
-        return provider.playbackIntent?.mediaSource?.displayTitle
+        return provider.playbackIntent?.mediaSource
     }
 
     private func play(fromBeginning: Bool = false) {
@@ -42,6 +41,9 @@ struct PlayButton: View {
 
     @ContentBuilder
     var body: some View {
+        let state = PlayButtonLabelFormatStyle.State(item: provider.playbackIntent?.item)
+        let title = Text(state, format: .playButtonLabel)
+
         Button {
             play()
         } label: {
@@ -49,7 +51,7 @@ struct PlayButton: View {
                 Image(systemName: "play.fill")
 
                 VStack(spacing: 2) {
-                    Text(provider.playbackIntent?.item.playButtonLabel ?? L10n.play)
+                    title
 
                     if let mediaSource {
                         Marquee(mediaSource, speed: 40, delay: 3, fade: 5)
@@ -73,7 +75,7 @@ struct PlayButton: View {
         .buttonBorderShape(.capsule)
         .buttonStyle(BasicHoverButtonStyle())
         .accessibilityLabel(L10n.play)
-        .accessibilityValue(provider.playbackIntent?.item.playButtonAccessibilityValue ?? L10n.play)
+        .accessibilityValue(title, isEnabled: state != .play)
         .contextMenu {
             if provider.playbackIntent?.item.userData?.matches([.isResumable]) == true {
                 Button(L10n.playFromBeginning, systemImage: "gobackward") {

@@ -8,56 +8,6 @@
 
 import SwiftUI
 
-private struct FilterTrackLabelStyle: LabelStyle {
-
-    @AdaptiveLayout
-    private var viewLayout
-
-    @Environment(\.isFocused)
-    private var isFocused
-
-    let showsTitle: Bool
-    let iconEdge: HorizontalEdge
-
-    private var metrics: CapsuleButtonStyle.CapsuleControlMetrics {
-        FilterTrack.metrics(for: viewLayout)
-    }
-
-    private var collapsedLabelWidth: CGFloat {
-        metrics.minimumHeight - 2 * metrics.horizontalPadding
-    }
-
-    @ContentBuilder
-    private func icon(_ image: some View) -> some View {
-        image
-            #if os(tvOS)
-                .frame(width: showsTitle || isFocused ? nil : collapsedLabelWidth)
-            #endif
-    }
-
-    @ContentBuilder
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: viewLayout.value(standard: 4, large: metrics.labelSpacing)) {
-            if iconEdge == .leading {
-                icon(configuration.icon)
-            }
-
-            configuration.title
-                .isVisible(showsTitle || isFocused)
-
-            if iconEdge == .trailing {
-                icon(configuration.icon)
-            }
-        }
-        .lineLimit(1)
-        .fixedSize()
-        .frame(
-            width: showsTitle || isFocused ? nil : viewLayout.value(standard: 32, large: collapsedLabelWidth),
-            alignment: iconEdge == .leading ? .leading : .trailing
-        )
-    }
-}
-
 struct FilterTrack: View {
 
     enum Style {
@@ -71,12 +21,12 @@ struct FilterTrack: View {
         case options
         case filter(ItemFilterType)
 
-        var title: String {
+        var title: Text {
             switch self {
             case .options:
-                L10n.options
+                Text(L10n.options)
             case let .filter(type):
-                type.displayTitle
+                type.displayText
             }
         }
 
@@ -107,7 +57,7 @@ struct FilterTrack: View {
     var style: Style = .regular
 
     static func controlSize(for layout: ViewLayout) -> ControlSize {
-        layout.value(standard: .small, large: .large)
+        layout.value(standard: .small, large: .regular)
     }
 
     static func metrics(for layout: ViewLayout) -> CapsuleButtonStyle.CapsuleControlMetrics {
@@ -155,7 +105,7 @@ struct FilterTrack: View {
     @ContentBuilder
     private func buttonLabel(for target: FocusTarget) -> some View {
         Label {
-            Text(target.title)
+            target.title
         } icon: {
             buttonIcon(for: target)
         }
@@ -222,7 +172,8 @@ struct FilterTrack: View {
                     .capsule(
                         selectionTint: theme.accentColor,
                         focusTint: .white,
-                        anchor: style == .compact ? iconEdge : nil
+                        anchor: style == .compact ? iconEdge : nil,
+                        labelResizesOnFocus: style == .compact
                     )
                 )
                 #else
@@ -256,7 +207,13 @@ struct FilterTrack: View {
         }
         .font(metrics.font)
         .controlSize(Self.controlSize(for: viewLayout))
-        .buttonStyle(.capsule(selectionTint: theme.accentColor, focusTint: viewLayout.value(standard: nil, large: .white)))
+        .buttonStyle(
+            .capsule(
+                selectionTint: theme.accentColor,
+                focusTint: viewLayout.value(standard: nil, large: .white),
+                labelResizesOnFocus: style == .compact
+            )
+        )
         #if os(tvOS)
         .animation(.snappy(duration: 0.2), value: focus.wrappedValue)
         #endif

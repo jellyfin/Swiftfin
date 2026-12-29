@@ -10,7 +10,7 @@
 ///
 /// Using types that conform to `CaseIterable` may contain values that
 /// aren't supported or valid in certain scenarios.
-protocol SupportedCaseIterable: CaseIterable {
+protocol SupportedCaseIterable: CaseIterable, IsSupported {
 
     associatedtype SupportedCases: Collection = [Self] where Self == Self.SupportedCases.Element
 

@@ -22,11 +22,10 @@ extension ItemView {
 
         struct Body: View {
 
-            @ObservedObject
-            var provider: ItemContentGroupProvider
-
             @StoredValue(.User.itemViewAttributes)
             private var attributes
+
+            let provider: ItemContentGroupProvider
 
             private var headerImageDisplayType: PosterDisplayType {
                 provider.item.preferredPosterDisplayType == .portrait ? .landscape : provider.item.preferredPosterDisplayType
@@ -47,7 +46,8 @@ extension ItemView {
                         ParentButton(title: parentTitle, id: parentID)
                     }
 
-                    Text(provider.item.displayTitle)
+                    provider.item
+                        .displayText
                         .font(.title2)
                         .fontWeight(.semibold)
                         .multilineTextAlignment(.center)
@@ -68,7 +68,8 @@ extension ItemView {
                     .frame(width: 130)
                     .subtleShadow()
 
-                    Text(provider.item.displayTitle)
+                    provider.item
+                        .displayText
                         .font(.title2)
                         .lineLimit(4)
                         .fontWeight(.semibold)

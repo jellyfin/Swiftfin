@@ -6,23 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import SwiftUI
+protocol IsSupported {
 
-protocol WithText {
-
-    var textBody: Text { get }
-}
-
-extension Text: WithText {
-
-    var textBody: Text {
-        self
-    }
-}
-
-extension String: WithText {
-
-    var textBody: Text {
-        Text(self)
-    }
+    var isSupported: Bool { get }
 }

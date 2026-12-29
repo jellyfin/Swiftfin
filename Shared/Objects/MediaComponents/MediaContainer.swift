@@ -6,6 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum MediaContainer: String, CaseIterable, Codable, Displayable, Storable {
 
     case avi
@@ -20,7 +22,7 @@ enum MediaContainer: String, CaseIterable, Codable, Displayable, Storable {
     case threeGP = "3gp"
     case webm
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .avi:
             L10n.avi

@@ -11,7 +11,8 @@ import JellyfinAPI
 import UIKit
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class ItemImageViewModel: ViewModel {
 
     @CasePathable
@@ -44,6 +45,7 @@ final class ItemImageViewModel: ViewModel {
     enum Event {
 
         case deleted
+        case error
         case updated
     }
 
@@ -54,14 +56,15 @@ final class ItemImageViewModel: ViewModel {
         case error
     }
 
-    @SharedBaseItem
-    var item: BaseItemDto
-
-    @Published
     var images: [ImageType: [ImageInfo]] = [:]
+    private var sharedItem: SharedBaseItem
+
+    var item: BaseItemDto {
+        sharedItem.wrappedValue
+    }
 
     init(item: BaseItemDto) {
-        self.item = item
+        self.sharedItem = .init(wrappedValue: item)
         super.init()
     }
 
@@ -168,7 +171,7 @@ final class ItemImageViewModel: ViewModel {
             try await send(request)
         }
 
-        $item = try await requireUserSession().getFullItem(item)
+        sharedItem.projectedValue = try await requireUserSession().getFullItem(item)
 
         try await _refresh()
         events.send(.deleted)

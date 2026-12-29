@@ -72,7 +72,7 @@ extension AppIconSelectorView {
                         .cornerRadius(viewLayout.value(standard: 12, large: 18))
                         .subtleShadow()
 
-                    Text(icon.displayTitle)
+                    icon.displayText
                         .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
 

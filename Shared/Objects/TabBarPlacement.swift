@@ -6,12 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum TabBarPlacement: String, CaseIterable, Displayable, Storable {
 
     case sidebar
     case tabBar
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .sidebar:
             L10n.sidebar

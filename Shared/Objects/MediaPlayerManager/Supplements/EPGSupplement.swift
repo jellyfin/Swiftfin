@@ -12,12 +12,15 @@ import SwiftUI
 @MainActor
 struct EPGSupplement {
 
-    let displayTitle: String = L10n.guide
     let id: String = "EPG"
     let presentationStyle: VideoPlayerSupplementPresentationStyle = .expanded
 }
 
 extension EPGSupplement: VideoPlayerSupplement {
+
+    nonisolated var displayText: Text {
+        L10n.guide
+    }
 
     @ContentBuilder
     var body: some View {

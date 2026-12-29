@@ -6,10 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
-
 /// A type-erased instance of an item filter.
-struct AnyItemFilter: Displayable, Hashable, ItemFilter {
+struct AnyItemFilter: Hashable, ItemFilter {
 
     let displayTitle: String
     let value: String

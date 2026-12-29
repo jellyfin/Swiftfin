@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Engine
 import JellyfinAPI
 import SwiftUI
 
@@ -16,9 +17,11 @@ extension IdentifyItemView {
         let result: RemoteSearchResult
         let action: () -> Void
 
-        private var resultTitle: String {
-            result.displayTitle
-                .appending(" (\(result.premiereDate!.formatted(.dateTime.year())))", if: result.premiereDate != nil)
+        private var resultTitle: Text {
+            guard let premiereDate = result.premiereDate else { return result.displayText }
+
+            let year = premiereDate.formatted(.dateTime.year())
+            return Text(result.displayText, suffix: Text(verbatim: " (\(year))"))
         }
 
         @ContentBuilder
@@ -30,7 +33,7 @@ extension IdentifyItemView {
                         .padding()
 
                     VStack(alignment: .leading) {
-                        Text(resultTitle)
+                        resultTitle
                             .font(.headline)
                             .foregroundStyle(Color.primary)
 

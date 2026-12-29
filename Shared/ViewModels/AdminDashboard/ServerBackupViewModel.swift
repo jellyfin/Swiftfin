@@ -10,7 +10,8 @@ import Foundation
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class ServerBackupViewModel: ViewModel {
 
     @CasePathable
@@ -41,6 +42,7 @@ final class ServerBackupViewModel: ViewModel {
     enum Event {
 
         case created
+        case error
         case restored
     }
 
@@ -51,7 +53,6 @@ final class ServerBackupViewModel: ViewModel {
         case refreshing
     }
 
-    @Published
     private(set) var backups: [BackupManifestDto] = []
 
     @Function(\Action.Cases.refresh)

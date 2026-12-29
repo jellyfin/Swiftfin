@@ -16,17 +16,22 @@ struct SettingsBarButton: View {
     @ContentBuilder
     var body: some View {
         Button(action: action) {
-            AlternateLayoutView {
-                // Seems necessary for button layout
-                Image(systemName: "gearshape.fill")
-            } content: {
-                UserProfileImage(
-                    userID: userSession.user.id,
-                    source: userSession.userData.profileImageSource(
-                        client: userSession.client
-                    ),
-                    pipeline: .Swiftfin.local
-                )
+            let profileImage = UserProfileImage(
+                userID: userSession.user.id,
+                source: userSession.userData.profileImageSource(
+                    client: userSession.client
+                ),
+                pipeline: .Swiftfin.local
+            )
+
+            if #available(iOS 27, *) {
+                profileImage.frame(width: 40, height: 40)
+            } else {
+                AlternateLayoutView {
+                    Image(systemName: "gearshape.fill")
+                } content: {
+                    profileImage
+                }
             }
         }
         .accessibilityLabel(L10n.settings)

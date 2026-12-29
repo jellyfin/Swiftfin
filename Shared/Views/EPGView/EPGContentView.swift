@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Engine
 import JellyfinAPI
 import SwiftUI
 @_spi(Advanced) import SwiftUIIntrospect
@@ -77,11 +78,14 @@ struct EPGContentView: View {
         )
     }
 
-    // TODO: turn into FormatStyle
-    private func programTitle(for program: BaseItemDto) -> String {
-        guard let start = program.startDate else { return program.displayTitle }
+    private func programTitle(for program: BaseItemDto) -> Text {
+        Text(separator: Text(verbatim: " \(String.bullet) ")) {
+            if let startDate = program.startDate {
+                Text(startDate, format: Date.FormatStyle(date: .omitted, time: .shortened))
+            }
 
-        return "\(start.formatted(date: .omitted, time: .shortened)) \(String.bullet) \(program.displayTitle)"
+            program.displayText
+        }
     }
 
     @ContentBuilder
@@ -137,8 +141,10 @@ struct EPGContentView: View {
             presenting: selectedGroup
         ) { block in
             ForEach(block.programs) { program in
-                Button(programTitle(for: program)) {
+                Button {
                     action(program)
+                } label: {
+                    programTitle(for: program)
                 }
             }
         }

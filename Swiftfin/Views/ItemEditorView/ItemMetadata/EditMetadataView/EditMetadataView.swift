@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
 import JellyfinAPI
 import SwiftUI
 
@@ -15,21 +14,15 @@ struct EditMetadataView: View {
     @Router
     private var router
 
-    @ObservedObject
-    private var viewModel: ItemEditorViewModel
-
-    @Binding
-    private var item: BaseItemDto
-
     @State
     private var tempItem: BaseItemDto
 
     private let itemType: BaseItemKind
+    private let viewModel: ItemEditorViewModel
 
     init(viewModel: ItemEditorViewModel) {
         self.viewModel = viewModel
-        self._item = Binding(get: { viewModel.item }, set: { viewModel.item = $0 })
-        self._tempItem = State(initialValue: viewModel.item)
+        self.tempItem = viewModel.item
         self.itemType = viewModel.item.type!
     }
 
@@ -46,7 +39,7 @@ struct EditMetadataView: View {
                 }
 
                 let saveAction: () -> Void = {
-                    item = tempItem
+                    viewModel.item = tempItem
                     viewModel.update(tempItem)
                 }
 
@@ -66,15 +59,12 @@ struct EditMetadataView: View {
                 router.dismiss()
             }
             .onReceive(viewModel.events) { event in
-                switch event {
-                case .deleted, .metadataRefreshStarted:
-                    break
-                case .updated:
+                if case .updated = event {
                     UIDevice.feedback(.success)
                     router.dismiss()
                 }
             }
-            .errorMessage($viewModel.error)
+            .errorAlert(viewModel.events)
     }
 
     // MARK: - Content View

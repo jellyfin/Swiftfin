@@ -63,7 +63,9 @@ extension VideoPlayer.UIContainerViewController {
             gestureState: state
         )
 
-        if Defaults[.VideoPlayer.Gesture.horizontalSwipeAction] != .none, direction.isHorizontal {
+        if direction.isHorizontal,
+           Defaults[.VideoPlayer.Gesture.horizontalSwipeAction] == .jump,
+           viewState.mediaSession?.can(.seek) == true {
             if !viewState.didSwipe,
                max(velocity.x.magnitude, velocity.y.magnitude) >= 1200,
                max(translation.x.magnitude, translation.y.magnitude) >= 80 {
@@ -71,7 +73,7 @@ extension VideoPlayer.UIContainerViewController {
                 viewState.didSwipe = true
             }
 
-            if state == .ended {
+            if state == .ended || state == .cancelled || state == .failed {
                 viewState.didSwipe = false
             }
 
@@ -178,16 +180,16 @@ extension VideoPlayer.UIContainerViewController {
     }
 
     private func panActionForGestureAction(for gestureAction: PanGestureAction) -> any _PanHandlingAction {
-        let isLiveStream = viewState.mediaSession?.item.isLiveStream == true
+        let canScrub = viewState.mediaSession?.can(.scrub) == true
 
-        switch (gestureAction, isLiveStream) {
-        case (.none, _), (.scrub, true), (.slowScrub, true):
+        switch (gestureAction, canScrub) {
+        case (.none, _), (.scrub, false), (.slowScrub, false):
             return Self.SupplementPanHandlingAction
         case (.brightness, _):
             return Self.BrightnessPanHandlingAction
-        case (.scrub, false):
+        case (.scrub, true):
             return Self.ScrubPanHandlingAction()
-        case (.slowScrub, false):
+        case (.slowScrub, true):
             return Self.ScrubPanHandlingAction(damping: 0.1)
         case (.volume, _):
             return Self.VolumePanHandlingAction
@@ -195,35 +197,10 @@ extension VideoPlayer.UIContainerViewController {
     }
 
     private func handleSwipeAction(direction: Direction) {
-        guard viewState.mediaSession?.canSeek == true else { return }
-
-        let jumpProgressObserver = viewState.jumpProgressObserver
-        viewState.showProgress()
-
         if direction == .left {
-            let interval = Defaults[.VideoPlayer.jumpBackwardInterval]
-            viewState.mediaSession?.seek(by: .zero - (interval.rawValue))
-            jumpProgressObserver.jumpBackward()
-
-            viewState.toastProxy.present(
-                Text(
-                    interval.rawValue * jumpProgressObserver.jumps,
-                    format: .minuteSecondsNarrow
-                ),
-                systemName: "gobackward"
-            )
+            viewState.mediaSession?.seek(by: .zero - Defaults[.VideoPlayer.jumpBackwardInterval].rawValue)
         } else if direction == .right {
-            let interval = Defaults[.VideoPlayer.jumpForwardInterval]
-            viewState.mediaSession?.seek(by: interval.rawValue)
-            jumpProgressObserver.jumpForward()
-
-            viewState.toastProxy.present(
-                Text(
-                    interval.rawValue * jumpProgressObserver.jumps,
-                    format: .minuteSecondsNarrow
-                ),
-                systemName: "goforward"
-            )
+            viewState.mediaSession?.seek(by: Defaults[.VideoPlayer.jumpForwardInterval].rawValue)
         }
     }
 }
@@ -289,7 +266,7 @@ extension VideoPlayer.UIContainerViewController {
                 return
             }
 
-            guard viewState.mediaSession?.canSeek == true, let runtime = viewState.mediaSession?.item.runtime else { return }
+            guard viewState.mediaSession?.can(.seek) == true, let runtime = viewState.mediaSession?.itemRuntime else { return }
 
             let translation: CGFloat = {
                 if startState.direction.isHorizontal {

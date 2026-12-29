@@ -13,8 +13,13 @@ struct SystemSettingsButton: View {
     @State
     private var error: Error?
 
-    let title: String
+    let title: Text
     let destination: SystemSettings
+
+    init(title: some Displayable, destination: SystemSettings) {
+        self.title = title.displayText
+        self.destination = destination
+    }
 
     @ContentBuilder
     var body: some View {

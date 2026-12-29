@@ -11,7 +11,7 @@ import JellyfinAPI
 struct ParentalRatingLibrary: PagingLibrary {
 
     let hasNextPage: Bool = false
-    let parent: TitledLibraryParent = .init(displayTitle: "", id: "parental-ratings")
+    let parent: TitledLibraryParent = .init(title: "", id: "parental-ratings")
 
     func retrievePage(
         environment: Empty,

@@ -14,7 +14,7 @@ extension NavigationRoute {
     static func filter(type: ItemFilterType, viewModel: FilterViewModel) -> NavigationRoute {
         NavigationRoute(
             id: "filter",
-            style: .sheet
+            style: ViewLayout.Presentation.current == .large ? .fullscreen : .sheet
         ) {
             FilterView(
                 type: type,
@@ -52,13 +52,13 @@ extension NavigationRoute {
     @MainActor
     static func library<Library: PagingLibrary>(
         library: Library,
-        displayTitle: String? = nil
+        title: Text? = nil
     ) -> NavigationRoute where Library.Element: LibraryElement {
         NavigationRoute(
             id: "library-\(library.parent.pagingLibraryID)",
             withNamespace: { .push(.zoom(sourceID: "item", namespace: $0)) }
         ) {
-            PagingLibraryView(library: library, displayTitle: displayTitle)
+            PagingLibraryView(library: library, title: title)
         }
     }
 }

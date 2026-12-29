@@ -7,6 +7,7 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 extension BaseItemDto: LibraryParent {
 
@@ -14,6 +15,10 @@ extension BaseItemDto: LibraryParent {
 
         let displayTitle: String
         let id: String
+
+        var displayText: Text {
+            displayTitle
+        }
 
         static let episodes = Grouping(displayTitle: L10n.episodes, id: "episodes")
         static let folders = Grouping(displayTitle: L10n.folders, id: "folders")
@@ -24,6 +29,10 @@ extension BaseItemDto: LibraryParent {
 
     var libraryType: BaseItemKind? {
         type
+    }
+
+    var pagingLibraryID: String {
+        id ?? displayTitle
     }
 
     var groupings: (defaultSelection: Grouping, elements: [Grouping])? {

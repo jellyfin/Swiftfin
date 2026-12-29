@@ -14,15 +14,12 @@ import SwiftUI
 
 struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
 
-    @Binding
-    var value: Value
+    let binding: () -> Binding<Value>
 
     @State
     private var contentSize: CGSize = .zero
     @State
     private var gestureTranslation: CGPoint = .zero
-    @State
-    private var translationStartLocation: CGPoint = .zero
 
     @State
     private var currentValueDampingStartTranslation: CGPoint = .zero
@@ -31,12 +28,10 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
     @State
     private var currentValueDampingStartValue: Value = .zero
 
-    @State
-    private var needsToSetTranslationStartState: Bool = true
     @GestureState
-    private var isDragging = false
+    private var isGestureActive = false
     @State
-    private var isInteractionActive = false
+    private var isDragging = false
 
     @State
     private var hapticGenerator: UIImpactFeedbackGenerator = .init(style: .light)
@@ -47,6 +42,7 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
     let translationBinding: Binding<CGPoint>
     let valueDamping: Double
     let gesturePadding: CGFloat
+    let minimumDragDistance: CGFloat
     let onEditingChanged: (Bool) -> Void
     let onEditingCancelled: () -> Void
 
@@ -61,7 +57,7 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
 
     private var dragGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
-            .updating($isDragging) { _, active, _ in active = true }
+            .updating($isGestureActive) { _, active, _ in active = true }
             .onChanged { newValue in
                 guard isScrollingEnabled,
                       contentSize.width.isFinite,
@@ -72,26 +68,28 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
                     return
                 }
 
-                if needsToSetTranslationStartState {
-                    isInteractionActive = true
+                // The bound value can keep changing under a resting finger.
+                guard isDragging || abs(newValue.translation.width) >= minimumDragDistance else { return }
+
+                let value = binding()
+                if !isDragging {
+                    isDragging = true
                     onEditingChanged(true)
-                    translationStartLocation = newValue.location
-                    needsToSetTranslationStartState = false
 
                     currentValueDamping = valueDamping
-                    currentValueDampingStartTranslation = newValue.location
-                    currentValueDampingStartValue = value
+                    currentValueDampingStartTranslation = newValue.startLocation
+                    currentValueDampingStartValue = value.wrappedValue
                 }
 
                 if valueDamping != currentValueDamping {
                     currentValueDamping = valueDamping
                     currentValueDampingStartTranslation = newValue.location
-                    currentValueDampingStartValue = value
+                    currentValueDampingStartValue = value.wrappedValue
                 }
 
                 gestureTranslation = CGPoint(
-                    x: translationStartLocation.x - newValue.location.x,
-                    y: translationStartLocation.y - newValue.location.y
+                    x: -newValue.translation.width,
+                    y: -newValue.translation.height
                 )
 
                 let newTranslation = CGPoint(
@@ -109,12 +107,12 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
                 let newProgress = currentValueDampingStartValue - Value(newTranslation.x / contentSize.width) * total
                 guard newProgress.isFinite else { return }
 
-                value = clamp(newProgress, min: 0, max: total)
+                value.wrappedValue = clamp(newProgress, min: 0, max: total)
             }
             .onEnded { _ in
-                guard isInteractionActive else { return }
+                guard isDragging else { return }
 
-                isInteractionActive = false
+                isDragging = false
                 onEditingChanged(false)
             }
     }
@@ -129,16 +127,15 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
                     .contentShape(Rectangle())
                     .highPriorityGesture(dragGesture)
             }
-            .onChange(of: isDragging) {
-                if !isDragging, isInteractionActive {
+            .onChange(of: isGestureActive) {
+                if !isGestureActive {
                     cancelEditing()
                 }
             }
             .onDisappear { cancelEditing() }
             .trackingSize($contentSize)
-            .onChange(of: value) {
-                let newValue = value
-                guard isEditing else { return }
+            .onChange(of: isEditing ? binding().wrappedValue : nil) { previous, newValue in
+                guard previous != nil, let newValue else { return }
 
                 hapticGenerator.prepare()
 
@@ -154,15 +151,15 @@ struct SliderInteractionModifier<Value: BinaryFloatingPoint>: ViewModifier {
             .onChange(of: isEditing) {
                 if !isEditing {
                     translationBinding.wrappedValue = .zero
-                    needsToSetTranslationStartState = true
+                    gestureTranslation = .zero
                 }
             }
     }
 
     private func cancelEditing() {
-        guard isInteractionActive else { return }
+        guard isDragging else { return }
 
-        isInteractionActive = false
+        isDragging = false
         onEditingCancelled()
         onEditingChanged(false)
     }

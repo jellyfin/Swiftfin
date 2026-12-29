@@ -14,7 +14,7 @@ struct PluginsView: View {
     @Router
     private var router
 
-    @StateObject
+    @State
     private var viewModel = PluginsViewModel()
 
     @ContentBuilder
@@ -92,13 +92,13 @@ struct PluginsView: View {
                         .tag(PluginCategory?.none)
 
                     ForEach(viewModel.categories, id: \.self) { category in
-                        Text(category.displayTitle)
+                        category.displayText
                             .tag(PluginCategory?.some(category))
                     }
                 }
                 .pickerStyle(.menu)
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

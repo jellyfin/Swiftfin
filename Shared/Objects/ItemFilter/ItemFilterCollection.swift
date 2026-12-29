@@ -67,8 +67,16 @@ struct ItemFilterCollection: Hashable, Storable {
     }
 
     func containsFilters(ofType type: ItemFilterType) -> Bool {
-        type.group.contains { group in
-            self[keyPath: group.keyPath] != Self.default[keyPath: group.keyPath]
+        type.groups.contains { $0.isSelected(self) }
+    }
+
+    func hasOptions(for type: ItemFilterType) -> Bool {
+        type.groups.contains { $0.hasOptions(self) }
+    }
+
+    mutating func resetFilters(ofType type: ItemFilterType) {
+        for group in type.groups {
+            group.reset(&self)
         }
     }
 

@@ -23,7 +23,7 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
     case editMetadata
     #endif
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .played:
             L10n.played

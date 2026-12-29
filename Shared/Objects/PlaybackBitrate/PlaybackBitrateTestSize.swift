@@ -6,11 +6,9 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
-import Foundation
-import JellyfinAPI
+import SwiftUI
 
-enum PlaybackBitrateTestSize: Int, CaseIterable, Defaults.Serializable, Displayable {
+enum PlaybackBitrateTestSize: Int, CaseIterable, Displayable, RawValueStorable {
 
     case largest = 10_000_000
     case larger = 7_500_000
@@ -18,7 +16,7 @@ enum PlaybackBitrateTestSize: Int, CaseIterable, Defaults.Serializable, Displaya
     case smaller = 2_500_000
     case smallest = 1_000_000
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .largest:
             L10n.largest

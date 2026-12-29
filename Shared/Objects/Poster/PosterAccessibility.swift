@@ -6,35 +6,50 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Engine
 import Foundation
 import SwiftUI
 
 struct PosterAccessibility {
 
-    let label: String
-    let value: String
+    let labelComponents: [Text]
+    let value: Text
 
-    init(label: String, value: String = "") {
-        let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.label = label.isEmpty ? L10n.unknown : label
-        self.value = value
-    }
-
-    static func joined(_ components: [String?]) -> String {
-        var values: [String] = []
-        for component in components {
-            guard let component = component?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !component.isEmpty,
-                  !values.contains(component)
-            else { continue }
-
-            values.append(component)
+    @ContentBuilder
+    var label: some View {
+        ForEach(labelComponents.indices, id: \.self) { index in
+            labelComponents[index]
         }
-        return values.joined(separator: ", ")
     }
 
-    static func duration(_ duration: Duration) -> String {
-        duration.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+    init(label: some Displayable, value: some Displayable = "") {
+        self.init(labels: [label], values: [value])
+    }
+
+    init(labels: [any Displayable?], values: [any Displayable?] = []) {
+        let labels = Self.normalized(labels)
+        self.labelComponents = labels.isEmpty ? [Text(L10n.unknown)] : labels
+        self.value = Self.normalized(values).joined(separator: Text(verbatim: ", ")) ?? Text(verbatim: "")
+    }
+
+    private static func normalized(_ components: [any Displayable?]) -> [Text] {
+        var labels: [Text] = []
+        for case let component? in components {
+            let text = component.displayText
+            let label: Text
+            if let verbatim = text.verbatim, text == Text(verbatim: verbatim) {
+                let title = verbatim.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !title.isEmpty else { continue }
+
+                label = Text(verbatim: title)
+            } else {
+                label = text
+            }
+            if !labels.contains(label) {
+                labels.append(label)
+            }
+        }
+        return labels
     }
 }
 
@@ -54,7 +69,9 @@ private struct PosterAccessibilityModifier<Item: Poster>: ViewModifier {
 
         content
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(description.label)
+            .accessibilityLabel { _ in
+                description.label
+            }
             .accessibilityValue(description.value)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

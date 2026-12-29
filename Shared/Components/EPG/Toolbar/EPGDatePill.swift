@@ -21,13 +21,8 @@ extension EPGDateBar {
         @FocusState
         private var isFocused: Bool
 
-        private let title: String
-        private let action: () -> Void
-
-        init(date: Date, action: @escaping () -> Void) {
-            self.title = date.formatted(.dateTime.weekday(.abbreviated).day())
-            self.action = action
-        }
+        let date: Date
+        let action: () -> Void
 
         private var tint: Color? {
             if isFocused {
@@ -42,7 +37,7 @@ extension EPGDateBar {
         @ContentBuilder
         var body: some View {
             Button(action: action) {
-                Text(title)
+                Text(date, format: .guideDate(includesMonth: false))
                     .font(.footnote)
                     .fontWeight(.semibold)
                     .lineLimit(1)

@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import Engine
 import SwiftUI
 
 struct EditFiltersView: View {
@@ -34,7 +35,7 @@ struct EditFiltersView: View {
         self.filters = filters
         self.savedFilter = savedFilter
         self.onSave = onSave
-        self._name = State(initialValue: savedFilter?.name ?? "")
+        self.name = savedFilter?.name ?? ""
     }
 
     private var trimmedName: String {
@@ -87,14 +88,18 @@ struct EditFiltersView: View {
 
             Section(L10n.filters) {
                 ForEach(ItemFilterType.allCases) { type in
-                    ForEach(type.group) { group in
-                        let selection = filters[keyPath: group.keyPath]
+                    ForEach(type.groups) { group in
+                        let selection = group.values(filters)
 
                         if selection.isNotEmpty {
-                            LabeledContent(group.displayTitle) {
-                                Text(selection.map(\.displayTitle).joined(separator: ", "))
-                                    .multilineTextAlignment(.trailing)
-                                    .fixedSize(horizontal: false, vertical: true)
+                            LabeledContent {
+                                Text(separator: Text(verbatim: ", ")) {
+                                    selection.map(\.displayText)
+                                }
+                                .multilineTextAlignment(.trailing)
+                                .fixedSize(horizontal: false, vertical: true)
+                            } label: {
+                                group.displayText
                             }
                             .labeledContentStyle(.focusable)
                         }
