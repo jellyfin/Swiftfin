@@ -25,7 +25,11 @@ extension ItemEntry: SharedHandle {
             presentationValue: value
         )
 
-        return ItemEntry(item: record, occurrence: value.playlistItemID)
+        return ItemEntry(
+            item: record,
+            occurrence: value.playlistItemID,
+            person: value.type == .person ? value.people?.first : nil
+        )
     }
 }
 

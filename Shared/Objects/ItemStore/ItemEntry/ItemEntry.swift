@@ -23,10 +23,19 @@ struct ItemEntry: Identifiable, Hashable {
     let item: ItemRecord
     let grouping: BaseItemDto.Grouping?
 
-    init(item: ItemRecord, occurrence: String? = nil, grouping: BaseItemDto.Grouping? = nil) {
+    /// The part this person has in the title they are listed under, which their shared record can't hold
+    let person: BaseItemPerson?
+
+    init(
+        item: ItemRecord,
+        occurrence: String? = nil,
+        grouping: BaseItemDto.Grouping? = nil,
+        person: BaseItemPerson? = nil
+    ) {
         self.id = ID(itemID: item.id, occurrence: occurrence)
         self.item = item
         self.grouping = grouping
+        self.person = person
     }
 
     var value: BaseItemDto? {
@@ -34,6 +43,9 @@ struct ItemEntry: Identifiable, Hashable {
 
         // Apply playlist identity to this occurrence without changing the shared record
         value.playlistItemID = id.occurrence
+        if let person {
+            value.people = [person]
+        }
         return value
     }
 
