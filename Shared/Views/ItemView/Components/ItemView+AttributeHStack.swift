@@ -62,10 +62,7 @@ extension ItemView {
                 .lineLimit(1)
                 .task(id: item.providerIDs) {
                     letterboxdRating = nil
-                    // Letterboxd only covers films.
-                    guard item.type == .movie, let key = MDBListKey.current else { return }
-
-                    let rating = await LetterboxdRatings.shared.rating(providerIDs: item.providerIDs, key: key)
+                    let rating = await item.letterboxdRating()
                     guard !Task.isCancelled else { return }
                     letterboxdRating = rating
                 }

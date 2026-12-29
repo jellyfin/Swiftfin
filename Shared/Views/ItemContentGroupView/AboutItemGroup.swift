@@ -28,6 +28,9 @@ struct AboutItemGroup: ContentGroup {
         @Router
         private var router
 
+        @State
+        private var letterboxdRating: LetterboxdRating?
+
         @SharedBaseItem
         var item: BaseItemDto
 
@@ -135,7 +138,15 @@ struct AboutItemGroup: ContentGroup {
         }
 
         @ContentBuilder
-        private func ratingsCard(criticRating: Float, communityRating: Float) -> some View {
+        private func ratingsCard(
+            criticRating: Float,
+            communityRating: Float,
+            letterboxdRating: LetterboxdRating?
+        ) -> some View {
+            // Three rows only fit with smaller icons.
+            let hasAllRatings = criticRating > -1 && communityRating > -1 && letterboxdRating != nil
+            let iconFont: Font = hasAllRatings ? .title2 : .largeTitle
+
             AboutCard(
                 title: Text(L10n.ratings),
                 action: {}
@@ -153,7 +164,7 @@ struct AboutItemGroup: ContentGroup {
                                     .foregroundStyle(.green)
                             }
                         }
-                        .font(.largeTitle)
+                        .font(iconFont)
                         .accessibilityHidden(true)
 
                         Text(criticRating, format: .criticRating)
@@ -166,12 +177,31 @@ struct AboutItemGroup: ContentGroup {
                         Image(systemName: "star.fill")
                             .symbolRenderingMode(.multicolor)
                             .foregroundStyle(.yellow)
-                            .font(.largeTitle)
+                            .font(iconFont)
                             .accessibilityHidden(true)
 
                         Text(communityRating, format: .communityRating)
                             .fontWeight(.semibold)
                     }
+                }
+
+                if let letterboxdRating {
+                    HStack {
+                        Image(systemName: "film.fill")
+                            .foregroundStyle(.green)
+                            .font(iconFont)
+                            .accessibilityHidden(true)
+
+                        Text(letterboxdRating.stars, format: .number.precision(.fractionLength(1)))
+                            .fontWeight(.semibold)
+
+                        Text(verbatim: "Letterboxd")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
@@ -196,10 +226,11 @@ struct AboutItemGroup: ContentGroup {
                             }
                         }
 
-                        if item.criticRating != nil || item.communityRating != nil {
+                        if item.criticRating != nil || item.communityRating != nil || letterboxdRating != nil {
                             ratingsCard(
                                 criticRating: item.criticRating ?? -1,
-                                communityRating: item.communityRating ?? -1
+                                communityRating: item.communityRating ?? -1,
+                                letterboxdRating: letterboxdRating
                             )
                         }
                     }
@@ -210,6 +241,11 @@ struct AboutItemGroup: ContentGroup {
                 .if(viewLayout.isLarge) { $0.withViewContext(.isOverComplexContent) }
                 .frame(height: cardHeight)
                 .frame(maxWidth: .infinity)
+                .task(id: item.providerIDs) {
+                    let rating = await item.letterboxdRating()
+                    guard !Task.isCancelled else { return }
+                    letterboxdRating = rating
+                }
             } header: {
                 Text(L10n.about)
                     .font(.title2)
