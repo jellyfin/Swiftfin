@@ -10,7 +10,9 @@ let package = Package(
     products: [.library(name: "PlexBridge", targets: ["PlexBridge"])],
     targets: [
         .target(name: "PlexBridge"),
+        .target(name: "Ratings"),
         .testTarget(name: "PlexBridgeTests", dependencies: ["PlexBridge"]),
+        .testTarget(name: "RatingsTests", dependencies: ["Ratings"]),
     ],
     swiftLanguageModes: [.v5]
 )

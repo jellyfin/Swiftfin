@@ -1080,6 +1080,14 @@ internal enum L10n {
   internal static let maxParentalRating = L10n.tr("Localizable", "maxParentalRating", fallback: "Maximum parental rating")
   /// Content with a higher rating will be hidden from this user.
   internal static let maxParentalRatingDescription = L10n.tr("Localizable", "maxParentalRatingDescription", fallback: "Content with a higher rating will be hidden from this user.")
+  /// MDBList API key
+  internal static let mdblistKey = L10n.tr("Localizable", "mdblistKey", fallback: "MDBList API key")
+  /// Shows Letterboxd ratings on movie pages. Data via MDBList. Get your own free key at mdblist.com, under Preferences, API Access.
+  internal static let mdblistKeyDescription = L10n.tr("Localizable", "mdblistKeyDescription", fallback: "Shows Letterboxd ratings on movie pages. Data via MDBList. Get your own free key at mdblist.com, under Preferences, API Access.")
+  /// MDBList didn't accept this key
+  internal static let mdblistKeyRefused = L10n.tr("Localizable", "mdblistKeyRefused", fallback: "MDBList didn\'t accept this key")
+  /// Saved
+  internal static let mdblistKeySaved = L10n.tr("Localizable", "mdblistKeySaved", fallback: "Saved")
   /// %1$@ per second - Spoken bitrate. The argument is a measurement such as 8 megabits.
   internal static func measurementPerSecond(_ p1: Any) -> String {
     return L10n.tr("Localizable", "measurementPerSecond", String(describing: p1), fallback: "%1$@ per second")

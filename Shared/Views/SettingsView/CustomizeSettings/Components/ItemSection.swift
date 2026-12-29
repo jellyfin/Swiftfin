@@ -55,6 +55,8 @@ extension CustomizeSettingsView {
                     Toggle(L10n.showRecommendations, isOn: $shouldShowRecommendations)
                 }
 
+                LetterboxdSection()
+
                 Section(L10n.buttons) {
                     ChevronButton(L10n.barButtons) {
                         router.route(to: .itemActionBarButtonSelector(selection: $barActionButtons))

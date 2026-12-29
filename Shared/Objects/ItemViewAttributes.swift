@@ -12,6 +12,7 @@ enum ItemViewAttribute: String, CaseIterable, Displayable, Storable {
 
     case ratingCritics
     case ratingCommunity
+    case ratingLetterboxd
     case ratingOfficial
     case videoQuality
     case audioChannels
@@ -23,6 +24,8 @@ enum ItemViewAttribute: String, CaseIterable, Displayable, Storable {
             L10n.criticRating
         case .ratingCommunity:
             L10n.communityRating
+        case .ratingLetterboxd:
+            "Letterboxd"
         case .ratingOfficial:
             L10n.parentalRating
         case .videoQuality:

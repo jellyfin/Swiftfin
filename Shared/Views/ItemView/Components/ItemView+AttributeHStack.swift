@@ -16,6 +16,9 @@ extension ItemView {
         @AdaptiveLayout
         private var viewLayout
 
+        @State
+        private var letterboxdRating: LetterboxdRating?
+
         let attributes: [ItemViewAttribute]
         @SharedBaseItem
         var item: BaseItemDto
@@ -36,6 +39,7 @@ extension ItemView {
                         switch attribute {
                         case .ratingCritics: CriticRating()
                         case .ratingCommunity: CommunityRating()
+                        case .ratingLetterboxd: LetterboxdBadge()
                         case .ratingOfficial: OfficialRating()
                         case .videoQuality: VideoQuality()
                         case .audioChannels: AudioChannels()
@@ -44,6 +48,23 @@ extension ItemView {
                     }
                 }
                 .lineLimit(1)
+                .task(id: item.providerIDs) {
+                    letterboxdRating = nil
+                    // Letterboxd only covers films.
+                    guard attributes.contains(.ratingLetterboxd), item.type == .movie, let key = MDBListKey.current else { return }
+
+                    let rating = await LetterboxdRatings.shared.rating(providerIDs: item.providerIDs, key: key)
+                    guard !Task.isCancelled else { return }
+                    letterboxdRating = rating
+                }
+            }
+        }
+
+        @ContentBuilder
+        private func LetterboxdBadge() -> some View {
+            if let letterboxdRating {
+                EmptyLabel("Letterboxd \(letterboxdRating.stars.formatted(.number.precision(.fractionLength(1))))")
+                    .labelStyle(.attributeBadgeOutline)
             }
         }
 

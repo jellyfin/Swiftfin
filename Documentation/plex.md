@@ -17,3 +17,7 @@ Music and photo libraries, Live TV, trailers streamed from the internet, scrubbi
 ```bash
 $ cd Tools/PlexBridge && swift test
 ```
+
+## Letterboxd ratings
+
+Movie pages show Letterboxd's average when an MDBList key is saved under Settings, Customize, Items. Letterboxd's own API isn't open to personal projects, and its terms forbid scraping. [MDBList's rules](https://docs.mdblist.com/docs/api_usage) require everyone to use their own key and allow caching for 7 days, so never put a key in the source or the app.
