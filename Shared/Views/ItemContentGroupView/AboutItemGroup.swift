@@ -187,9 +187,15 @@ struct AboutItemGroup: ContentGroup {
 
                 if let letterboxdRating {
                     HStack {
-                        Image(systemName: "film.fill")
-                            .foregroundStyle(.green)
+                        // Sizes the logo like the star above it.
+                        Image(systemName: "star.fill")
                             .font(iconFont)
+                            .hidden()
+                            .overlay {
+                                Image(.letterboxd)
+                                    .resizable()
+                                    .scaledToFit()
+                            }
                             .accessibilityHidden(true)
 
                         Text(letterboxdRating.stars, format: .number.precision(.fractionLength(1)))
