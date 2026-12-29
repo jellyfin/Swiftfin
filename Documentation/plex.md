@@ -6,10 +6,11 @@ Swiftfin's screens only know Jellyfin. A Plex server is supported by translating
 - Video, audio and subtitles don't pass through the bridge. `PlexBridge.playerURL(for:)` gives players a direct Plex URL.
 - "Sign in with Plex" (`PlexSignInViewModel`) opens Plex's own page on iPhone and iPad, and shows a code for plex.tv/link on Apple TV. The app never sees a password.
 - After signing in, the account's servers are looked up, so no address has to be typed. The home, internet and relay addresses that Plex reports are saved as connections, and the app switches between them.
+- Favorites are the person's Plex Watchlist (`PlexWatchlist`), so the heart is only offered for movies and shows. The Watchlist belongs to the plex.tv account, not the server, and needs the account's own token.
 
 ## Not supported
 
-Music and photo libraries, Live TV, favorites, trailers streamed from the internet, scrubbing previews, multi-part files, and Jellyfin's server administration. Changes made in another Plex app appear after a refresh, because Plex has no equivalent of Jellyfin's socket.
+Music and photo libraries, Live TV, trailers streamed from the internet, scrubbing previews, multi-part files, and Jellyfin's server administration. Changes made in another Plex app appear after a refresh, because Plex has no equivalent of Jellyfin's socket.
 
 ## Testing
 

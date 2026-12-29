@@ -223,4 +223,29 @@ final class PlexBridgeTests: XCTestCase {
         XCTAssertNotNil(policy["AuthenticationProviderId"])
         XCTAssertNotNil(policy["PasswordResetProviderId"])
     }
+
+    // MARK: Watchlist
+
+    func testWatchlistTitles() {
+        XCTAssertEqual(PlexWatchlist.titleID(guid: "plex://movie/5d776"), "5d776")
+        XCTAssertEqual(PlexWatchlist.titleID(guid: "plex://show/5d9c0"), "5d9c0")
+        XCTAssertNil(PlexWatchlist.titleID(guid: "plex://episode/5d9c1"))
+        XCTAssertNil(PlexWatchlist.titleID(guid: "local://1"))
+        XCTAssertNil(PlexWatchlist.titleID(guid: nil))
+    }
+
+    func testWatchlistIsShownAsFavorites() throws {
+        let translator = PlexTranslator(serverID: "s", watchlist: ["plex://movie/1"])
+        XCTAssertEqual(try translator.userData(node(#"{"ratingKey":"1","guid":"plex://movie/1"}"#))["IsFavorite"] as? Bool, true)
+        XCTAssertEqual(try translator.userData(node(#"{"ratingKey":"2","guid":"plex://movie/2"}"#))["IsFavorite"] as? Bool, false)
+        XCTAssertEqual(try translator.userData(node(#"{"ratingKey":"3"}"#))["IsFavorite"] as? Bool, false)
+    }
+
+    func testSignInsWithoutAnAccountTokenStillWork() throws {
+        let saved = "plex1." + PlexEncoding.encode(#"{"token":"t","userID":"u","userName":"n"}"#)
+        XCTAssertEqual(try XCTUnwrap(PlexCredentials(accessToken: saved)).watchlistToken, "t")
+
+        let current = PlexCredentials(token: "t", userID: "u", userName: "n", accountToken: "a")
+        XCTAssertEqual(try XCTUnwrap(PlexCredentials(accessToken: current.accessToken)).watchlistToken, "a")
+    }
 }

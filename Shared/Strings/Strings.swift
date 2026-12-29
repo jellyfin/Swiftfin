@@ -52,6 +52,8 @@ internal enum L10n {
   internal static let addServer = L10n.tr("Localizable", "addServer", fallback: "Add server")
   /// Add to favorites
   internal static let addToFavorites = L10n.tr("Localizable", "addToFavorites", fallback: "Add to favorites")
+  /// Add to Watchlist
+  internal static let addToWatchlist = L10n.tr("Localizable", "addToWatchlist", fallback: "Add to Watchlist")
   /// Add trigger
   internal static let addTrigger = L10n.tr("Localizable", "addTrigger", fallback: "Add trigger")
   /// Add user
@@ -1594,6 +1596,8 @@ internal enum L10n {
   internal static let removeAll = L10n.tr("Localizable", "removeAll", fallback: "Remove all")
   /// Remove from favorites
   internal static let removeFromFavorites = L10n.tr("Localizable", "removeFromFavorites", fallback: "Remove from favorites")
+  /// Remove from Watchlist
+  internal static let removeFromWatchlist = L10n.tr("Localizable", "removeFromWatchlist", fallback: "Remove from Watchlist")
   /// Remux
   internal static let remux = L10n.tr("Localizable", "remux", fallback: "Remux")
   /// Reorder
@@ -2194,6 +2198,8 @@ internal enum L10n {
   internal static let volume = L10n.tr("Localizable", "volume", fallback: "Volume")
   /// Votes
   internal static let votes = L10n.tr("Localizable", "votes", fallback: "Votes")
+  /// Watchlist
+  internal static let watchlist = L10n.tr("Localizable", "watchlist", fallback: "Watchlist")
   /// Weekday
   internal static let weekday = L10n.tr("Localizable", "weekday", fallback: "Weekday")
   /// Weekend

@@ -18,6 +18,9 @@ struct PlexTranslator {
 
     let serverID: String
 
+    /// The guids on the person's Watchlist, which are shown as favorites.
+    var watchlist: Set<String> = []
+
     static func ticks(_ milliseconds: Int) -> Int {
         milliseconds * 10000
     }
@@ -142,7 +145,8 @@ struct PlexTranslator {
 
     func userData(_ node: PlexNode) -> JSON {
         let id = node["ratingKey"].string ?? ""
-        var result: JSON = ["Key": id, "ItemId": id, "IsFavorite": false]
+        var result: JSON = ["Key": id, "ItemId": id]
+        result["IsFavorite"] = node["guid"].string.map(watchlist.contains) ?? false
         let duration = node["duration"].int ?? 0
 
         if let leafCount = node["leafCount"].int, node["type"].string != "collection" {

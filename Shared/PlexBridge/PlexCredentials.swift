@@ -21,6 +21,14 @@ struct PlexCredentials: Codable, Equatable, Sendable {
     let userID: String
     let userName: String
 
+    /// The token for plex.tv itself. Sign-ins saved by earlier versions don't have it.
+    let accountToken: String?
+
+    /// For a server's owner the server's token usually works for the account too.
+    var watchlistToken: String {
+        accountToken ?? token
+    }
+
     private static let prefix = "plex1."
 
     var accessToken: String {
@@ -28,10 +36,11 @@ struct PlexCredentials: Codable, Equatable, Sendable {
         return Self.prefix + PlexEncoding.encode(String(decoding: data, as: UTF8.self))
     }
 
-    init(token: String, userID: String, userName: String) {
+    init(token: String, userID: String, userName: String, accountToken: String? = nil) {
         self.token = token
         self.userID = userID
         self.userName = userName
+        self.accountToken = accountToken
     }
 
     init?(accessToken: String) {

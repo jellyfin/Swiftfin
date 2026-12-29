@@ -540,12 +540,18 @@ extension BaseItemDto {
     }
 
     /// Can this `BaseItemDto` be favorited
+    @MainActor
     var canBeFavorited: Bool {
+        // The Plex Watchlist only holds movies and shows.
+        if PlexBridge.isCurrentServer {
+            return type == .movie || type == .series
+        }
+
         switch type {
         case .program, .liveTvProgram, .tvProgram:
-            false
+            return false
         default:
-            true
+            return true
         }
     }
 

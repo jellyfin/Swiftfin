@@ -229,6 +229,14 @@ private struct BaseItemDtoPosterContextMenu: View {
         item.userData?.isFavorite == true
     }
 
+    private var favoriteTitle: String {
+        if PlexBridge.isCurrentServer {
+            isFavorite ? L10n.removeFromWatchlist : L10n.addToWatchlist
+        } else {
+            isFavorite ? L10n.removeFromFavorites : L10n.addToFavorites
+        }
+    }
+
     private var isPlayed: Bool {
         item.userData?.isPlayed == true
     }
@@ -257,8 +265,8 @@ private struct BaseItemDtoPosterContextMenu: View {
             }
         }
 
-        if item.id != nil {
-            Button(isFavorite ? L10n.removeFromFavorites : L10n.addToFavorites, systemImage: isFavorite ? "heart.slash" : "heart") {
+        if item.id != nil, !PlexBridge.isCurrentServer || item.canBeFavorited {
+            Button(favoriteTitle, systemImage: isFavorite ? "heart.slash" : "heart") {
                 Task {
                     await toggleIsFavorite()
                 }

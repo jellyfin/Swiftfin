@@ -83,10 +83,14 @@ extension UserViewLibraryElement: @MainActor LibraryElement {
         BaseItemKind.libraryStyleOptions(for: [.userView])
     }
 
+    private static var favoritesTitle: String {
+        PlexBridge.isCurrentServer ? L10n.watchlist : L10n.favorites
+    }
+
     var displayText: Text {
         switch self {
         case .favorites:
-            L10n.favorites
+            Self.favoritesTitle
         case let .userView(item):
             item.displayText
         }
@@ -113,7 +117,7 @@ extension UserViewLibraryElement: @MainActor LibraryElement {
                             .musicArtist,
                             .person,
                         ],
-                        parent: .init(name: L10n.favorites),
+                        parent: .init(name: Self.favoritesTitle),
                         environment: .init(filters: .favorites)
                     )
                 ),

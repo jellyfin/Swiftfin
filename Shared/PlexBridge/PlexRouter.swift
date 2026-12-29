@@ -58,6 +58,7 @@ struct PlexRouter {
     let account: PlexClient
     let request: PlexBridgeRequest
     let query: [String: [String]]
+    let watchlist: Set<String>
 
     // MARK: Entry
 
@@ -75,18 +76,42 @@ struct PlexRouter {
             credentials = PlexCredentials.registered(for: baseURL)
         }
 
-        let router = PlexRouter(
+        let path = PlexBridge.bridgePath(of: request.url)
+        let router = await PlexRouter(
             client: PlexClient(baseURL: baseURL, credentials: credentials, device: device),
             account: PlexClient(baseURL: PlexClient.accountURL, credentials: nil, device: device),
             request: request,
-            query: request.query
+            query: request.query,
+            watchlist: watchlist(for: path, request: request, credentials: credentials, device: device)
         )
-        return try await router.route(PlexBridge.bridgePath(of: request.url))
+        return try await router.route(path)
+    }
+
+    /// Fetches the Watchlist for replies that hold items.
+    private static func watchlist(
+        for path: [String],
+        request: PlexBridgeRequest,
+        credentials: PlexCredentials?,
+        device: PlexDevice
+    ) async -> Set<String> {
+        let path = path.map { $0.lowercased() }
+        guard let first = path.first, ["items", "useritems", "shows", "userplayeditems"].contains(first) else { return [] }
+        guard path.count < 3 || !["images", "playbackinfo"].contains(path[2]) else { return [] }
+
+        // The item's own page and the list of favorites should show changes made in other Plex apps.
+        let isItemPage = first == "items" && path.count == 2 && !["latest", "filters", "filters2"].contains(path[1])
+        let isFavorites = first == "items" && isFavoritesOnly(request.query)
+        return await PlexWatchlist.shared.guids(for: credentials, device: device, isCurrent: isItemPage || isFavorites)
+    }
+
+    private static func isFavoritesOnly(_ query: [String: [String]]) -> Bool {
+        let filters = (query["filters"] ?? []).flatMap { $0.components(separatedBy: ",") }
+        return filters.contains { $0.hasPrefix("IsFavorite") || $0 == "Likes" } || query["isfavorite"]?.first == "true"
     }
 
     // Server identifiers aren't shown or compared for single items, so replies use the address.
     private var translator: PlexTranslator {
-        PlexTranslator(serverID: client.baseURL.absoluteString)
+        PlexTranslator(serverID: client.baseURL.absoluteString, watchlist: watchlist)
     }
 
     private func value(_ name: String) -> String? {
@@ -165,6 +190,9 @@ struct PlexRouter {
         case ("POST", "sessions", "playing", _): return try await report(state: body["IsPaused"].bool ? "paused" : "playing")
         case ("POST", "userplayeditems", _, _): return try await setPlayed(id, true)
         case ("DELETE", "userplayeditems", _, _): return try await setPlayed(id, false)
+
+        case ("POST", "userfavoriteitems", _, _): return try await setFavorite(id, true)
+        case ("DELETE", "userfavoriteitems", _, _): return try await setFavorite(id, false)
 
         // Parts of Jellyfin that Plex has no equivalent for, or that aren't supported yet. Rows the app
         // builds from these stay hidden when they are empty.
@@ -305,7 +333,8 @@ struct PlexRouter {
             token: serverToken,
             // The app identifies people by this alone, and one account can use several servers.
             userID: userID + "-" + (machineID ?? "").prefix(8),
-            userName: user["title"].string ?? user["username"].string ?? "Plex"
+            userName: user["title"].string ?? user["username"].string ?? "Plex",
+            accountToken: accountToken
         )
         PlexCredentials.register(credentials, for: client.baseURL)
         return try .json([
@@ -360,11 +389,6 @@ struct PlexRouter {
             return try await page(client.get("/library/metadata/" + ids.joined(separator: ","))["Metadata"].array)
         }
 
-        // Plex has no favorites.
-        if values("filters").contains(where: { $0.hasPrefix("IsFavorite") || $0 == "Likes" }) || value("isFavorite") == "true" {
-            return try .list([])
-        }
-
         if let term = value("searchTerm") {
             return try await search(term)
         }
@@ -401,7 +425,12 @@ struct PlexRouter {
                 }
                 // Names before "A" are the ones Plex files under "#".
                 let list = value("nameLessThan") == nil ? "all" : "firstCharacter/%23"
-                queries.append(Query(path: "/library/sections/\(section.key)/\(list)", parameters: parameters))
+                let path = "/library/sections/\(section.key)/\(list)"
+                if Self.isFavoritesOnly(query) {
+                    queries += watchlistFilters(type: type).map { Query(path: path, parameters: parameters + [$0]) }
+                } else {
+                    queries.append(Query(path: path, parameters: parameters))
+                }
             }
         }
 
@@ -430,6 +459,15 @@ struct PlexRouter {
             return try .list(translator.items(containers[0]["Metadata"].array), total: total, start: start)
         }
         return try page(merge(containers.map { $0["Metadata"].array }), total: total)
+    }
+
+    /// Asks for the titles on the Watchlist, in groups that fit in a URL.
+    private func watchlistFilters(type: Int) -> [(String, String)] {
+        let prefix = [1: "plex://movie/", 2: "plex://show/"][type]
+        let guids = watchlist.filter { prefix.map($0.hasPrefix) ?? false }.sorted()
+        return stride(from: 0, to: guids.count, by: 100).map { start in
+            ("guid", guids[start ..< min(start + 100, guids.count)].joined(separator: ","))
+        }
     }
 
     /// Plex's filters for this request, or `nil` when nothing in the section could match them.
@@ -899,5 +937,18 @@ struct PlexRouter {
             ("key", id),
         ])
         return try await .json(translator.userData(metadata(id)))
+    }
+
+    /// Favorites are kept on the person's Watchlist.
+    private func setFavorite(_ id: String, _ isFavorite: Bool) async throws -> PlexBridgeResponse {
+        guard let credentials = client.credentials else { throw PlexError(statusCode: 401) }
+
+        let item = try await metadata(id)
+        guard let guid = item["guid"].string else { throw PlexError(statusCode: 400) }
+        try await PlexWatchlist.shared.set(guid, isListed: isFavorite, for: credentials, device: client.device)
+
+        var userData = translator.userData(item)
+        userData["IsFavorite"] = isFavorite
+        return try .json(userData)
     }
 }
