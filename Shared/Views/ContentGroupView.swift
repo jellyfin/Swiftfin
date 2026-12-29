@@ -165,7 +165,7 @@ struct ContentGroupView<Provider: ContentGroupProvider>: View {
             viewModel.refreshIfNeeded(sinceLastDisappear: interval)
         }
         .onSceneWillEnterForeground {
-            viewModel.refreshIfPendingChanges()
+            viewModel.refreshIfNeeded()
         }
         .topBarTrailing {
             if #unavailable(iOS 26.0) {
