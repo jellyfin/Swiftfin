@@ -13,7 +13,7 @@ struct SimilarItemsLibrary: MediaLibrary {
     let hasNextPage = false
 
     let itemID: String
-    let parent: TitledLibraryParent = .init(displayTitle: L10n.recommended, id: "similar-items")
+    let parent: TitledLibraryParent = .init(title: L10n.recommended, id: "similar-items")
 
     private let itemType: BaseItemKind?
 

@@ -29,8 +29,7 @@ struct AddServerUserView: View {
     private var password: String = ""
     @State
     private var username: String = ""
-
-    @StateObject
+    @State
     private var viewModel = AddServerUserViewModel()
 
     private var isValid: Bool {
@@ -54,8 +53,7 @@ struct AddServerUserView: View {
                 Text(L10n.username)
             } footer: {
                 if username.isEmpty {
-                    Label(L10n.usernameRequired, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.usernameRequired)
                 }
             }
 
@@ -88,8 +86,7 @@ struct AddServerUserView: View {
                 Text(L10n.confirmPassword)
             } footer: {
                 if password != confirmPassword {
-                    Label(L10n.passwordsDoNotMatch, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.passwordsDoNotMatch)
                 }
             }
         }
@@ -146,7 +143,7 @@ struct AddServerUserView: View {
                 }
             }
         }
-        .errorMessage($viewModel.error) {
+        .errorAlert(viewModel.events) {
             focusedfield = .username
         }
     }

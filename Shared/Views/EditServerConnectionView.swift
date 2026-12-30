@@ -16,9 +16,6 @@ struct EditServerConnectionView: View {
     @FocusState
     private var isNameFocused: Bool
 
-    @ObservedObject
-    var viewModel: ServerConnectionViewModel
-
     @Router
     private var router
 
@@ -30,6 +27,7 @@ struct EditServerConnectionView: View {
     private var locationPermissionStatus = AppPermission.location.status
     #endif
 
+    let viewModel: ServerConnectionViewModel
     private let initialConnection: ServerConnection
     private let initialDraft: ServerConnectionDraft
 
@@ -103,8 +101,7 @@ struct EditServerConnectionView: View {
         self.viewModel = viewModel
         self.initialConnection = connection
         self.initialDraft = ServerConnectionDraft(connection: connection)
-
-        self._draft = State(initialValue: ServerConnectionDraft(connection: connection))
+        self.draft = initialDraft
     }
 
     #if os(iOS)
@@ -114,11 +111,7 @@ struct EditServerConnectionView: View {
            locationPermissionStatus != .authorized,
            AppPermission.location.privacyDescription.isNotEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Label(
-                    AppPermission.location.privacyDescription,
-                    systemImage: "exclamationmark.circle.fill"
-                )
-                .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                WarningLabel(AppPermission.location.privacyDescription)
 
                 if locationPermissionStatus == .denied {
                     Button(L10n.permissions) {
@@ -184,8 +177,7 @@ struct EditServerConnectionView: View {
             } header: {
                 Text(L10n.name)
             } footer: {
-                Label(L10n.required, systemImage: "exclamationmark.circle.fill")
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                WarningLabel(L10n.required)
                     .isVisible(isNameEmpty)
             }
 
@@ -199,8 +191,7 @@ struct EditServerConnectionView: View {
             } header: {
                 Text(L10n.url)
             } footer: {
-                Label(L10n.connectionAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                WarningLabel(L10n.connectionAlreadyExists)
                     .isVisible(isDuplicateConnection)
             }
 
@@ -208,7 +199,7 @@ struct EditServerConnectionView: View {
             Section {
                 Picker(L10n.network, selection: $draft.interface) {
                     ForEach(ServerConnection.Interface.allCases, id: \.self) { interface in
-                        Text(interface.displayTitle)
+                        interface.displayText
                             .tag(interface)
                     }
                 }

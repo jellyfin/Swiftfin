@@ -6,6 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum AudioCodec: String, CaseIterable, Codable, Displayable, Storable {
 
     case aac
@@ -41,7 +43,7 @@ enum AudioCodec: String, CaseIterable, Codable, Displayable, Storable {
     case wmav1
     case wmav2
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .aac:
             L10n.aac

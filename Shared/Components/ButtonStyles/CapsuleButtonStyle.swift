@@ -18,13 +18,15 @@ extension ButtonStyle where Self == CapsuleButtonStyle {
         selectionTint: Color = .white,
         focusTint: Color? = nil,
         isSelectionActive: Bool = true,
-        anchor: HorizontalEdge? = nil
+        anchor: HorizontalEdge? = nil,
+        labelResizesOnFocus: Bool = false
     ) -> Self {
         CapsuleButtonStyle(
             selectionTint: selectionTint,
             focusTint: focusTint,
             isSelectionActive: isSelectionActive,
-            anchor: anchor
+            anchor: anchor,
+            labelResizesOnFocus: labelResizesOnFocus
         )
     }
 }
@@ -100,6 +102,7 @@ struct CapsuleButtonStyle: ButtonStyle {
     var focusTint: Color?
     var isSelectionActive: Bool = true
     var anchor: HorizontalEdge?
+    var labelResizesOnFocus = false
 
     private var metrics: CapsuleControlMetrics {
         CapsuleControlMetrics(controlSize, layout: viewLayout)
@@ -118,22 +121,35 @@ struct CapsuleButtonStyle: ButtonStyle {
     }
 
     private var highlightOpacity: Double {
-        guard isHighlighted else { return 0 }
+        isFocused || isSelectionActive ? 1 : 0.8
+    }
 
-        return isFocused || isSelectionActive ? 1 : 0.8
+    private var glassTint: Color? {
+        isHighlighted ? highlightTint.opacity(highlightOpacity) : nil
     }
 
     @ContentBuilder
-    private var background: some View {
-        // Keep the glass configuration stable as focus and selection change.
-        Color.clear
-            .backport
-            .glassEffect(.regular.interactive(isEnabled), in: .capsule)
-            .overlay {
-                Capsule()
-                    .fill(highlightTint)
-                    .opacity(highlightOpacity)
-            }
+    private func applyGlass(to label: some View) -> some View {
+        if labelResizesOnFocus {
+            // Keep the glass configuration stable while the label width animates.
+            label
+                .clipShape(.capsule)
+                .background {
+                    Color.clear
+                        .backport
+                        .glassEffect(.regular.interactive(isEnabled), in: .capsule)
+                        .overlay {
+                            Capsule()
+                                .fill(highlightTint)
+                                .opacity(isHighlighted ? highlightOpacity : 0)
+                        }
+                }
+                .contentShape(.capsule)
+        } else {
+            label
+                .backport
+                .glassEffect(.regular.tint(glassTint).interactive(isEnabled), in: .capsule)
+        }
     }
 
     private func opacity(isPressed: Bool) -> Double {
@@ -141,7 +157,7 @@ struct CapsuleButtonStyle: ButtonStyle {
             return 0.5
         }
 
-        if isPressed {
+        if isPressed, !UIDevice.supportsLiquidGlass {
             return 0.6
         }
 
@@ -150,7 +166,7 @@ struct CapsuleButtonStyle: ButtonStyle {
 
     @ContentBuilder
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let label = configuration.label
             .font(font ?? metrics.font)
             .fontWeight(.semibold)
             .foregroundStyle(foregroundStyle)
@@ -158,9 +174,8 @@ struct CapsuleButtonStyle: ButtonStyle {
             .padding(.horizontal, metrics.horizontalPadding)
             .padding(.vertical, metrics.verticalPadding)
             .frame(minHeight: metrics.minimumHeight)
-            .clipShape(.capsule)
-            .background { background }
-            .contentShape(.capsule)
+
+        applyGlass(to: label)
             .scaleEffect(isEnabled && isFocused ? 1.05 : 1)
             .opacity(opacity(isPressed: configuration.isPressed))
             .shadow(color: isEnabled && isFocused ? .black.opacity(0.5) : .clear, radius: 10)

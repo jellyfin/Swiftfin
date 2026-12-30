@@ -61,7 +61,7 @@ final class MediaSegmentObserver {
             if !history.isLoaded {
                 do {
                     let values = try await load(itemID, userSession)
-                    guard !Task.isCancelled, let item = self?.item, item.mediaSession?.playbackItem === item else { return }
+                    guard !Task.isCancelled, self?.item?.currentMediaSession != nil else { return }
 
                     history.load(values)
                 } catch {
@@ -73,7 +73,7 @@ final class MediaSegmentObserver {
             }
 
             let states = ObservableValues { [weak self] in
-                (self?.playbackSession?.canSeek == true, self?.isPlaying == true)
+                (self?.playbackSession?.can(.seek) == true, self?.isPlaying == true)
             }
 
             for await _ in states {
@@ -90,22 +90,20 @@ final class MediaSegmentObserver {
     }
 
     private var isPlaying: Bool {
-        guard let session = item?.mediaSession else { return false }
-
-        return session.playbackRequestStatus == .playing && session.playbackState.isPlaying && session.activity == nil
+        item?.mediaSession?.isActivelyPlaying == true
     }
 
     private var playbackSession: MediaSession? {
         guard let mediaSession = item?.mediaSession,
               mediaSession.state == .playback,
-              mediaSession.canControlPlayback,
+              mediaSession.can(.controlPlayback),
               !mediaSession.isSeeking else { return nil }
 
         return mediaSession
     }
 
     private func receive(_ event: MediaSession.PlaybackEvent) {
-        guard let item, item.mediaSession?.playbackItem === item else { return }
+        guard let item, item.currentMediaSession != nil else { return }
 
         switch event {
         case .positionChanged:
@@ -158,7 +156,7 @@ final class MediaSegmentObserver {
             endVisit()
         }
 
-        guard session.canSeek else {
+        guard session.can(.seek) else {
             pauseCountdown()
             withdrawButton()
             return

@@ -6,8 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 
 enum MetadataRefreshType: CaseIterable, Displayable {
 
@@ -15,7 +15,7 @@ enum MetadataRefreshType: CaseIterable, Displayable {
     case missing
     case all
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .scan:
             L10n.scanForNewAndUpdatedFiles

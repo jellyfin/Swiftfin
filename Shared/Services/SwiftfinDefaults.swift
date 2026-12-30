@@ -264,6 +264,16 @@ extension Defaults.Keys {
             UserKey("jumpForwardLength", default: .fifteen)
         }
 
+        #if os(tvOS)
+        static var holdLeftSpeed: Key<Double> {
+            UserKey("videoPlayerHoldLeftSpeed", default: 4)
+        }
+
+        static var holdRightSpeed: Key<Double> {
+            UserKey("videoPlayerHoldRightSpeed", default: 2)
+        }
+        #endif
+
         static var mediaSegments: Key<MediaSegmentConfiguration> {
             UserKey("videoPlayerMediaSegments", default: .default)
         }
@@ -281,6 +291,10 @@ extension Defaults.Keys {
 
         static var sleepTimerAction: Key<SleepTimerAction> {
             UserKey("sleepTimerAction", default: .pause)
+        }
+
+        static var startInLandscape: Key<Bool> {
+            UserKey("videoPlayerStartInLandscape", default: false)
         }
 
         static var supplements: Key<[VideoPlayerSupplementType]> {

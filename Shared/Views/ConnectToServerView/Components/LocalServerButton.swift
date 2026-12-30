@@ -7,7 +7,6 @@
 //
 
 import Combine
-import Defaults
 import SwiftUI
 
 extension ConnectToServerView {

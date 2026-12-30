@@ -36,9 +36,11 @@ extension AdminDashboardView {
                     )
                 }
 
-                LabeledContent(L10n.lastSeen, value: lastActivityDate, format: .lastSeen)
-                    .id(currentDate)
-                    .monospacedDigit()
+                LabeledContent(L10n.lastSeen) {
+                    Text(lastActivityDate, format: .lastSeen)
+                        .id(currentDate)
+                        .monospacedDigit()
+                }
             }
         }
     }

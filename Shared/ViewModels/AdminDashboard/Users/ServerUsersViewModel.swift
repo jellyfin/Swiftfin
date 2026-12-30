@@ -6,13 +6,13 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
 import Foundation
 import JellyfinAPI
 import SwiftUI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class ServerUsersViewModel: ViewModel, Identifiable {
 
     @CasePathable
@@ -61,12 +61,9 @@ final class ServerUsersViewModel: ViewModel, Identifiable {
         case initial
     }
 
-    @Published
-    private var userRecords: [UserRecord] = []
-    @Published
-    private var isHiddenFilterActive = false
-    @Published
     private var isDisabledFilterActive = false
+    private var isHiddenFilterActive = false
+    private var userRecords: [UserRecord] = []
 
     var users: [UserDto] {
         userRecords.compactMap(\.value)

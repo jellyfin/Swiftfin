@@ -11,6 +11,7 @@ import FactoryKit
 import Foundation
 import IdentifiedCollections
 import JellyfinAPI
+import SwiftUI
 
 let defaultPagingLibraryPageSize = 50
 
@@ -489,8 +490,8 @@ class PagingLibraryViewModel<Library: PagingLibrary>: ViewModel, Identifiable {
 
 extension PagingLibraryViewModel: @MainActor Displayable {
 
-    var displayTitle: String {
-        library.parent.displayTitle
+    var displayText: Text {
+        library.parent.displayText
     }
 }
 

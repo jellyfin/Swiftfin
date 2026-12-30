@@ -30,11 +30,12 @@ extension EditMetadataView {
                 Section {
                     ForEach(MetadataField.allCases, id: \.self) { field in
                         Toggle(
-                            field.displayTitle,
                             isOn: $item.lockedFields
                                 .coalesce([])
                                 .contains(field)
-                        )
+                        ) {
+                            field.displayText
+                        }
                     }
                 }
             }

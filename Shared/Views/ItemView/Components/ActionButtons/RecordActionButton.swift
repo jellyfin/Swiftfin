@@ -13,8 +13,8 @@ extension ItemActionButtons {
 
     struct Record: View {
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         @ContentBuilder
         var body: some View {
@@ -30,17 +30,17 @@ extension ItemActionButtons.Record {
         @AdaptiveLayout
         private var viewLayout
 
-        @ViewContextContains(.isInMenu)
-        private var isInMenu
-
         @Router
         private var router
 
-        @StateObject
+        @State
         private var viewModel: RecordingTimerViewModel
 
+        @ViewContextContains(.isInMenu)
+        private var isInMenu
+
         init(item: BaseItemDto) {
-            self._viewModel = StateObject(wrappedValue: RecordingTimerViewModel(item: item))
+            self.viewModel = RecordingTimerViewModel(item: item)
         }
 
         private var isSeries: Bool {
@@ -80,7 +80,7 @@ extension ItemActionButtons.Record {
             Group {
                 if isSeries || viewModel.recordingTimer != nil {
                     Menu(
-                        ItemActionButton.record.displayTitle,
+                        ItemActionButton.record,
                         systemImage: isScheduled
                             ? ItemActionButton.record.systemImage
                             : ItemActionButton.record.secondarySystemImage
@@ -130,7 +130,7 @@ extension ItemActionButtons.Record {
             .onReceive(Notifications[.recordingTimersDidChange].publisher) {
                 viewModel.refresh()
             }
-            .errorMessage($viewModel.error)
+            .errorAlert(viewModel.events)
         }
     }
 }

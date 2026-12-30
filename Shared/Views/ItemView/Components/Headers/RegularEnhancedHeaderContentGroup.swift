@@ -30,12 +30,10 @@ extension ItemView {
             @Environment(\.layoutDirection)
             private var layoutDirection
 
-            @ObservedObject
-            var provider: ItemContentGroupProvider
-
             @StoredValue(.User.itemViewAttributes)
             private var attributes
 
+            let provider: ItemContentGroupProvider
             private let headerAspectRatio = 2.0
 
             private var artworkWidth: CGFloat {
@@ -102,7 +100,8 @@ extension ItemView {
                     EmptyView()
                 }
                 .failure {
-                    Text(provider.item.displayTitle)
+                    provider.item
+                        .displayText
                         .fixedSize(horizontal: false, vertical: true)
                         .font(.largeTitle)
                         .fontWeight(.semibold)
@@ -110,7 +109,7 @@ extension ItemView {
                         .multilineTextAlignment(.leading)
                         .foregroundStyle(.primary)
                 }
-                .accessibilityLabel(provider.item.displayTitle)
+                .accessibilityLabel(provider.item.displayText)
                 .accessibilityRemoveTraits(.isImage)
             }
 

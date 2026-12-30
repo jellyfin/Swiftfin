@@ -33,21 +33,17 @@ struct ItemView: View {
     private var router
 
     @State
-    private var viewModel: ContentGroupViewModel<ItemContentGroupProvider>
-
-    @StateObject
     private var deleteViewModel: ItemEditorViewModel
     @State
+    private var viewModel: ContentGroupViewModel<ItemContentGroupProvider>
+    @State
     private var focusCoordinator = FocusCoordinator(waitingFor: Component.play)
-    @StateObject
-    private var provider: ItemContentGroupProvider
 
     private var buttonConfiguration = ItemActionButtons.Configuration()
 
     init(provider: ItemContentGroupProvider) {
-        self._deleteViewModel = StateObject(wrappedValue: ItemEditorViewModel(item: provider.item))
-        self._provider = StateObject(wrappedValue: provider)
-        self._viewModel = State(initialValue: ContentGroupViewModel(provider: provider))
+        self.deleteViewModel = ItemEditorViewModel(item: provider.item)
+        self.viewModel = ContentGroupViewModel(provider: provider)
     }
 
     private var isCompact: Bool {
@@ -66,18 +62,19 @@ struct ItemView: View {
     private var isEnhanced: Bool {
         switch itemViewType {
         case .enhanced:
-            guard provider.item.backdropImageTags?.isNotEmpty == true else {
+            let item = viewModel.provider.item
+            guard item.backdropImageTags?.isNotEmpty == true else {
                 return false
             }
 
             if usesCompactEnhancedHeader {
-                return provider.item.type == .movie
-                    || provider.item.type == .series
-                    || provider.item.type == .program
-                    || provider.item.type == .liveTvProgram
+                return item.type == .movie
+                    || item.type == .series
+                    || item.type == .program
+                    || item.type == .liveTvProgram
             }
 
-            return provider.item.type != .person && provider.item.type != .season
+            return item.type != .person && item.type != .season
 
         case .simple:
             return false
@@ -85,6 +82,7 @@ struct ItemView: View {
     }
 
     private var contentGroups: [any ContentGroup] {
+        let provider = viewModel.provider
         let header: any ContentGroup = switch (isEnhanced, isEnhanced ? usesCompactEnhancedHeader : isCompact) {
         case (true, true):
             CompactEnhancedHeaderContentGroup(provider: provider)
@@ -105,7 +103,7 @@ struct ItemView: View {
             BlurredNavigationBarScrollView(groups: contentGroups)
         } else {
             ContentGroupScrollView(
-                provider: provider,
+                provider: viewModel.provider,
                 groups: contentGroups,
                 isEnhanced: isEnhanced
             )
@@ -114,6 +112,8 @@ struct ItemView: View {
 
     @ContentBuilder
     var body: some View {
+        @Bindable
+        var provider = viewModel.provider
         let (_, overflow, menu) = buttonConfiguration.resolvedButtons(for: provider)
 
         GeometryReader { proxy in
@@ -152,7 +152,7 @@ struct ItemView: View {
         .animation(.linear(duration: 0.2), value: viewModel.state)
         .animation(.linear(duration: 0.2), value: viewModel.background.states)
         .toolbarTitleDisplayMode(.inline)
-        .navigationTitle(provider.item.displayTitle)
+        .navigationTitle(provider.item.displayText)
         .refreshable {
             await viewModel.background.refresh()
         }
@@ -173,12 +173,12 @@ struct ItemView: View {
 
             Button(L10n.cancel, role: .cancel) {}
         }
-        .onChange(of: provider.$item.value == nil) { _, isUnavailable in
+        .onChange(of: provider.isItemUnavailable) { _, isUnavailable in
             if isUnavailable {
                 router.dismiss()
             }
         }
-        .errorMessage($deleteViewModel.error)
+        .errorAlert(deleteViewModel.events)
         .errorMessage($provider.actionError)
         #if os(tvOS)
         .toolbarVisibility(.hidden, for: .navigationBar)

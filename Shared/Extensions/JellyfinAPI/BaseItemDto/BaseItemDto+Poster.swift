@@ -41,14 +41,14 @@ extension BaseItemDto: Poster {
         type?.preferredPosterDisplayType ?? .portrait
     }
 
-    var subtitle: String? {
+    var subtitleText: Text? {
         switch type {
         case .episode:
-            seasonEpisodeLabel
+            seasonEpisodeLocator?.displayText
         case .person:
-            people?.first?.displayRole
+            people?.first?.displayRole?.displayText
         case .video:
-            extraType?.displayTitle
+            extraType?.displayText
         default:
             nil
         }

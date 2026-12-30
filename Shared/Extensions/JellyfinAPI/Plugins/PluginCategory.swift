@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 // TODO: Patch into SDK?
 enum PluginCategory: String, CaseIterable, Displayable {
@@ -24,7 +24,7 @@ enum PluginCategory: String, CaseIterable, Displayable {
     case subtitles = "Subtitles"
     case other = "Other"
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .administration:
             L10n.administration

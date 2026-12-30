@@ -7,6 +7,7 @@
 //
 
 import Defaults
+import Engine
 import JellyfinAPI
 import SwiftUI
 
@@ -46,13 +47,11 @@ struct CustomDeviceProfilesView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "doc.on.doc") {
+        Form(L10n.profiles, systemImage: "doc.on.doc") {
             behaviorView
             customProfileView
             defaultProfileView
-        }
-        .navigationTitle(L10n.profiles)
-        .topBarTrailing {
+        } toolbar: {
             if customProfiles.isNotEmpty {
                 addButton
                     #if os(iOS)
@@ -74,8 +73,7 @@ struct CustomDeviceProfilesView: View {
             #endif
         } footer: {
             if !isValid {
-                Label(L10n.noDeviceProfileWarning, systemImage: "exclamationmark.circle.fill")
-                    .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                WarningLabel(L10n.noDeviceProfileWarning)
             }
         } learnMore: {
             LabeledContent(
@@ -165,22 +163,21 @@ struct CustomDeviceProfilesView: View {
                 value: useAsTranscodingProfile ? L10n.yes : L10n.no
             )
 
-            LabeledContent(
-                L10n.audio,
-                value: audio.map(\.displayTitle).joined(separator: ", ")
-            )
+            LabeledContent(L10n.audio) {
+                Text(separator: Text(verbatim: ", ")) {
+                    audio.map(\.displayText)
+                }
+            }
 
-            LabeledContent(
-                L10n.video,
-                value: video.map(\.displayTitle).joined(separator: ", ")
-            )
+            LabeledContent(L10n.video) {
+                Text(separator: Text(verbatim: ", ")) {
+                    video.map(\.displayText)
+                }
+            }
 
-            LabeledContent(
-                L10n.containers,
-                value: containers.isEmpty
-                    ? L10n.all
-                    : containers.map(\.displayTitle).joined(separator: ", ")
-            )
+            LabeledContent(L10n.containers) {
+                containers.map(\.displayText).joined(separator: Text(verbatim: ", ")) ?? Text(L10n.all)
+            }
         }
         .labeledContentStyle(.deviceProfile)
         .if(viewLayout.isLarge) { view in

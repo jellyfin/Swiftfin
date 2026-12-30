@@ -15,6 +15,8 @@ extension NavigationCoordinator {
 
         let navigationCoordinator: NavigationCoordinator?
         let isRootOfPath: Bool
+        var push: ((NavigationRoute) -> Void)?
+        var dismiss: (() -> Void)?
 
         func route(
             to route: NavigationRoute,
@@ -24,7 +26,7 @@ extension NavigationCoordinator {
             var route = route
             route.namespace = namespace
             route.transitionType = transition ?? route.transitionType
-            navigationCoordinator?.push(route)
+            (push ?? navigationCoordinator?.push)?(route)
         }
     }
 }
@@ -36,7 +38,11 @@ struct Router: DynamicProperty {
     struct Wrapper {
 
         let router: NavigationCoordinator.Router
-        let dismiss: DismissAction
+        let dismissAction: DismissAction
+
+        var dismiss: () -> Void {
+            router.dismiss ?? dismissAction.callAsFunction
+        }
 
         var isRootOfPath: Bool {
             router.isRootOfPath
@@ -91,7 +97,7 @@ struct Router: DynamicProperty {
 
         let value = Wrapper(
             router: environment.router,
-            dismiss: environment.dismiss
+            dismissAction: environment.dismiss
         )
         wrapperBox.value = value
         return value

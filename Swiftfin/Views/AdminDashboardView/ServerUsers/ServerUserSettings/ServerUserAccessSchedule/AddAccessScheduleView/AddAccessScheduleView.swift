@@ -11,9 +11,6 @@ import SwiftUI
 
 struct AddAccessScheduleView: View {
 
-    @ObservedObject
-    private var viewModel: ServerUserAdminViewModel
-
     @Router
     private var router
 
@@ -25,6 +22,8 @@ struct AddAccessScheduleView: View {
     private var startTime: Date = Calendar.current.startOfDay(for: Date())
     @State
     private var endTime: Date = Calendar.current.startOfDay(for: Date()).addingTimeInterval(+3600)
+
+    private let viewModel: ServerUserAdminViewModel
 
     init(viewModel: ServerUserAdminViewModel) {
         self.viewModel = viewModel
@@ -85,7 +84,7 @@ struct AddAccessScheduleView: View {
                             Divider()
                         }
 
-                        Text(day.displayTitle).tag(day)
+                        day.displayText.tag(day)
                     }
                 }
             }
@@ -100,13 +99,11 @@ struct AddAccessScheduleView: View {
                 Text(L10n.endTime)
             } footer: {
                 if !isValidRange {
-                    Label(L10n.accessScheduleInvalidTime, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.accessScheduleInvalidTime)
                 }
 
                 if isDuplicateSchedule {
-                    Label(L10n.scheduleAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.scheduleAlreadyExists)
                 }
             }
         }
@@ -155,12 +152,11 @@ struct AddAccessScheduleView: View {
             }
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
             }
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

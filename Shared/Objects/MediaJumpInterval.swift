@@ -6,8 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import Foundation
+import SwiftUI
 
 enum MediaJumpInterval: CaseIterable, Displayable, Hashable, RawRepresentable, Storable, SystemImageable {
 
@@ -49,8 +49,8 @@ enum MediaJumpInterval: CaseIterable, Displayable, Hashable, RawRepresentable, S
         }
     }
 
-    var displayTitle: String {
-        rawValue.formatted(.minuteSecondsNarrow)
+    var displayText: Text {
+        Text(rawValue, format: .minuteSecondsNarrow)
     }
 
     var systemImage: String {

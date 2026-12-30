@@ -11,7 +11,8 @@ import OrderedCollections
 import SwiftUI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class ServerLogsViewModel: ViewModel {
 
     @CasePathable
@@ -31,7 +32,6 @@ final class ServerLogsViewModel: ViewModel {
         case content
     }
 
-    @Published
     private(set) var logs: OrderedSet<LogFile> = []
 
     // MARK: - Refresh

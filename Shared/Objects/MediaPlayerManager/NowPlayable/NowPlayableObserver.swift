@@ -34,26 +34,12 @@ final class NowPlayableObserver: MediaSessionObserver {
     private var languageOptions = NowPlayableLanguageOptions()
     private var publishedPositionSecond: Int64?
 
-    private var registeredCommands: [NowPlayableCommand] {
-        [
-            .play,
-            .pause,
-            .stop,
-            .togglePausePlay,
-            .skipBackward,
-            .skipForward,
-            .changePlaybackPosition,
-            .nextTrack,
-            .previousTrack,
-            .changePlaybackRate,
-            .enableLanguageOption,
-            .disableLanguageOption,
-        ]
-    }
-
     private var supportedRates: [Double] {
-        Set(Defaults[.VideoPlayer.Playback.rates] + [mediaSession?.effectiveRate ?? 1])
-            .filter { $0.isFinite && (mediaSession?.player?.supportedRates ?? 0.1 ... 5).contains($0) }
+        guard let mediaSession, mediaSession.can(.controlPlayback), mediaSession.can(.changePlaybackRate) else { return [] }
+
+        let range = mediaSession.player?.supportedRates ?? 0.1 ... 5
+        return Set(Defaults[.VideoPlayer.Playback.rates] + [mediaSession.effectiveRate])
+            .filter { $0.isFinite && range.contains($0) }
             .sorted()
     }
 
@@ -69,17 +55,25 @@ final class NowPlayableObserver: MediaSessionObserver {
         }
     }
 
+    private func updateCommand(_ command: NowPlayableCommand, available: Bool) {
+        if available {
+            guard commandTargets[command] == nil else { return }
+
+            commandTargets[command] = command.addHandler { [weak self] action in
+                self?.handle(action) ?? .commandFailed
+            }
+            command.isEnabled(true)
+        } else if let target = commandTargets.removeValue(forKey: command) {
+            command.isEnabled(false)
+            command.remoteCommand.removeTarget(target)
+        }
+    }
+
     private func setup() {
         isActive = true
 
         for command in NowPlayableCommand.allCases {
             command.isEnabled(false)
-        }
-
-        for command in registeredCommands {
-            commandTargets[command] = command.addHandler { [weak self] action in
-                self?.handle(action) ?? .commandFailed
-            }
         }
 
         playbackItemDidChange(mediaSession?.playbackItem)
@@ -151,7 +145,7 @@ final class NowPlayableObserver: MediaSessionObserver {
 
         Task { [weak self, weak mediaSession] in
             let adjacentItems = ObservableValues { [weak mediaSession] in
-                (mediaSession?.queue?.nextItem, mediaSession?.queue?.previousItem)
+                (mediaSession?.can(.playNextItem), mediaSession?.can(.playPreviousItem))
             }
 
             for await _ in adjacentItems {
@@ -352,7 +346,7 @@ final class NowPlayableObserver: MediaSessionObserver {
             rate: isAdvancing ? mediaSession.effectiveRate : 0,
             defaultRate: mediaSession.effectiveRate,
             position: mediaSession.observedSeconds,
-            duration: item.baseItem.isLiveStream ? nil : item.baseItem.runtime ?? state.duration,
+            duration: item.baseItem.isLiveStream ? nil : item.runtime ?? state.duration,
             currentLanguageOptions: languageOptions.current,
             availableLanguageOptionGroups: languageOptions.groups
         )
@@ -364,31 +358,36 @@ final class NowPlayableObserver: MediaSessionObserver {
     }
 
     private func updateRemoteCommands() {
-        let canControl = mediaSession?.canControlPlayback == true
+        guard isActive, let mediaSession else { return }
+
+        let canControl = mediaSession.can(.controlPlayback)
 
         for command in [NowPlayableCommand.play, .pause, .stop, .togglePausePlay] {
-            command.isEnabled(canControl)
+            updateCommand(command, available: canControl)
         }
 
         for command in [NowPlayableCommand.skipBackward, .skipForward, .changePlaybackPosition] {
-            command.isEnabled(mediaSession?.canSeek == true)
+            updateCommand(command, available: mediaSession.can(.seek))
         }
 
-        NowPlayableCommand.nextTrack.isEnabled(canControl && mediaSession?.queue?.hasNextItem == true)
-        NowPlayableCommand.previousTrack.isEnabled(canControl && mediaSession?.queue?.hasPreviousItem == true)
+        updateCommand(.nextTrack, available: canControl && mediaSession.can(.playNextItem))
+        updateCommand(.previousTrack, available: canControl && mediaSession.can(.playPreviousItem))
 
-        NowPlayableCommand.changePlaybackRate.isEnabled(canControl && mediaSession?.item.isLiveStream == false)
-        MPRemoteCommandCenter.shared().changePlaybackRateCommand.supportedPlaybackRates = supportedRates.map { NSNumber(value: $0) }
+        let rates = supportedRates
+        MPRemoteCommandCenter.shared().changePlaybackRateCommand.supportedPlaybackRates = rates.map { NSNumber(value: $0) }
+        updateCommand(.changePlaybackRate, available: rates.isNotEmpty)
 
-        let canSelectLanguage = mediaSession?.playbackItem?.canSelectTracks == true && languageOptions.groups.isNotEmpty
-        NowPlayableCommand.enableLanguageOption.isEnabled(canSelectLanguage)
-        NowPlayableCommand.disableLanguageOption
-            .isEnabled(canSelectLanguage && languageOptions.current.contains { $0.languageOptionType == .legible })
+        let canSelectLanguage = mediaSession.can(.selectTracks) && languageOptions.groups.isNotEmpty
+        updateCommand(.enableLanguageOption, available: canSelectLanguage)
+        updateCommand(
+            .disableLanguageOption,
+            available: canSelectLanguage && languageOptions.current.contains { $0.languageOptionType == .legible }
+        )
     }
 
     /// Decode framework events at registration and keep transport decisions on the main actor.
     func handle(_ action: NowPlayableCommand.Action) -> MPRemoteCommandHandlerStatus {
-        guard isActive, let mediaSession, mediaSession.canControlPlayback else { return .commandFailed }
+        guard isActive, let mediaSession, mediaSession.can(.controlPlayback) else { return .commandFailed }
 
         switch action {
         case .pause:
@@ -432,7 +431,6 @@ final class NowPlayableObserver: MediaSessionObserver {
         case let .rate(rate):
             guard rate.isFinite,
                   rate > 0,
-                  !mediaSession.item.isLiveStream,
                   let supported = supportedRates.first(where: { abs($0 - rate) < 0.0001 }) else { return .commandFailed }
 
             mediaSession.rate = supported
@@ -464,6 +462,7 @@ final class NowPlayableObserver: MediaSessionObserver {
         }
 
         commandTargets.removeAll()
+        MPRemoteCommandCenter.shared().changePlaybackRateCommand.supportedPlaybackRates = []
 
         itemMetadata = nil
         itemArtwork = nil

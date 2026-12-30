@@ -6,12 +6,14 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum MediaSegmentRepeatMode: String, CaseIterable, Displayable, Storable {
 
     case once
     case everyTime
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .once:
             L10n.once

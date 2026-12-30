@@ -16,7 +16,7 @@ struct IndicatorSettingsView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "checkmark.circle.fill") {
+        Form(L10n.indicators, systemImage: "checkmark.circle.fill") {
             Section(L10n.posters) {
                 Toggle(L10n.showWatched, isOn: $posterConfiguration.indicators.contains(.played))
 
@@ -26,7 +26,6 @@ struct IndicatorSettingsView: View {
 
                 Toggle(L10n.showUnwatched, isOn: $posterConfiguration.indicators.contains(.unplayed))
             }
-            .navigationTitle(L10n.indicators)
         }
     }
 }

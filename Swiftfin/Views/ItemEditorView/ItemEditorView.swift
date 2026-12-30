@@ -12,11 +12,10 @@ import SwiftUI
 
 struct ItemEditorView: View {
 
-    @ObservedObject
-    var viewModel: ItemEditorViewModel
-
     @Router
     private var router
+
+    let viewModel: ItemEditorViewModel
 
     @ContentBuilder
     var body: some View {
@@ -42,13 +41,13 @@ struct ItemEditorView: View {
         .refreshable {
             viewModel.refreshItem()
         }
-        .onChange(of: viewModel.$item.value == nil) { _, isDeleted in
+        .onChange(of: viewModel.isItemUnavailable) { _, isDeleted in
             guard isDeleted else { return }
 
             UIDevice.feedback(.success)
             router.dismiss()
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 
     @ContentBuilder

@@ -16,14 +16,14 @@ struct ProgressIndicator: View {
     @AppTheme
     private var theme
 
-    let title: String
+    let title: Text
     let progress: Double
     let posterDisplayType: PosterDisplayType
 
     private let indicators: [QuadrantItem]
 
     init(
-        title: String,
+        title: Text,
         progress: Double,
         posterDisplayType: PosterDisplayType,
         @ArrayBuilder<QuadrantItem> indicators: () -> [QuadrantItem]
@@ -65,7 +65,7 @@ struct ProgressIndicator: View {
 
     @ContentBuilder
     private var runtime: some View {
-        Text(title)
+        title
             .font(.system(.footnote, design: .rounded, weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(.white)

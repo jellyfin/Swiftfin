@@ -6,12 +6,12 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Combine
 import Dispatch
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class ServerActivityDetailViewModel: ViewModel {
 
     @CasePathable
@@ -37,21 +37,21 @@ final class ServerActivityDetailViewModel: ViewModel {
         case refreshing
     }
 
-    @Published
+    private var itemEntry: ItemEntry?
     var log: ActivityLogEntry
-    @Published
     private var userRecord: UserRecord?
+
+    var item: BaseItemDto? {
+        itemEntry?.value
+    }
 
     var user: UserDto? {
         userRecord?.value
     }
 
-    @OptionalSharedBaseItem
-    var item: BaseItemDto?
-
     init(log: ActivityLogEntry, user: UserDto?) {
         self.log = log
-        self.userRecord = user.map { SharedUser(wrappedValue: $0).projectedValue }
+        self.userRecord = user.map(UserRecord.resolve)
         super.init()
     }
 
@@ -64,7 +64,7 @@ final class ServerActivityDetailViewModel: ViewModel {
 
         let results = try? await (fetchedItem, fetchedUser)
         try session.items.validate()
-        $item = results?.0
+        itemEntry = results?.0
         userRecord = results?.1
     }
 

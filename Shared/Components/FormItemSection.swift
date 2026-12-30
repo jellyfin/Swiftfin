@@ -27,20 +27,20 @@ struct FormItemSection<Item: Poster>: PresentationView {
 
                 VStack(alignment: .leading) {
                     if let baseItem = item as? BaseItemDto, let parent = baseItem.parentTitle {
-                        Text(parent)
+                        parent
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                     }
 
-                    Text(item.displayTitle)
+                    item.displayText
                         .font(.title2)
                         .fontWeight(.semibold)
                         .foregroundStyle(.primary)
                         .lineLimit(2)
 
-                    if let subtitle = item.subtitle {
-                        Text(subtitle)
+                    if let subtitle = item.subtitleText {
+                        subtitle
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     } else if let baseItem = item as? BaseItemDto, let year = baseItem.productionYear {
@@ -65,20 +65,16 @@ struct FormItemSection<Item: Poster>: PresentationView {
             if let baseItem = item as? BaseItemDto,
                let parentLabel = baseItem.parentLabel,
                let parentValue = baseItem.parentTitle {
-                LabeledContent(
-                    parentLabel,
-                    value: parentValue
-                )
+                LabeledContent(parentLabel, value: parentValue)
             }
 
-            LabeledContent(
-                L10n.title,
-                value: item.displayTitle
-            )
+            LabeledContent(L10n.title) {
+                item.displayText
+            }
 
             if let baseItem = item as? BaseItemDto,
-               let subtitleLabel = baseItem.type?.displayTitle,
-               let subtitleValue = baseItem.subtitle {
+               let subtitleLabel = baseItem.type?.displayText,
+               let subtitleValue = baseItem.subtitleText {
                 LabeledContent(
                     subtitleLabel,
                     value: subtitleValue

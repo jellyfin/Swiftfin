@@ -10,7 +10,8 @@ import Foundation
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 final class PluginDetailsViewModel: ViewModel, @MainActor Identifiable {
 
     @CasePathable
@@ -37,21 +38,21 @@ final class PluginDetailsViewModel: ViewModel, @MainActor Identifiable {
         case updating
     }
 
+    enum Event {
+
+        case error
+    }
+
     enum State {
 
         case error
         case initial
     }
 
-    @Published
-    var plugin: PluginInfo
-    @Published
-    var package: PackageInfo?
-
-    @Published
     private(set) var configurationPage: ConfigurationPageInfo?
-    @Published
     private(set) var manifest: VersionInfo?
+    var package: PackageInfo?
+    var plugin: PluginInfo
 
     var id: String? {
         plugin.normalizedID

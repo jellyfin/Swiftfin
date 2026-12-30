@@ -12,18 +12,15 @@ extension ItemActionButtons {
 
     struct Edit: View {
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         @Router
         private var router
 
         @ContentBuilder
         var body: some View {
-            Button(
-                ItemActionButton.editMetadata.displayTitle,
-                systemImage: ItemActionButton.editMetadata.systemImage
-            ) {
+            Button(ItemActionButton.editMetadata) {
                 router.route(to: .itemEditor(viewModel: .init(item: provider.item)))
             }
         }

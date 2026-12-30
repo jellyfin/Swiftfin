@@ -6,13 +6,17 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import JellyfinAPI
+import SwiftUI
 
 enum MediaPlayerType: String, CaseIterable, Displayable, Storable {
 
     case avPlayer
     case mpv
+
+    var displayText: Text {
+        displayTitle
+    }
 
     var displayTitle: String {
         switch self {

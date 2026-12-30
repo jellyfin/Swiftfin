@@ -10,10 +10,54 @@ import SwiftUI
 
 extension VideoPlayer.PlaybackControls {
 
-    struct PreviewImageView: View {
+    struct ScrubPreview: View {
 
-        @Environment(VideoPlayer.ViewState.self)
+        @Environment(ViewState.self)
         private var viewState
+        @Environment(MediaSession.self)
+        private var mediaSession
+
+        let height: CGFloat
+        let spacing: CGFloat
+        let positionAnimation: PlaybackPositionAnimation
+
+        private var videoSizeAspectRatio: CGFloat {
+            guard let aspectRatio = (mediaSession.player as? any VideoMediaPlayer)?
+                .videoState
+                .videoSize
+                .aspectRatio
+            else {
+                return 1.77
+            }
+
+            return clamp(aspectRatio, min: 0.25, max: 4)
+        }
+
+        @ContentBuilder
+        var body: some View {
+            if let provider = viewState.scrubPreviewImageProvider {
+                let aspectRatio = videoSizeAspectRatio
+                let width = height * aspectRatio
+                let preview = PreviewImageView(previewImageProvider: provider)
+                    .aspectRatio(aspectRatio, contentMode: .fit)
+                    .frame(height: height)
+                    .posterBorder()
+                    .cornerRadius(ratio: 1 / 30, of: \.width)
+
+                GeometryReader { proxy in
+                    let progress = (viewState.playbackPercentage(at: viewState.scrubPosition) ?? 0) / 100
+                    let x = proxy.size.width * progress - width / 2
+                    let offset = clamp(x, min: 0, max: max(0, proxy.size.width - width))
+
+                    preview
+                        .offset(x: offset, y: -(height + spacing))
+                        .animation(positionAnimation.animation(at: progress), value: progress)
+                }
+            }
+        }
+    }
+
+    struct PreviewImageView: View {
 
         @State
         private var image: UIImage?
@@ -32,12 +76,52 @@ extension VideoPlayer.PlaybackControls {
                         .id(image.hashValue)
                 }
             }
-            .task(id: viewState.scrubbedSeconds, priority: .userInitiated) {
-                let newImage = await previewImageProvider.image(for: viewState.scrubbedSeconds)
-                guard !Task.isCancelled else { return }
+            .modifier(PreviewImageLoader(image: $image, previewImageProvider: previewImageProvider))
+        }
+    }
 
-                image = newImage
-            }
+    private struct PreviewImageLoader: ViewModifier {
+
+        @Environment(ViewState.self)
+        private var viewState
+
+        @State
+        private var requestedIndex: Int?
+
+        @Binding
+        var image: UIImage?
+
+        let previewImageProvider: PreviewImageProvider
+
+        @ContentBuilder
+        func body(content: Content) -> some View {
+            content
+                .onChange(of: viewState.scrubPosition, initial: true) { _, seconds in
+                    let index = previewImageProvider.imageIndex(for: seconds)
+                    if requestedIndex != index {
+                        requestedIndex = index
+                    }
+                }
+                .task(id: requestedIndex, priority: .userInitiated) { [index = requestedIndex] in
+                    guard let index else {
+                        image = nil
+                        return
+                    }
+
+                    let newImage = await previewImageProvider.image(at: index)
+                    guard !Task.isCancelled, requestedIndex == index else { return }
+
+                    image = newImage
+                    if newImage == nil {
+                        // Don't retry a missing thumbnail on every pan update. A new index cancels this wait.
+                        do {
+                            try await Task.sleep(for: .milliseconds(250))
+                        } catch {
+                            return
+                        }
+                        requestedIndex = nil
+                    }
+                }
         }
     }
 }

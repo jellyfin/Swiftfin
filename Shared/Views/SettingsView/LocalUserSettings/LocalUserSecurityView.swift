@@ -20,14 +20,11 @@ struct LocalUserSecurityView: View {
 
     @State
     private var error: Error? = nil
-
     @State
     private var pinHint: String = ""
-
     @State
     private var signInPolicy: LocalUserAccessPolicy = .none
-
-    @StateObject
+    @State
     private var viewModel = LocalUserSecurityViewModel()
 
     @MainActor
@@ -71,7 +68,7 @@ struct LocalUserSecurityView: View {
 
     @ContentBuilder
     var body: some View {
-        Form(systemImage: "lock.fill") {
+        Form(L10n.security, systemImage: "lock.fill") {
             securitySection
 
             if signInPolicy == .requirePin {
@@ -102,16 +99,7 @@ struct LocalUserSecurityView: View {
                     Text(L10n.setPinHintDescription)
                 }
             }
-        }
-        .animation(.linear, value: signInPolicy)
-        .navigationTitle(L10n.security)
-        .onFirstAppear {
-            guard let user = viewModel.userSession?.user else { return }
-
-            signInPolicy = user.accessPolicy
-            pinHint = user.pinHint
-        }
-        .topBarTrailing {
+        } toolbar: {
             if let user = viewModel.userSession?.user {
                 let isChangingPIN = signInPolicy == .requirePin && signInPolicy == user.accessPolicy
 
@@ -137,6 +125,13 @@ struct LocalUserSecurityView: View {
                 }
             }
         }
+        .animation(.linear, value: signInPolicy)
+        .onFirstAppear {
+            guard let user = viewModel.userSession?.user else { return }
+
+            signInPolicy = user.accessPolicy
+            pinHint = user.pinHint
+        }
         .errorMessage($error)
     }
 
@@ -158,19 +153,19 @@ struct LocalUserSecurityView: View {
             Text(L10n.additionalSecurityAccessDescription)
         } learnMore: {
             LabeledContent(
-                LocalUserAccessPolicy.none.displayTitle,
+                LocalUserAccessPolicy.none,
                 value: L10n.saveUserWithoutAuthDescription
             )
 
             #if os(iOS)
             LabeledContent(
-                LocalUserAccessPolicy.requireDeviceAuthentication.displayTitle,
+                LocalUserAccessPolicy.requireDeviceAuthentication,
                 value: L10n.requireDeviceAuthDescription
             )
             #endif
 
             LabeledContent(
-                LocalUserAccessPolicy.requirePin.displayTitle,
+                LocalUserAccessPolicy.requirePin,
                 value: L10n.requirePinDescription
             )
         }

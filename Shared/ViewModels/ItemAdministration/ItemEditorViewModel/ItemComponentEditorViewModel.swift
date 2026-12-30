@@ -11,7 +11,8 @@ import Foundation
 import JellyfinAPI
 
 @MainActor
-@Stateful
+@Observable
+@StatefulObservable
 class ItemComponentEditorViewModel<Editor: ItemComponentEditor>: ViewModel {
 
     typealias Element = Editor.Element
@@ -45,6 +46,7 @@ class ItemComponentEditorViewModel<Editor: ItemComponentEditor>: ViewModel {
 
     enum Event {
 
+        case error
         case updated
     }
 
@@ -54,17 +56,19 @@ class ItemComponentEditorViewModel<Editor: ItemComponentEditor>: ViewModel {
         case error
     }
 
-    @SharedBaseItem
-    private(set) var item: BaseItemDto
-    @Published
-    private(set) var matches: [Element] = []
-
     let editor: Editor
-    private var searchQuery: CurrentValueSubject<String, Never> = .init("")
+    private let searchQuery: CurrentValueSubject<String, Never> = .init("")
+
+    private(set) var matches: [Element] = []
+    private var sharedItem: SharedBaseItem
+
+    var item: BaseItemDto {
+        sharedItem.wrappedValue
+    }
 
     init(editor: Editor, item: BaseItemDto) {
         self.editor = editor
-        self.item = item
+        self.sharedItem = .init(wrappedValue: item)
 
         super.init()
 
@@ -121,7 +125,7 @@ class ItemComponentEditorViewModel<Editor: ItemComponentEditor>: ViewModel {
         _ = try await send(request)
         try session.items.acceptMetadataDraft(newItem)
 
-        $item = try await session.getFullItem(item)
+        sharedItem.projectedValue = try await session.getFullItem(item)
         events.send(.updated)
     }
 }

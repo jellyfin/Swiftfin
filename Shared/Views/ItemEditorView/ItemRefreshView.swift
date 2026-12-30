@@ -14,14 +14,11 @@ struct ItemRefreshView: View {
     @AdaptiveLayout
     private var viewLayout
 
-    @Router
-    private var router
-
     @AppTheme
     private var theme
 
-    @ObservedObject
-    var viewModel: ItemEditorViewModel
+    @Router
+    private var router
 
     @State
     private var refreshType: MetadataRefreshType = .scan
@@ -29,6 +26,8 @@ struct ItemRefreshView: View {
     private var replaceImages: Bool = false
     @State
     private var regenerateTrickplay: Bool = false
+
+    let viewModel: ItemEditorViewModel
 
     @ContentBuilder
     var body: some View {
@@ -44,10 +43,7 @@ struct ItemRefreshView: View {
         }
         .navigationTitle(L10n.refreshMetadata.localizedCapitalized)
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .deleted, .updated:
-                break
-            case .metadataRefreshStarted:
+            if case .metadataRefreshStarted = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
             }
@@ -55,7 +51,7 @@ struct ItemRefreshView: View {
         .navigationBarCloseButton {
             router.dismiss()
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
         #if os(iOS)
         .topBarTrailing {
             Button(L10n.run, action: onRun)

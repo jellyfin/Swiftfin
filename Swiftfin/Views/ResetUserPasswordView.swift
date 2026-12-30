@@ -25,23 +25,21 @@ struct ResetUserPasswordView: View {
     @Router
     private var router
 
-    @StateObject
+    @State
     private var viewModel: ResetUserPasswordViewModel
-
     @State
     private var currentPassword: String = ""
     @State
     private var newPassword: String = ""
     @State
     private var confirmNewPassword: String = ""
-
-    private let requiresCurrentPassword: Bool
-
     @State
     private var isPresentingSuccess: Bool = false
 
+    private let requiresCurrentPassword: Bool
+
     init(userID: String, requiresCurrentPassword: Bool) {
-        self._viewModel = StateObject(wrappedValue: ResetUserPasswordViewModel(userID: userID))
+        self.viewModel = ResetUserPasswordViewModel(userID: userID)
         self.requiresCurrentPassword = requiresCurrentPassword
     }
 
@@ -101,8 +99,7 @@ struct ResetUserPasswordView: View {
                 Text(L10n.confirmNewPassword)
             } footer: {
                 if newPassword != confirmNewPassword {
-                    Label(L10n.passwordsDoNotMatch, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.passwordsDoNotMatch)
                 }
 
                 Text(L10n.passwordChangeWarning)
@@ -181,7 +178,7 @@ struct ResetUserPasswordView: View {
         } message: {
             Text(L10n.passwordChangedMessage)
         }
-        .errorMessage($viewModel.error) {
+        .errorAlert(viewModel.events) {
             focusedField = .newPassword
         }
     }

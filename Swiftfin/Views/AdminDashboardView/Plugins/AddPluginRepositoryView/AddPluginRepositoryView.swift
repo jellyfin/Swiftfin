@@ -11,9 +11,6 @@ import SwiftUI
 
 struct AddPluginRepositoryView: View {
 
-    @ObservedObject
-    var viewModel: PluginRepositoriesViewModel
-
     @Router
     private var router
 
@@ -21,6 +18,8 @@ struct AddPluginRepositoryView: View {
     private var name: String = ""
     @State
     private var url: String = ""
+
+    let viewModel: PluginRepositoriesViewModel
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -63,11 +62,9 @@ struct AddPluginRepositoryView: View {
                 Text(L10n.name)
             } footer: {
                 if trimmedName.isEmpty {
-                    Label(L10n.nameRequired, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.nameRequired)
                 } else if isDuplicateName {
-                    Label(L10n.repositoryNameAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.repositoryNameAlreadyExists)
                 }
             }
 
@@ -80,14 +77,11 @@ struct AddPluginRepositoryView: View {
                 Text(L10n.url)
             } footer: {
                 if trimmedURL.isEmpty {
-                    Label(L10n.urlRequired, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.urlRequired)
                 } else if repositoryURL == nil {
-                    Label(L10n.invalidURL, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.invalidURL)
                 } else if isDuplicateURL {
-                    Label(L10n.repositoryURLAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.repositoryURLAlreadyExists)
                 }
             }
         }
@@ -99,8 +93,7 @@ struct AddPluginRepositoryView: View {
             router.dismiss()
         }
         .onReceive(viewModel.events) { event in
-            switch event {
-            case .updated:
+            if case .updated = event {
                 UIDevice.feedback(.success)
                 router.dismiss()
             }
@@ -134,6 +127,6 @@ struct AddPluginRepositoryView: View {
             .enabled(trimmedName.isNotEmpty && !isDuplicateName && repositoryURL != nil && !isDuplicateURL)
             .disabled(viewModel.background.is(.updating))
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 }

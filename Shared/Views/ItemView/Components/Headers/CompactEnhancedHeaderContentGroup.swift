@@ -6,7 +6,6 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import JellyfinAPI
 import SwiftUI
 
@@ -31,12 +30,10 @@ extension ItemView {
             @Environment(\.layoutDirection)
             private var layoutDirection
 
-            @ObservedObject
-            var provider: ItemContentGroupProvider
-
             @StoredValue(.User.itemViewAttributes)
             private var attributes
 
+            let provider: ItemContentGroupProvider
             private let headerAspectRatio = 1.6
 
             private var artworkLayout: ViewLayout {
@@ -81,7 +78,8 @@ extension ItemView {
                     EmptyView()
                 }
                 .failure {
-                    Text(provider.item.displayTitle)
+                    provider.item
+                        .displayText
                         .fixedSize(horizontal: false, vertical: true)
                         .font(.largeTitle)
                         .fontWeight(.semibold)
@@ -90,7 +88,7 @@ extension ItemView {
                         .foregroundStyle(.primary)
                 }
                 .frame(minHeight: 70, alignment: .bottom)
-                .accessibilityLabel(provider.item.displayTitle)
+                .accessibilityLabel(provider.item.displayText)
                 .accessibilityRemoveTraits(.isImage)
             }
 

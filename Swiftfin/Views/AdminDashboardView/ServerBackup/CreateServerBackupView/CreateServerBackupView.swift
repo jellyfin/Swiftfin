@@ -11,14 +11,13 @@ import SwiftUI
 
 struct CreateServerBackupView: View {
 
-    @ObservedObject
-    var viewModel: ServerBackupViewModel
-
     @Router
     private var router
 
     @State
     private var backupOptions = BackupOptionsDto()
+
+    let viewModel: ServerBackupViewModel
 
     private var isValid: Bool {
         [
@@ -42,8 +41,7 @@ struct CreateServerBackupView: View {
                 Text(L10n.components)
             } footer: {
                 if !isValid {
-                    Label(L10n.componentMustBeSelected, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.componentMustBeSelected)
                 }
             }
         }

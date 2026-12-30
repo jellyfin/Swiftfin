@@ -86,9 +86,7 @@ final class ChromecastController: NSObject, @preconcurrency GCKSessionManagerLis
     }
 
     func select(_ device: GCKDevice, for mediaSession: MediaSession) {
-        guard Defaults[.Experimental.chromecast],
-              mediaSession.canControlPlayback,
-              mediaSession.item.mediaType == .video else { return }
+        guard mediaSession.can(.cast) else { return }
 
         self.mediaSession = mediaSession
 
@@ -101,9 +99,7 @@ final class ChromecastController: NSObject, @preconcurrency GCKSessionManagerLis
             }
 
             await mediaSession.returnToLocalPlayback()?.value
-            guard Defaults[.Experimental.chromecast],
-                  self.mediaSession === mediaSession,
-                  mediaSession.canControlPlayback else { return }
+            guard self.mediaSession === mediaSession, mediaSession.can(.cast) else { return }
 
             if !sessions.startSession(with: device) {
                 mediaSession.commandError = L10n.castConnectionFailed
@@ -112,10 +108,8 @@ final class ChromecastController: NSObject, @preconcurrency GCKSessionManagerLis
     }
 
     private func startPlayback(in session: GCKCastSession) {
-        guard Defaults[.Experimental.chromecast],
-              let mediaSession,
-              mediaSession.canControlPlayback,
-              mediaSession.item.mediaType == .video,
+        guard let mediaSession,
+              mediaSession.can(.cast),
               (mediaSession.player as? ChromecastMediaPlayer)?.session !== session else { return }
 
         mediaSession.transfer(to: ChromecastMediaPlayer(session: session))

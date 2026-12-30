@@ -14,11 +14,11 @@ struct _OptionalCaseIterablePickerContent<Element: CaseIterable & Displayable & 
 
     @ContentBuilder
     var body: some View {
-        Text(noneStyle.displayTitle)
+        noneStyle.displayText
             .tag(nil as Element?)
 
         ForEach(Element.allCases.asArray, id: \.hashValue) {
-            Text($0.displayTitle)
+            $0.displayText
                 .tag($0 as Element?)
         }
     }
@@ -28,26 +28,9 @@ struct _CaseIterablePickerContent<Element: CaseIterable & Displayable & Hashable
 
     @ContentBuilder
     var body: some View {
-        ForEach(Element.allCases.asArray, id: \.hashValue) {
-            Text($0.displayTitle)
-                .tag($0 as Element)
-        }
-    }
-}
-
-struct _SupportedCaseIterablePickerContent<Element: SupportedCaseIterable & Displayable & Hashable>: View {
-
-    let onlySupported: Bool
-
-    private var elements: [Element] {
-        onlySupported ? Element.supportedCases.asArray : Element.allCases.asArray
-    }
-
-    @ContentBuilder
-    var body: some View {
-        ForEach(elements, id: \.hashValue) {
-            Text($0.displayTitle)
-                .tag($0 as Element)
+        ForEach(Element.allCases.asArray, id: \.self) {
+            $0.displayText
+                .tag($0)
         }
     }
 }
@@ -61,12 +44,12 @@ where Data.Element == Element {
     @ContentBuilder
     var body: some View {
         if let noneStyle {
-            Text(noneStyle.displayTitle)
+            noneStyle.displayText
                 .tag(nil as Element?)
         }
 
         ForEach(sources) { element in
-            Text(element.displayTitle)
+            element.displayText
                 .tag(element as Element?)
         }
     }
@@ -76,42 +59,38 @@ where Data.Element == Element {
 extension Picker where Label == Text {
 
     init<E: CaseIterable & Displayable & Hashable>(
-        _ title: String,
+        _ title: some Displayable,
         selection: Binding<E?>,
         noneStyle: NoneStyle = .text
     ) where SelectionValue == E?, Content == _OptionalCaseIterablePickerContent<E> {
-        self.init(title, selection: selection) {
+        self.init(selection: selection) {
             _OptionalCaseIterablePickerContent<E>(noneStyle: noneStyle)
+        } label: {
+            title.displayText
         }
     }
 
     init(
-        _ title: String,
+        _ title: some Displayable,
         selection: Binding<SelectionValue>
     ) where SelectionValue: CaseIterable & Displayable & Hashable, Content == _CaseIterablePickerContent<SelectionValue> {
-        self.init(title, selection: selection) {
+        self.init(selection: selection) {
             _CaseIterablePickerContent<SelectionValue>()
-        }
-    }
-
-    init(
-        _ title: String,
-        selection: Binding<SelectionValue>,
-        onlySupported: Bool = false
-    ) where SelectionValue: Displayable & Hashable & SupportedCaseIterable, Content == _SupportedCaseIterablePickerContent<SelectionValue> {
-        self.init(title, selection: selection) {
-            _SupportedCaseIterablePickerContent<SelectionValue>(onlySupported: onlySupported)
+        } label: {
+            title.displayText
         }
     }
 
     init<E: Displayable & Hashable & Identifiable, Data: RandomAccessCollection>(
-        _ title: String,
+        _ title: some Displayable,
         sources: Data,
         selection: Binding<E?>,
         noneStyle: NoneStyle? = .text
     ) where SelectionValue == E?, Content == _OptionalSourcesPickerContent<E, Data>, Data.Element == E {
-        self.init(title, selection: selection) {
+        self.init(selection: selection) {
             _OptionalSourcesPickerContent(sources: sources, noneStyle: noneStyle)
+        } label: {
+            title.displayText
         }
     }
 }

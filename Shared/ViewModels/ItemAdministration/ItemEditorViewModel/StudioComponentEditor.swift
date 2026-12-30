@@ -7,11 +7,15 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 struct StudioComponentEditor: ItemComponentEditor {
 
     let description: String = L10n.studiosDescription
-    let displayTitle: String = L10n.studios
+
+    var displayText: Text {
+        L10n.studios
+    }
 
     func elements(in item: BaseItemDto) -> [NameIDPair] {
         item.studios ?? []

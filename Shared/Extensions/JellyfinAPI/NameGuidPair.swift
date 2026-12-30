@@ -15,6 +15,10 @@ extension NameIDPair: Displayable {
     var displayTitle: String {
         name ?? .emptyDash
     }
+
+    var displayText: Text {
+        displayTitle
+    }
 }
 
 // TODO: strong type studios and implement as `LibraryParent`
@@ -22,6 +26,10 @@ extension NameIDPair: LibraryParent {
 
     var libraryType: BaseItemKind? {
         .studio
+    }
+
+    var pagingLibraryID: String {
+        id ?? displayTitle
     }
 }
 
@@ -55,7 +63,7 @@ private struct NameIDPairLibraryListElement: View {
             action?()
         } label: {
             HStack {
-                Text(element.displayTitle)
+                element.displayText
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)

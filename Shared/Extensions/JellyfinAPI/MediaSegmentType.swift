@@ -7,8 +7,13 @@
 //
 
 import JellyfinAPI
+import SwiftUI
 
 extension MediaSegmentType: Displayable, SupportedCaseIterable {
+
+    var displayText: Text {
+        displayTitle
+    }
 
     var displayTitle: String {
         switch self {

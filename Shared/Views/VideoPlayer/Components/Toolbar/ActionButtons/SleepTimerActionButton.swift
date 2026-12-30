@@ -25,10 +25,11 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
 
             if let deadline = sleepTimer.deadline {
                 Menu(L10n.sleepTimer, systemImage: VideoPlayerActionButton.sleepTimer.secondarySystemImage) {
-                    Label(
-                        L10n.sleepsAtTime(deadline.formatted(date: .omitted, time: .shortened)),
-                        systemImage: VideoPlayerActionButton.sleepTimer.systemImage
-                    )
+                    Label {
+                        Text(deadline, format: .sleepTimerDeadline(includesLabel: true))
+                    } icon: {
+                        Image(systemName: VideoPlayerActionButton.sleepTimer.systemImage)
+                    }
 
                     Button(L10n.cancel, role: .destructive) {
                         sleepTimer.invalidate()

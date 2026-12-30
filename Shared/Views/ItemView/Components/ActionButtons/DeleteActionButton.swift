@@ -12,16 +12,12 @@ extension ItemActionButtons {
 
     struct Delete: View {
 
-        @EnvironmentObject
-        private var provider: ItemContentGroupProvider
+        @Environment(ItemContentGroupProvider.self)
+        private var provider
 
         @ContentBuilder
         var body: some View {
-            Button(
-                ItemActionButton.delete.displayTitle,
-                systemImage: ItemActionButton.delete.systemImage,
-                role: .destructive
-            ) {
+            Button(ItemActionButton.delete, role: .destructive) {
                 provider.isPresentingDeleteConfirmation = true
             }
         }

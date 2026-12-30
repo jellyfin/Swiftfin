@@ -12,17 +12,15 @@ import SwiftUI
 
 struct ServerTaskTriggerView: View {
 
-    @ObservedObject
-    var viewModel: ServerTaskViewModel
-
     @Router
     private var router
 
     @State
     private var isPresentingNotSaved = false
-
     @State
     private var taskTriggerInfo = TaskTriggerInfo(type: .startupTrigger)
+
+    let viewModel: ServerTaskViewModel
 
     private var isDuplicate: Bool {
         viewModel.task.triggers?.contains(where: { $0 == taskTriggerInfo }) == true
@@ -98,8 +96,7 @@ struct ServerTaskTriggerView: View {
                 }
             } footer: {
                 if isDuplicate {
-                    Label(L10n.triggerAlreadyExists, systemImage: "exclamationmark.circle.fill")
-                        .labelStyle(.sectionFooterWithImage(imageStyle: .orange))
+                    WarningLabel(L10n.triggerAlreadyExists)
                 }
             }
 

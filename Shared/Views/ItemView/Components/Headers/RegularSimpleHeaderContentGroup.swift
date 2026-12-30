@@ -25,11 +25,10 @@ extension ItemView {
             @AdaptiveLayout
             private var viewLayout
 
-            @ObservedObject
-            var provider: ItemContentGroupProvider
-
             @StoredValue(.User.itemViewAttributes)
             private var attributes
+
+            let provider: ItemContentGroupProvider
 
             private var posterDisplayType: PosterDisplayType {
                 provider.item.type == .person ? .portrait : .landscape
@@ -42,7 +41,8 @@ extension ItemView {
                         ParentButton(title: parentTitle, id: parentID)
                     }
 
-                    Text(provider.item.displayTitle)
+                    provider.item
+                        .displayText
                         .font(.largeTitle)
                         .fontWeight(.semibold)
                         .multilineTextAlignment(.leading)

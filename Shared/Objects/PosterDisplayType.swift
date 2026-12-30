@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 enum PosterDisplayType: String, CaseIterable, Displayable, Storable, SystemImageable {
 
@@ -53,6 +54,10 @@ enum PosterDisplayType: String, CaseIterable, Displayable, Storable, SystemImage
     case landscape
     case portrait
     case square
+
+    var displayText: Text {
+        displayTitle
+    }
 
     var displayTitle: String {
         switch self {

@@ -27,8 +27,7 @@ struct EditServerUserAccessTagsView: View {
     @State
     private var isEditing: Bool = false
 
-    @StateObject
-    private var viewModel: ServerUserAdminViewModel
+    let viewModel: ServerUserAdminViewModel
 
     private var hasTags: Bool {
         viewModel.user.policy?.blockedTags?.isEmpty == true &&
@@ -49,10 +48,6 @@ struct EditServerUserAccessTagsView: View {
             .blockedTags?
             .sorted()
             .map { TagWithAccess(tag: $0, access: false) } ?? []
-    }
-
-    init(viewModel: ServerUserAdminViewModel) {
-        self._viewModel = StateObject(wrappedValue: viewModel)
     }
 
     @ContentBuilder
@@ -133,7 +128,7 @@ struct EditServerUserAccessTagsView: View {
         } message: {
             Text(L10n.deleteSelectedConfirmation)
         }
-        .errorMessage($viewModel.error)
+        .errorAlert(viewModel.events)
     }
 
     @ContentBuilder

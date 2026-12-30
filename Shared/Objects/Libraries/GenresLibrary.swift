@@ -11,7 +11,7 @@ import JellyfinAPI
 struct GenresLibrary: BaseItemKindLibrary {
 
     let libraryItemTypes: [BaseItemKind] = [.genre]
-    let parent: TitledLibraryParent = .init(displayTitle: L10n.genres, id: "genres")
+    let parent: TitledLibraryParent = .init(title: L10n.genres, id: "genres")
 
     func retrievePage(
         environment: Empty,

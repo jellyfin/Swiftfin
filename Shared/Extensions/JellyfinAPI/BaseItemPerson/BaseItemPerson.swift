@@ -6,13 +6,17 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
 import JellyfinAPI
+import SwiftUI
 import UIKit
 
 extension BaseItemPerson: Displayable {
 
-    var displayTitle: String {
+    var displayText: Text {
+        displayTitle
+    }
+
+    private var displayTitle: String {
         name ?? .emptyDash
     }
 }
@@ -21,6 +25,10 @@ extension BaseItemPerson: LibraryParent {
 
     var libraryType: BaseItemKind? {
         .person
+    }
+
+    var pagingLibraryID: String {
+        id ?? displayTitle
     }
 }
 

@@ -6,7 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Foundation
+import SwiftUI
 
 enum UnplayedIndicatorType: String, CaseIterable, Displayable, Hashable, Storable {
 
@@ -14,7 +14,7 @@ enum UnplayedIndicatorType: String, CaseIterable, Displayable, Hashable, Storabl
     case indicator
     case count
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .none:
             L10n.none

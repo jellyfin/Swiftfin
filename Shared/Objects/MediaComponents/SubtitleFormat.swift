@@ -6,6 +6,7 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
 import UniformTypeIdentifiers
 
 enum SubtitleFormat: String, CaseIterable, Codable, Displayable, Storable {
@@ -41,7 +42,7 @@ enum SubtitleFormat: String, CaseIterable, Codable, Displayable, Storable {
         }
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .ass:
             L10n.ass

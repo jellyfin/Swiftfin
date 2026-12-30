@@ -8,6 +8,7 @@
 
 import Foundation
 import JellyfinAPI
+import SwiftUI
 
 struct ItemTypeContentGroupProvider: ContentGroupProvider {
 
@@ -28,7 +29,7 @@ struct ItemTypeContentGroupProvider: ContentGroupProvider {
     var parent: BaseItemDto?
 
     let id: String
-    let displayTitle: String
+    let displayText: Text
     var environment: Environment
     let itemTypes: [BaseItemKind]
 
@@ -38,7 +39,7 @@ struct ItemTypeContentGroupProvider: ContentGroupProvider {
         environment: Environment = .default
     ) {
         self.id = UUID().uuidString
-        self.displayTitle = parent?.displayTitle ?? ""
+        self.displayText = parent?.displayText ?? Text(verbatim: .empty)
         self.itemTypes = itemTypes
         self.environment = environment
         self.parent = parent
@@ -62,7 +63,7 @@ struct ItemTypeContentGroupProvider: ContentGroupProvider {
             return PosterGroup(
                 id: "\(parent?.id ?? "unknown")-\(itemType.rawValue)",
                 library: library,
-                displayTitle: itemType.pluralDisplayTitle,
+                title: itemType.pluralDisplayText,
                 posterDisplayType: itemType.preferredPosterDisplayType
             )
         }

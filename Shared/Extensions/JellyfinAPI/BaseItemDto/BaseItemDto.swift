@@ -8,7 +8,6 @@
 
 import Algorithms
 import AVKit
-import Defaults
 import FactoryKit
 import Foundation
 import JellyfinAPI
@@ -37,6 +36,10 @@ extension BaseItemDto: Displayable {
     var displayTitle: String {
         name ?? L10n.unknown
     }
+
+    var displayText: Text {
+        displayTitle
+    }
 }
 
 extension BaseItemDto {
@@ -54,7 +57,7 @@ extension BaseItemDto {
         }
 
         let artist: String? = if content.type == .episode {
-            joined([content.seriesName, content.seasonEpisodeLabel], separator: " · ")
+            joined([content.seriesName, content.seasonEpisodeLocator?.displayTitle], separator: " · ")
         } else if currentProgram != nil {
             name?.nilIfBlank
         } else if isAudio {
@@ -95,10 +98,10 @@ extension BaseItemDto {
         return endDate
     }
 
-    var episodeLocator: String? {
+    var episodeLocator: EpisodeLocator? {
         guard let episodeNo = indexNumber else { return nil }
 
-        return L10n.episodeNumber(episodeNo)
+        return EpisodeLocator(season: nil, episode: episodeNo, end: indexNumberEnd)
     }
 
     /// Merges crew credits
@@ -307,54 +310,29 @@ extension BaseItemDto {
         return Duration.ticks(ticks)
     }
 
-    var seasonEpisodeLabel: String? {
+    var seasonEpisodeLocator: EpisodeLocator? {
         guard let seasonNo = parentIndexNumber, let episodeNo = indexNumber else { return nil }
 
-        return L10n.seasonAndEpisode(String(seasonNo), String(episodeNo))
+        return EpisodeLocator(season: seasonNo, episode: episodeNo, end: indexNumberEnd)
     }
 
     // MARK: Calculations
 
-    var runTimeLabel: String? {
-        let timeHMSFormatter: DateComponentsFormatter = {
-            let formatter = DateComponentsFormatter()
-            formatter.unitsStyle = .abbreviated
-            formatter.allowedUnits = [.hour, .minute]
-
-            return formatter
-        }()
-
-        guard let runTimeTicks,
-              let text = timeHMSFormatter.string(from: Double(runTimeTicks / 10_000_000)) else { return nil }
-
-        return text
-    }
-
-    private var progressInterval: TimeInterval? {
+    var progressDuration: Duration? {
         if let currentProgram {
-            return currentProgram.progressInterval
+            return currentProgram.progressDuration
         }
 
         if let playbackPositionTicks = userData?.playbackPositionTicks,
-           let totalTicks = runTimeTicks,
-           playbackPositionTicks != 0,
-           totalTicks != 0 {
-            return TimeInterval((totalTicks - playbackPositionTicks) / 10_000_000)
+           let runTimeTicks,
+           playbackPositionTicks > 0,
+           runTimeTicks > 0 {
+            return .ticks(max(0, runTimeTicks - playbackPositionTicks))
         } else if isAiring, let startDate {
-            return Date.now.timeIntervalSince(startDate)
+            return .seconds(Date.now.timeIntervalSince(startDate))
         } else {
             return nil
         }
-    }
-
-    var progressLabel: String? {
-        guard let progressInterval else { return nil }
-
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.hour, .minute]
-        formatter.unitsStyle = .abbreviated
-
-        return formatter.string(from: progressInterval)
     }
 
     var programDuration: TimeInterval? {
@@ -598,47 +576,15 @@ extension BaseItemDto {
         }
     }
 
-    var playButtonLabel: String {
-        if isUnaired {
-            return L10n.unaired
-        }
-
-        if hasAired {
-            return L10n.ended
-        }
-
-        if isMissing {
-            return L10n.missing
-        }
-
-        if let progressLabel {
-            return progressLabel
-        }
-
-        return L10n.play
-    }
-
-    var playButtonAccessibilityValue: String {
-        if isUnaired || hasAired || isMissing {
-            return playButtonLabel
-        }
-
-        if let progressInterval {
-            return Duration.seconds(progressInterval).formatted(.spokenHourMinute)
-        }
-
-        return playButtonLabel
-    }
-
     /// Label for the parent's type
-    var parentLabel: String? {
+    var parentLabel: Text? {
         switch type {
         case .audio:
-            L10n.album
+            Text(L10n.album)
         case .episode, .season:
-            L10n.series
+            Text(L10n.series)
         case .musicAlbum:
-            L10n.artist
+            Text(L10n.artist)
         default:
             nil
         }
@@ -648,16 +594,16 @@ extension BaseItemDto {
         taglines?.lazy.compactMap(\.nilIfBlank).first
     }
 
-    var parentTitle: String? {
+    var parentTitle: Text? {
         switch type {
         case .audio:
-            album
+            album?.displayText
         case .episode, .season:
-            seriesName
+            seriesName?.displayText
         case .musicAlbum:
-            albumArtist
+            albumArtist?.displayText
         case .liveTvProgram, .program, .tvProgram:
-            channelName
+            channelName?.displayText
         default:
             nil
         }

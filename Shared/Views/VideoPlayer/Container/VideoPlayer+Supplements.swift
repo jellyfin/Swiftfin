@@ -17,6 +17,13 @@ extension VideoPlayer.UIContainerViewController {
         @Environment(MediaSession.self)
         private var mediaSession
 
+        #if os(iOS)
+        @Environment(\.panAction)
+        private var panAction
+        @Environment(\.tapGestureAction)
+        private var tapGestureAction
+        #endif
+
         @AdaptiveLayout
         private var viewLayout
 
@@ -25,15 +32,13 @@ extension VideoPlayer.UIContainerViewController {
 
         #if os(iOS)
         @ContentBuilder
-        private func closeButton(size: CGFloat) -> some View {
+        private var closeButton: some View {
             Button {
                 viewState.selectedSupplementID = nil
                 UIDevice.impact(.light)
             } label: {
                 Label(L10n.close, systemImage: "chevron.down")
-                    .contentShape(.circle)
             }
-            .frame(width: size, height: size)
             .modifier(
                 VideoPlayer.PlaybackControls.OverlayBarButtonStyleModifier()
             )
@@ -60,6 +65,7 @@ extension VideoPlayer.UIContainerViewController {
             } content: {
                 supplement
                     .coordinatedFocus(ViewState.Focus.supplementContent(supplement.id))
+                    .padding(.top, viewLayout.supplementContentSpacing)
             }
             .environment(viewState)
             .environmentObject(viewState.focusCoordinator)
@@ -67,6 +73,8 @@ extension VideoPlayer.UIContainerViewController {
             #if os(iOS)
             .background {
                 GestureView()
+                    .environment(\.panAction, panAction)
+                    .environment(\.tapGestureAction, tapGestureAction)
                     .environment(\.panGestureDirection, .vertical)
             }
             #endif
@@ -78,19 +86,22 @@ extension VideoPlayer.UIContainerViewController {
                 // swiftlint:disable:next hard_coded_display_string
                 Button("Hidden") {}
                     .frame(maxWidth: .infinity)
+                    #if os(iOS)
+                    .frame(minHeight: viewState.isPresentingFullScreenSupplement ? viewLayout.toolbarButtonSize : nil)
+                    #endif
                     .disabled(true)
-            } content: { (size: CGSize) in
+            } content: {
                 HStack(spacing: viewLayout.supplementButtonSpacing) {
                     #if os(iOS)
                     if viewState.isPresentingFullScreenSupplement {
-                        closeButton(size: size.height)
+                        closeButton
                     }
                     #endif
 
                     SelectionTrack(
                         viewState.supplements,
                         id: \.id,
-                        title: \.displayTitle,
+                        title: \.displayText,
                         selection: viewState.selectedSupplementID,
                         focus: $focusedElement,
                         spacing: viewLayout.supplementButtonSpacing
@@ -117,18 +128,18 @@ extension VideoPlayer.UIContainerViewController {
                     priority: .userInitiated
                 )
                 .focusSection()
-                .onMoveCommand { direction in
-                    if direction == .up, viewState.isPresentingSupplement {
+                .onMoveCommand(perform: viewState.isPresentingSupplement ? { direction in
+                    if direction == .up {
                         viewState.selectedSupplementID = nil
                     }
-                }
+                } : nil)
             #else
                 .padding(.leading, max(viewState.supplementInsets.leading, viewLayout.edgePadding))
                 .padding(.trailing, max(viewState.supplementInsets.trailing, viewLayout.edgePadding))
             #endif
-            .padding(.bottom, viewLayout.isLarge ? 0 : 8)
             .buttonStyle(.capsule)
-            .controlSize(.large)
+            .controlSize(viewLayout.value(standard: .large, large: .regular))
+            .lineLimit(1)
             .foregroundStyle(.white)
         }
 
@@ -164,14 +175,15 @@ extension VideoPlayer.UIContainerViewController {
                             viewState.selectedSupplementID = nil
                         })
                     #endif
-                    .isVisible(viewState.isPresentingSupplement)
+                    .animation(.linear(duration: 0.25)) { content in
+                        content.isVisible(viewState.isPresentingSupplement)
+                    }
                     .enabled(viewState.isPresentingSupplement)
-                    .animation(.linear(duration: 0.25), value: viewState.selectedSupplementID)
                 }
                 .isVisible(viewState.visibleElements.contains(.supplements))
                 .enabled(viewState.visibleElements.contains(.supplements))
-                .padding(.top, viewLayout.edgeInsets.bottom / (viewLayout.isLarge ? 2 : 1))
-                .animation(.linear(duration: 0.25), value: viewState.presentation)
+                .padding(.top, viewState.isPresentingSupplement ? viewLayout.supplementContentSpacing : viewLayout.supplementButtonSpacing)
+                .animation(.linear(duration: 0.25), value: viewState.isPresentingControls)
                 .animation(.linear(duration: 0.1), value: viewState.isScrubbing)
                 .animation(.bouncy(duration: 0.25, extraBounce: 0.1), value: viewState.supplements.map(\.id))
             }
@@ -200,34 +212,6 @@ extension VideoPlayer.UIContainerViewController {
 
                 viewState.selectedSupplementID = id
             }
-            #endif
-            #if os(iOS)
-            .environment(
-                \.panAction,
-                .init(
-                    action: {
-                        viewState.containerView?.handlePanGesture(
-                            translation: $0,
-                            velocity: $1,
-                            location: $2,
-                            unitPoint: $3,
-                            state: $4
-                        )
-                    }
-                )
-            )
-            .environment(
-                \.tapGestureAction,
-                .init(
-                    action: {
-                        viewState.containerView?.handleTapGesture(
-                            location: $0,
-                            unitPoint: $1,
-                            count: $2
-                        )
-                    }
-                )
-            )
             #endif
         }
     }

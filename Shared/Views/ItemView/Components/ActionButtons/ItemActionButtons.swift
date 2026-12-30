@@ -65,9 +65,7 @@ struct ItemActionButtons: View {
 
     static let maximumButtons = 4
 
-    @ObservedObject
-    var provider: ItemContentGroupProvider
-
+    let provider: ItemContentGroupProvider
     let buttons: [ItemActionButton]
     let overflowButtons: [ItemActionButton]
     let menuButtons: [ItemActionButton]
@@ -217,7 +215,7 @@ struct ItemActionButtons: View {
                 priority: .userInitiated
             )
             .frame(height: viewLayout.controlHeight)
-            .environmentObject(provider)
+            .environment(provider)
             .buttonBorderShape(.capsule)
             .buttonStyle(BasicHoverButtonStyle())
             .font(.title3)
@@ -253,9 +251,7 @@ extension ItemActionButtons {
 
     struct MenuContent: View {
 
-        @ObservedObject
-        var provider: ItemContentGroupProvider
-
+        let provider: ItemContentGroupProvider
         let buttons: [ItemActionButton]
         let menuButtons: [ItemActionButton]
 
@@ -276,7 +272,7 @@ extension ItemActionButtons {
                     content: ItemActionButtons.view(for:)
                 )
             }
-            .environmentObject(provider)
+            .environment(provider)
             .withViewContext(.isInMenu)
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(.primary)

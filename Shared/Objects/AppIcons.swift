@@ -6,6 +6,8 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
+import SwiftUI
+
 enum AppIcon: String, CaseIterable, Displayable, Identifiable {
 
     case jellyfin
@@ -29,7 +31,7 @@ enum AppIcon: String, CaseIterable, Displayable, Identifiable {
         self == .blue ? nil : iconName
     }
 
-    var displayTitle: String {
+    var displayText: Text {
         switch self {
         case .jellyfin:
             L10n.jellyfin
