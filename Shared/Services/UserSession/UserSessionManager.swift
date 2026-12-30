@@ -70,9 +70,6 @@ final class UserSessionManager: ObservableObject {
     @Published
     private(set) var pendingDeepLink: DeepLink?
 
-    @Published
-    private(set) var isObscured = false
-
     let routePublisher = PassthroughSubject<NavigationRoute, Never>()
 
     var cancellables = Set<AnyCancellable>()
@@ -213,30 +210,19 @@ final class UserSessionManager: ObservableObject {
     }
 
     @MainActor
-    private var canSignOutOnBackground: Bool {
-        currentSession != nil && Defaults[.signOutOnBackground] && !hasActivePlayback
-    }
-
-    @MainActor
     func appDidEnterBackground() {
         Defaults[.backgroundTimeStamp] = Date.now
-
-        if canSignOutOnBackground {
-            isObscured = true
-        }
     }
 
     @MainActor
     func appWillEnterForeground() async {
-        defer { isObscured = false }
-
         scheduleServerConnectionResolution()
 
         Task {
             await refreshServerInformationIfNeeded(reason: .stale)
         }
 
-        guard canSignOutOnBackground else { return }
+        guard currentSession != nil, Defaults[.signOutOnBackground], !hasActivePlayback else { return }
 
         let backgroundedInterval = Date.now.timeIntervalSince(Defaults[.backgroundTimeStamp])
 
@@ -310,8 +296,7 @@ final class UserSessionManager: ObservableObject {
         Notifications[.applicationDidEnterBackground]
             .publisher
             .sink { [weak self] in
-                // Must finish before the system takes its snapshot of the app
-                MainActor.assumeIsolated {
+                Task { @MainActor in
                     self?.appDidEnterBackground()
                 }
             }
