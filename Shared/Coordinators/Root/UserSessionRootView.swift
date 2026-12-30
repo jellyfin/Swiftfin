@@ -47,7 +47,6 @@ struct UserSessionRootView: View {
                     .ignoresSafeArea()
                     .accessibilityHidden(true)
                     .zIndex(1)
-                    // Stay until the signed-out view has replaced the signed-in view underneath
                     .transition(.asymmetric(
                         insertion: .identity,
                         removal: .opacity.animation(.linear(duration: 0.1).delay(0.1))

@@ -70,7 +70,6 @@ final class UserSessionManager: ObservableObject {
     @Published
     private(set) var pendingDeepLink: DeepLink?
 
-    /// Whether the signed-in views should be hidden, as the app may sign out when it returns to the foreground
     @Published
     private(set) var isObscured = false
 
