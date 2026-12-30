@@ -36,7 +36,9 @@ struct BaseItemDtoPosterLabel: View {
     }
 
     private var subtitle: String? {
-        guard let subtitle = item.posterSubtitle(using: posterConfiguration.subtitleField),
+        // TODO: Show every selected field
+        guard let firstField = posterConfiguration.subtitleFields.first,
+              let subtitle = item.posterSubtitle(using: firstField),
               item.extraType != nil || subtitle != item.displayTitle else { return nil }
 
         return subtitle

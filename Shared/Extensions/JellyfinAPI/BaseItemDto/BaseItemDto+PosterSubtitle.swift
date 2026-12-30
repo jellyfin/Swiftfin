@@ -26,9 +26,6 @@ extension BaseItemDto {
 
     private func posterSubtitleValue(for field: PosterSubtitleField) -> String? {
         switch field {
-        case .none:
-            return nil
-
         case .year:
             if let year = productionYear, year > 0 {
                 return year.description

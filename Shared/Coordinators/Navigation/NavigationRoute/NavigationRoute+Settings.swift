@@ -229,6 +229,12 @@ extension NavigationRoute {
         }
     }
 
+    static func posterSubtitlesSelector(selection: Binding<[PosterSubtitleField]>) -> NavigationRoute {
+        NavigationRoute(id: "posterSubtitlesSelector") {
+            OrderedSectionSelectorView(L10n.subtitle, selection: selection, sources: PosterSubtitleField.allCases)
+        }
+    }
+
     static func itemViewAttributes(selection: Binding<[ItemViewAttribute]>) -> NavigationRoute {
         NavigationRoute(id: "itemViewAttributes") {
             OrderedSectionSelectorView(

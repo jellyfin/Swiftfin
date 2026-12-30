@@ -11,7 +11,6 @@ import SwiftUI
 
 enum PosterSubtitleField: String, CaseIterable, Displayable, Storable {
 
-    case none
     case officialRating
     case communityRating
     case criticRating
@@ -30,7 +29,6 @@ enum PosterSubtitleField: String, CaseIterable, Displayable, Storable {
 
     var displayTitle: String {
         switch self {
-        case .none: L10n.none
         case .officialRating: L10n.posterAgeRating
         case .communityRating: L10n.communityRating
         case .criticRating: L10n.criticRating

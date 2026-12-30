@@ -13,7 +13,7 @@ extension BaseItemDto {
 
     func posterAccessibility(configuration: PosterConfiguration) -> PosterAccessibility {
         let playbackItem = currentProgram ?? self
-        var details = [posterAccessibilitySubtitle(using: configuration.subtitleField)]
+        var details = configuration.subtitleFields.map { posterAccessibilitySubtitle(using: $0) }
 
         if let runtime = playbackItem.runtime {
             details.append(L10n.posterAccessibilityRuntime(runtime.formatted(.runtime.accessibilityFormat)))
@@ -76,7 +76,7 @@ extension BaseItemDto {
         }
 
         switch field {
-        case .none, .runtime:
+        case .runtime:
             // Runtime is always spoken, even with visual labels hidden.
             return nil
 
