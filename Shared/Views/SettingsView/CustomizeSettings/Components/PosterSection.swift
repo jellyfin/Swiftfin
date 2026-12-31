@@ -70,7 +70,7 @@ extension CustomizeSettingsView {
             item.communityRating = 8.2
             item.criticRating = 92
             item.genres = [L10n.genre]
-            item.studios = [.init(name: L10n.preview)]
+            item.studios = [.init(name: L10n.studio)]
             item.mediaStreams = [.init(height: 2160, type: .video, videoRangeType: .hdr10, width: 3840)]
 
             let isInProgress = previewItemState == .inProgress || previewItemState == .rewatching
