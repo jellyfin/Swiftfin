@@ -34,6 +34,7 @@ struct UserSessionRootView: View {
                 PosterPreferencesEnvironment {
                     MainTabView()
                 }
+                .modifier(BackgroundSignOutCoverModifier())
                 .id(userSessionManager.currentSession.map(ObjectIdentifier.init))
             }
         }
