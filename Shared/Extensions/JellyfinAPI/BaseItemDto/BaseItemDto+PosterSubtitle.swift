@@ -14,14 +14,20 @@ extension BaseItemDto {
     func posterSubtitle(using field: PosterSubtitleField) -> String? {
         let value: String? = if let extraType {
             extraType.displayTitle
-        } else if type == .person {
-            people?.first?.displayRole
         } else {
             posterSubtitleValue(for: field)
         }
         guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
 
         return value
+    }
+
+    var posterRole: String? {
+        guard let role = people?.first?.displayRole?.trimmingCharacters(in: .whitespacesAndNewlines),
+              role.isNotEmpty
+        else { return nil }
+
+        return role
     }
 
     private func posterSubtitleValue(for field: PosterSubtitleField) -> String? {

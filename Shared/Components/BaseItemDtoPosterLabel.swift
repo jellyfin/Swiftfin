@@ -36,7 +36,13 @@ struct BaseItemDtoPosterLabel: View {
     }
 
     private var subtitles: [String?] {
-        posterConfiguration.subtitleFields.map { field in
+        if item.type == .person {
+            if let posterRole = item.posterRole {
+                return [posterRole]
+            }
+            return []
+        }
+        return posterConfiguration.subtitleFields.map { field in
             guard let subtitle = item.posterSubtitle(using: field),
                   item.extraType != nil || subtitle != item.displayTitle else { return nil }
 
