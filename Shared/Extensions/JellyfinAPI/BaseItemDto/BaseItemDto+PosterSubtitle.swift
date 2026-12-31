@@ -12,11 +12,7 @@ import JellyfinAPI
 extension BaseItemDto {
 
     func posterSubtitle(using field: PosterSubtitleField) -> String? {
-        let value: String? = if let extraType {
-            extraType.displayTitle
-        } else {
-            posterSubtitleValue(for: field)
-        }
+        let value: String? = posterSubtitleValue(for: field)
         guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
 
         return value

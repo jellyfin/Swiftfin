@@ -44,7 +44,7 @@ struct BaseItemDtoPosterLabel: View {
         }
         return posterConfiguration.subtitleFields.map { field in
             guard let subtitle = item.posterSubtitle(using: field),
-                  item.extraType != nil || subtitle != item.displayTitle else { return nil }
+                  subtitle != item.displayTitle else { return nil }
 
             return subtitle
         }
@@ -55,7 +55,7 @@ struct BaseItemDtoPosterLabel: View {
     }
 
     private var hasSubtitles: Bool {
-        isProgram || episodeLocator != nil || subtitles.isNotEmpty
+        isProgram || episodeLocator != nil || subtitles.isNotEmpty || item.extraType != nil
     }
 
     @ContentBuilder
@@ -105,6 +105,11 @@ struct BaseItemDtoPosterLabel: View {
                     if let episodeLocator {
                         episodeLocator.displayText
                             .fixedSize()
+                            .layoutPriority(1)
+                    }
+
+                    if let extraType = item.extraType {
+                        extraType.displayText
                             .layoutPriority(1)
                     }
 

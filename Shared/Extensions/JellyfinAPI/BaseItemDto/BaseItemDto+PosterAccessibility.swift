@@ -13,7 +13,7 @@ extension BaseItemDto {
 
     func posterAccessibility(configuration: PosterConfiguration) -> PosterAccessibility {
         let playbackItem = currentProgram ?? self
-        var details = configuration.subtitleFields.map { posterAccessibilitySubtitle(using: $0) }
+        var details = [extraType?.displayTitle] + configuration.subtitleFields.map { posterAccessibilitySubtitle(using: $0) }
 
         if let runtime = playbackItem.runtime {
             details.append(L10n.posterAccessibilityRuntime(runtime.formatted(.runtime.accessibilityFormat)))
@@ -70,10 +70,6 @@ extension BaseItemDto {
 
     private func posterAccessibilitySubtitle(using field: PosterSubtitleField) -> String? {
         guard type != .person, let subtitle = posterSubtitle(using: field) else { return nil }
-
-        if extraType != nil {
-            return subtitle
-        }
 
         switch field {
         case .runtime:
