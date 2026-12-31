@@ -23,6 +23,9 @@ struct SearchView: View {
     @State
     private var viewModel = SearchViewModel()
 
+    @Router
+    private var router
+
     @StateObject
     private var focusCoordinator: FocusCoordinator = .init()
 
@@ -39,20 +42,26 @@ struct SearchView: View {
 
     @ContentBuilder
     private var suggestionsView: some View {
-        VStack(spacing: 20) {
+        LazyVGrid(
+            columns: [
+                GridItem(
+                    .adaptive(minimum: viewLayout.posterMinimumWidth(for: .portrait)),
+                    spacing: viewLayout.itemSpacing,
+                    alignment: .top
+                ),
+            ],
+            spacing: viewLayout.itemSpacing
+        ) {
             ForEach(viewModel.suggestions) { item in
-                Button {
-                    viewModel.query = item.displayTitle
-                } label: {
-                    item.displayText
+                PosterButton(
+                    item: item,
+                    displayType: .portrait
+                ) { namespace in
+                    item.libraryDidSelectElement(router: router, in: namespace)
                 }
-                #if os(tvOS)
-                .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                #endif
             }
         }
-        .multilineTextAlignment(.center)
+        .edgePadding(.horizontal)
     }
 
     @ContentBuilder
@@ -91,7 +100,6 @@ struct SearchView: View {
             }
         }
         .ignoresSafeArea(edges: viewLayout.scrollContentEdges(extendsTop: false))
-        .defaultScrollAnchor(viewLayout.isLarge || viewModel.canSearch ? .top : .center, for: .alignment)
         .scrollIndicators(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.linear(duration: 0.2), value: viewModel.state)
