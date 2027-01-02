@@ -21,6 +21,7 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
     case delete
     #if os(iOS)
     case editMetadata
+    case download
     #endif
 
     var displayText: Text {
@@ -46,6 +47,8 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
         #if os(iOS)
         case .editMetadata:
             L10n.edit
+        case .download:
+            L10n.download
         #endif
         }
     }
@@ -77,6 +80,8 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
         #if os(iOS)
         case .editMetadata:
             "pencil"
+        case .download:
+            DownloadState.notDownloaded.systemImage
         #endif
         }
     }
@@ -113,6 +118,9 @@ enum ItemActionButton: String, CaseIterable, Displayable, Equatable, Identifiabl
         .trailers,
         .playback
     ]
+        #if os(iOS)
+            .prepending(.download)
+        #endif
 
     static let defaultMenuActionButtons: [ItemActionButton] = [
         .refresh,
