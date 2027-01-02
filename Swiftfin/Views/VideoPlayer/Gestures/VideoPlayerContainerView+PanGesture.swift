@@ -141,26 +141,31 @@ extension VideoPlayer.UIContainerViewController {
         direction: Direction,
         location: CGPoint,
         unitPoint: UnitPoint
-    ) -> any _PanHandlingAction {
-        let newAction: any _PanHandlingAction = {
+    ) -> any _PanHandlingAction? {
+        let newAction: any _PanHandlingAction? = {
             if viewState.isPresentingControls {
                 Self.SupplementPanHandlingAction
             } else if direction.isVertical {
                 if unitPoint.x < 0.5 {
                     panActionForGestureAction(
-                        for: Defaults[.VideoPlayer.Gesture.verticalPanLeftAction]
+                        for: Defaults[.VideoPlayer.Gesture.verticalPanLeftAction],
+                        direction: direction
                     )
                 } else {
                     panActionForGestureAction(
-                        for: Defaults[.VideoPlayer.Gesture.verticalPanRightAction]
+                        for: Defaults[.VideoPlayer.Gesture.verticalPanRightAction],
+                        direction: direction
                     )
                 }
             } else {
                 panActionForGestureAction(
-                    for: Defaults[.VideoPlayer.Gesture.horizontalPanAction]
+                    for: Defaults[.VideoPlayer.Gesture.horizontalPanAction],
+                    direction: direction
                 )
             }
         }()
+
+        guard let newAction else { return nil }
 
         func unpackAndSetStartState<Handler: _PanHandlingAction>(
             action: Handler
@@ -179,12 +184,15 @@ extension VideoPlayer.UIContainerViewController {
         return unpackAndSetStartState(action: newAction)
     }
 
-    private func panActionForGestureAction(for gestureAction: PanGestureAction) -> any _PanHandlingAction {
+    private func panActionForGestureAction(
+        for gestureAction: PanGestureAction,
+        direction: Direction
+    ) -> any _PanHandlingAction? {
         let canScrub = viewState.mediaSession?.can(.scrub) == true
 
         switch (gestureAction, canScrub) {
         case (.none, _), (.scrub, false), (.slowScrub, false):
-            return Self.SupplementPanHandlingAction
+            return direction == .down ? nil : Self.SupplementPanHandlingAction
         case (.brightness, _):
             return Self.BrightnessPanHandlingAction
         case (.scrub, true):

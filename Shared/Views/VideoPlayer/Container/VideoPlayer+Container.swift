@@ -282,6 +282,10 @@ extension VideoPlayer {
             private var longPressGesture
             @Default(.VideoPlayer.Gesture.pinchGesture)
             private var pinchGesture
+            @Default(.VideoPlayer.Gesture.verticalPanLeftAction)
+            private var verticalPanLeftAction
+            @Default(.VideoPlayer.Gesture.verticalPanRightAction)
+            private var verticalPanRightAction
 
             @Environment(MediaSession.self)
             private var mediaSession
@@ -329,17 +333,22 @@ extension VideoPlayer {
                 if viewState.isPresentingControls {
                     return viewState.supplements.isEmpty ? [] : .up
                 }
+
+                let hasVerticalPanAction = verticalPanLeftAction != .none || verticalPanRightAction != .none
+                let verticalOnly: Direction = hasVerticalPanAction ? .vertical : .up
+                let withHorizontal: Direction = hasVerticalPanAction ? .all : .allButDown
+
                 if horizontalSwipeAction == .jump {
-                    return mediaSession.can(.seek) ? .allButDown : .up
+                    return mediaSession.can(.seek) ? withHorizontal : verticalOnly
                 }
 
                 switch horizontalPanAction {
                 case .none:
-                    return .up
+                    return verticalOnly
                 case .scrub, .slowScrub:
-                    return mediaSession.can(.scrub) ? .allButDown : .up
+                    return mediaSession.can(.scrub) ? withHorizontal : verticalOnly
                 case .brightness, .volume:
-                    return .allButDown
+                    return withHorizontal
                 }
             }
 
