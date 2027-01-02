@@ -12,7 +12,7 @@ struct PosterConfiguration: Hashable, Storable, WithDefaultValue {
     var indicators: PosterIndicator = .all
     var unplayedStyle: UnplayedIndicatorType = .indicator
     var useSeriesLandscapeBackdrop: Bool = true
-    var subtitleField: PosterSubtitleField = .none
+    var subtitleFields: [PosterSubtitleField] = []
     var isTitlePresented: Bool = true
 
     static let `default` = PosterConfiguration()

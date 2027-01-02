@@ -41,6 +41,9 @@ extension CustomizeSettingsView {
         @Default(.Customization.Poster.configuration)
         private var posterConfiguration
 
+        @Router
+        private var router
+
         @AdaptiveLayout
         private var viewLayout
 
@@ -67,7 +70,7 @@ extension CustomizeSettingsView {
             item.communityRating = 8.2
             item.criticRating = 92
             item.genres = [L10n.genre]
-            item.studios = [.init(name: L10n.preview)]
+            item.studios = [.init(name: L10n.studio)]
             item.mediaStreams = [.init(height: 2160, type: .video, videoRangeType: .hdr10, width: 3840)]
 
             let isInProgress = previewItemState == .inProgress || previewItemState == .rewatching
@@ -137,7 +140,11 @@ extension CustomizeSettingsView {
                 Section(L10n.labels) {
                     Toggle(L10n.showTitle, isOn: $posterConfiguration.isTitlePresented)
 
-                    PlatformPicker(L10n.subtitle, selection: $posterConfiguration.subtitleField)
+                    ChevronButton(L10n.subtitle) {
+                        router.route(
+                            to: .posterSubtitlesSelector(selection: $posterConfiguration.subtitleFields)
+                        )
+                    }
                 }
 
                 Section(L10n.indicators) {

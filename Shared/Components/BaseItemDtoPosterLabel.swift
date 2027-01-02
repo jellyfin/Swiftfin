@@ -35,19 +35,27 @@ struct BaseItemDtoPosterLabel: View {
         return item.seasonEpisodeLocator ?? item.episodeLocator
     }
 
-    private var subtitle: String? {
-        guard let subtitle = item.posterSubtitle(using: posterConfiguration.subtitleField),
-              item.extraType != nil || subtitle != item.displayTitle else { return nil }
+    private var subtitles: [String?] {
+        if item.type == .person {
+            if let posterRole = item.posterRole {
+                return [posterRole]
+            }
+            return []
+        }
+        return posterConfiguration.subtitleFields.map { field in
+            guard let subtitle = item.posterSubtitle(using: field),
+                  subtitle != item.displayTitle else { return nil }
 
-        return subtitle
+            return subtitle
+        }
     }
 
     private var isProgram: Bool {
         item.type == .program || item.type == .liveTvProgram || item.type == .tvProgram
     }
 
-    private var hasSubtitle: Bool {
-        isProgram || episodeLocator != nil || subtitle != nil
+    private var hasSubtitles: Bool {
+        isProgram || episodeLocator != nil || subtitles.isNotEmpty || item.extraType != nil
     }
 
     @ContentBuilder
@@ -91,16 +99,30 @@ struct BaseItemDtoPosterLabel: View {
                     Text(channelName)
                 }
             }
-        } else if hasSubtitle {
-            DotHStack {
-                if let episodeLocator {
-                    episodeLocator.displayText
-                        .fixedSize()
-                        .layoutPriority(1)
-                }
+        } else if hasSubtitles {
+            VStack(alignment: .leading, spacing: 2) {
+                DotHStack {
+                    if let episodeLocator {
+                        episodeLocator.displayText
+                            .fixedSize()
+                            .layoutPriority(1)
+                    }
 
-                if let subtitle {
-                    Text(subtitle)
+                    if let extraType = item.extraType {
+                        extraType.displayText
+                            .layoutPriority(1)
+                    }
+
+                    if let first = subtitles.first {
+                        if let subtitle = first {
+                            Text(subtitle)
+                        } else {
+                            Text(String.emptyDash)
+                        }
+                    }
+                }
+                ForEach(subtitles.indices.dropFirst(), id: \.self) { index in
+                    Text(subtitles[index] ?? String.emptyDash)
                 }
             }
         }
@@ -112,17 +134,22 @@ struct BaseItemDtoPosterLabel: View {
             VStack(spacing: 2) {
                 Text(String.space)
                 Text(String.space)
+                ForEach(subtitles.indices.dropFirst(), id: \.self) { _ in
+                    Text(String.space)
+                        .font(.caption)
+                        .fontWeight(.medium)
+                }
             }
             .font(.footnote)
             .frame(maxWidth: .infinity)
         } content: {
-            if isTitlePresented || hasSubtitle {
+            if isTitlePresented || hasSubtitles {
                 VStack(alignment: .leading, spacing: 2) {
                     if isTitlePresented {
                         item.displayText
                             .font(.footnote)
                             .multilineTextAlignment(.leading)
-                            .lineLimit(hasSubtitle ? 1 : 2, reservesSpace: true)
+                            .lineLimit(hasSubtitles ? 1 : 2, reservesSpace: true)
                     }
 
                     subtitleView
