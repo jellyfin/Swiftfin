@@ -297,15 +297,17 @@ extension MediaPlayerType {
         }
     }
 
-    /// Native Dolby Vision in MPVUI's strict policy supports HEVC Profile 5 and Profile 8 HDR10/HLG bases.
-    /// Profile 7 enhancement layers, SDR bases, and software Dolby Vision require a different rendering policy.
+    /// MPVUI converts Profile 7.6 to 8.1, discarding the enhancement layer.
+    /// Like Profiles 5, 8.1 and 8.4, this requires native Dolby Vision decoding.
     @MainActor
     @ArrayBuilder<VideoRangeType>
     private static func mpvHEVCHDRProfiles(configuration: MediaPlaybackConfiguration) -> [VideoRangeType] {
         mpvHDRProfiles(configuration: configuration)
 
-        if !configuration.forceHDRTranscode, !configuration.forceDVTranscode, UIDevice.PlaybackCapabilities.supportsDolbyVisionDecoding {
+        if configuration.supportsMPVDolbyVision {
             VideoRangeType.dovi
+            VideoRangeType.doviWithEL
+            VideoRangeType.doviWithELHDR10Plus
             VideoRangeType.doviWithHLG
             VideoRangeType.doviWithHDR10
             VideoRangeType.doviWithHDR10Plus

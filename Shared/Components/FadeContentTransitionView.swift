@@ -64,7 +64,7 @@ struct FadeContentTransitionView<Item: Hashable, Content: View>: PlatformViewRep
     final class Coordinator {
 
         private var currentContentID: AnyHashable?
-        private var currentContent: HostedFadeContentTransitionContent<HostingRootView<HostingEnvironmentView<Content>>>?
+        private var currentContent: HostedFadeContentTransitionContent<HostingEnvironmentView<Content>>?
         private var updateGeneration = 0
         private var debounceUpdate: DispatchWorkItem?
 
@@ -123,7 +123,7 @@ struct FadeContentTransitionView<Item: Hashable, Content: View>: PlatformViewRep
             in view: UIFadeContentTransitionView
         ) {
             if currentContentID == id, let currentContent {
-                currentContent.hostingController.rootView.content = content
+                currentContent.hostingController.content = content
                 debounceUpdate = nil
                 return
             }
@@ -155,12 +155,12 @@ private final class HostedFadeContentTransitionContent<Content: View> {
 
     let id: AnyHashable
     let view: UIView
-    let hostingController: UIHostingController<Content>
+    let hostingController: HostingController<Content>
 
     init(
         id: AnyHashable,
         view: UIView,
-        hostingController: UIHostingController<Content>
+        hostingController: HostingController<Content>
     ) {
         self.id = id
         self.view = view

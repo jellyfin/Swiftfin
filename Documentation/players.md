@@ -21,7 +21,7 @@ Swiftfin offers two player engines: **MPV** and **AVPlayer**. MPV is the default
 | Speed Adjustment          | ✅     | ✅        |
 | Aspect Fill               | ✅     | ✅        |
 | Chapters & Trickplay      | ✅     | ✅        |
-| Framerate Matching (tvOS) | ❌     | ✅        |
+| Framerate Matching (tvOS) | ✅     | ✅        |
 | HDR to SDR Tone Mapping   | ✅ [1] | ✅ [1]    |
 | Picture-in-Picture (iOS)  | ✅     | ✅        |
 | AirPlay Video             | ❌ [2] | ✅        |
@@ -32,6 +32,12 @@ Swiftfin offers two player engines: **MPV** and **AVPlayer**. MPV is the default
 - [1] Tone mapping is performed by your Jellyfin server when a source can't be presented on your device, or when forced with **Force HDR to Transcode** or **Force Dolby Vision to Transcode**.
 - [2] MPV can be used with system screen mirroring, but does not hand video off to AirPlay receivers.
 - [3] MPV uses software decoding for formats your device can't decode in hardware (for example VC-1 or VP9), which uses more power.
+
+## MPV buffering
+
+MPV aims to have one second of media buffered when playback starts or resumes after a seek. During playback it reads up to 50 seconds ahead to cover brief slowdowns. After a stall, MPV targets three seconds before resuming and can increase read-ahead to 120 seconds. For HLS streams with multiple quality levels, MPV can also switch to a lower bitrate.
+
+At the start of a session, Swiftfin sets a forward cache limit of 32–256 MiB based on device memory and the memory available to the app. MPV allocates memory as packets arrive and keeps up to 32 MiB separately for backward seeks. High-bitrate video can hit the byte limit before the time target. At 80 Mb/s, 256 MiB holds about 27 seconds of media.
 
 ---
 
@@ -123,7 +129,7 @@ Swiftfin offers two player engines: **MPV** and **AVPlayer**. MPV is the default
 | Format                                                                          | MPV   | AVPlayer |
 | ------------------------------------------------------------------------------- | ----- | -------- |
 | [Dolby Vision Profile 5](https://en.wikipedia.org/wiki/Dolby_Vision#Profiles)   | ✅ [1] | ✅        |
-| [Dolby Vision Profile 7.6](https://en.wikipedia.org/wiki/Dolby_Vision#Profiles) | ❌ [2] | 🔶 [3]    |
+| [Dolby Vision Profile 7.6](https://en.wikipedia.org/wiki/Dolby_Vision#Profiles) | 🔶 [2] | 🔶 [3]    |
 | [Dolby Vision Profile 8.1](https://en.wikipedia.org/wiki/Dolby_Vision#Profiles) | ✅ [1] | ✅        |
 | [Dolby Vision Profile 8.4](https://en.wikipedia.org/wiki/Dolby_Vision#Profiles) | ✅ [1] | ✅        |
 | [HDR10](https://en.wikipedia.org/wiki/HDR10)                                    | ✅     | ✅        |
@@ -133,9 +139,10 @@ Swiftfin offers two player engines: **MPV** and **AVPlayer**. MPV is the default
 **Notes:**
 
 - [1] MPV presents Dolby Vision natively on supported hardware for HEVC Profile 5 and Profile 8 content. Subtitles are limited in this mode: text subtitles are shown by Swiftfin's own overlay, while image-based or styled (ASS) subtitles require server-side burn-in.
-- [2] MPV does not advertise these profiles as directly playable, so the server will tone map them.
+- [2] On devices with Dolby Vision decoding, MPV converts compatible HEVC Profile 7.6 video to Profile 8.1 during playback. It keeps the HDR10 base layer and converts the Dolby Vision metadata, discarding the enhancement layer. The subtitle limits in [1] also apply.
 - [3] AVPlayer plays the base layer only and ignores the enhancement layer.
 - [4] HDR10+ plays as HDR10 and dynamic metadata is ignored.
+- In automatic compatibility mode, Swiftfin asks the server to transcode Dolby Vision video for MPV when the device lacks a Dolby Vision decoder.
 - Actual HDR output depends on your display. Unsupported video ranges will require tone mapping.
 - If HDR or Dolby Vision looks wrong, try **Force HDR to Transcode** or **Force Dolby Vision to Transcode**.
 
