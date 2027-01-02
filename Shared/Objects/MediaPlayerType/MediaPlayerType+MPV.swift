@@ -86,7 +86,6 @@ extension MediaPlayerType {
             AudioCodec.aac
             AudioCodec.ac3
             AudioCodec.alac
-            AudioCodec.dts
             AudioCodec.eac3
             AudioCodec.flac
             AudioCodec.mp3
@@ -281,6 +280,22 @@ extension MediaPlayerType {
                 }
             }
         )
+
+        CodecProfile(
+            codec: AudioCodec.dts.rawValue,
+            type: .videoAudio,
+            conditions: {
+                ProfileCondition(
+                    condition: .equalsAny,
+                    isRequired: false,
+                    property: .audioProfile
+                ) {
+                    "DTS"
+                    "DTS-ES"
+                    "DTS 96/24"
+                }
+            }
+        )
     }
 
     /// MPVUI uses AVFoundation sample buffers by default, not `gpu-next`.
@@ -290,7 +305,7 @@ extension MediaPlayerType {
     private static func mpvHDRProfiles(configuration: MediaPlaybackConfiguration) -> [VideoRangeType] {
         VideoRangeType.sdr
 
-        if !configuration.forceHDRTranscode {
+        if configuration.optionalFeatures.contains(.hdr) {
             VideoRangeType.hlg
             VideoRangeType.hdr10
             VideoRangeType.hdr10Plus
@@ -304,7 +319,9 @@ extension MediaPlayerType {
     private static func mpvHEVCHDRProfiles(configuration: MediaPlaybackConfiguration) -> [VideoRangeType] {
         mpvHDRProfiles(configuration: configuration)
 
-        if !configuration.forceHDRTranscode, !configuration.forceDVTranscode, UIDevice.PlaybackCapabilities.supportsDolbyVisionDecoding {
+        if configuration.optionalFeatures.contains(.hdr),
+           configuration.optionalFeatures.contains(.dolbyVision),
+           UIDevice.PlaybackCapabilities.supportsDolbyVisionDecoding {
             VideoRangeType.dovi
             VideoRangeType.doviWithHLG
             VideoRangeType.doviWithHDR10
@@ -320,7 +337,6 @@ extension MediaPlayerType {
         AudioCodec.amr_nb
         AudioCodec.amr_wb
         AudioCodec.dts
-        AudioCodec.dts_hd
         AudioCodec.eac3
         AudioCodec.flac
         AudioCodec.mp1
