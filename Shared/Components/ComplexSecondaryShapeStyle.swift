@@ -17,9 +17,17 @@ extension ShapeStyle where Self == ComplexSecondaryShapeStyle {
 
 struct ComplexSecondaryShapeStyle: ShapeStyle {
 
+    private func usesMaterial(in environment: EnvironmentValues) -> Bool {
+        #if os(tvOS)
+        // Materials are not rendered in a view that is lifted by the focus effect, leaving it transparent.
+        false
+        #else
+        environment.viewContext.contains(.isOverComplexContent)
+        #endif
+    }
+
     func resolve(in environment: EnvironmentValues) -> some ShapeStyle {
-        if environment.viewContext.contains(.isOverComplexContent) {
-            // TODO: different on tvOS
+        if usesMaterial(in: environment) {
             AnyShapeStyle(Material.ultraThinMaterial)
         } else {
             // TODO: change to a solid color
