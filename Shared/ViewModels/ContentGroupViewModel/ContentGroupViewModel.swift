@@ -40,6 +40,8 @@ final class ContentGroupViewModel<Provider: ContentGroupProvider>: ViewModel {
     @ObservationIgnored
     private var isRefreshingGroups = false
     @ObservationIgnored
+    private var lastRefreshDate: Date?
+    @ObservationIgnored
     private var needsGroupRebuild = true
 
     private let refreshSource = UUID()
@@ -73,6 +75,15 @@ final class ContentGroupViewModel<Provider: ContentGroupProvider>: ViewModel {
     ) {
         guard interval > staleThreshold || needsGroupRebuild else { return }
 
+        refreshIfNeeded(staleThreshold: .seconds(staleThreshold))
+    }
+
+    func refreshIfNeeded(staleThreshold: Duration = .seconds(60)) {
+        guard state == .content, !isRefreshingGroups else { return }
+
+        let isStale = lastRefreshDate?.isStale(with: staleThreshold) ?? true
+        guard isStale || needsGroupRebuild else { return }
+
         background.refresh()
     }
 
@@ -105,6 +116,8 @@ final class ContentGroupViewModel<Provider: ContentGroupProvider>: ViewModel {
                     try Task.checkCancellation()
                 }
             }
+
+            lastRefreshDate = Date.now
         } catch {
             needsGroupRebuild = needsGroupRebuild || rebuildGroups
             throw error
